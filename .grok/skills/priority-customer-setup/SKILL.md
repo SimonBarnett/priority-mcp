@@ -53,6 +53,13 @@ an installed client. Do not claim deployed behavior from a PR or pin an
 unmerged branch as production. Verify how the actual Priority Agent loads the
 approved shared rule version.
 
+## Customer catalog
+
+List customers and work items with `GET https://bob.ntsa.uk/bob/v1/gitcust`.
+The shape, and the POST/PUT/PATCH body that adds a customer or work item, are in
+[docs/gitcust.md](https://github.com/SimonBarnett/priority-mcp/blob/main/docs/gitcust.md).
+That write records the catalog row. It does not create the git repo or the folder.
+
 ## Identify customer and work
 1. Find the exact customer through supported read-only Priority `CUSTOMERS`
    access. `contains` is unsupported; retrieve a bounded list and search
