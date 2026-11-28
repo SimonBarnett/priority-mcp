@@ -143,6 +143,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-814: hours POST on_behalf_of equals session CredMan user", TestFr814HoursPayloadUsesCredman),
     ("FR-814: mismatched payload on_behalf_of rejected", TestFr814HoursPayloadRejectsMismatch),
     ("FR-814: redirected bind uses PRIORITY_AGENT_TEST_CREDMAN_USERNAME", TestFr814RedirectedCredmanBind),
+    ("FR-816: launcher README documents /gitcust client + parents", TestFr816ReadmeGitcustDocs),
+    ("FR-816: UAT-LOG lists /gitcust consumption rows", TestFr816UatLogGitcust),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2460,6 +2462,44 @@ static string? FindCustomerSetupSkillPath()
     for (int i = 0; i < 8 && dir is not null; i++, dir = Path.GetDirectoryName(dir))
     {
         string path = Path.Combine(dir, ".grok", "skills", "priority-customer-setup", "SKILL.md");
+        if (File.Exists(path))
+            return path;
+    }
+    return null;
+}
+
+static void TestFr816ReadmeGitcustDocs()
+{
+    string? path = FindRepoReadmePath();
+    Assert(path is not null, "launcher/README.md not found");
+    string text = File.ReadAllText(path);
+    Assert(text.Contains("Bob `/gitcust` client", StringComparison.Ordinal), "gitcust section");
+    Assert(text.Contains("plan.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
+    Assert(text.Contains("bobiverse#9980", StringComparison.Ordinal) && text.Contains("bobiverse#9981", StringComparison.Ordinal), "parent digests");
+    Assert(text.Contains("dual POST", StringComparison.OrdinalIgnoreCase), "dual POST");
+}
+
+static void TestFr816UatLogGitcust()
+{
+    string? uat = FindRepoFilePath("docs", "UAT-LOG.md");
+    Assert(uat is not null, "UAT-LOG.md");
+    string text = File.ReadAllText(uat);
+    Assert(text.Contains("FR #816", StringComparison.Ordinal), "FR #816 slice");
+    foreach (string row in new[] { "GC-1", "GC-2", "GC-3", "GC-4", "GC-5", "GC-6" })
+        Assert(text.Contains(row, StringComparison.Ordinal), "missing " + row);
+}
+
+static string? FindRepoReadmePath()
+{
+    return FindRepoFilePath("launcher", "README.md");
+}
+
+static string? FindRepoFilePath(params string[] parts)
+{
+    string? dir = Path.GetDirectoryName(ReadLauncherProgramPath());
+    for (int i = 0; i < 8 && dir is not null; i++, dir = Path.GetDirectoryName(dir))
+    {
+        string path = Path.Combine(new[] { dir }.Concat(parts).ToArray());
         if (File.Exists(path))
             return path;
     }

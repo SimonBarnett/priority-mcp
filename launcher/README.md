@@ -101,8 +101,9 @@ PriorityAgent.exe --uninstall
    - **Project / service call**: one of the customer repo's top-level folders, skipping dot-folders.
      cwd is that folder.
 5. It loads **Priority SaaS WCF allowlist** rows (FR #348): default %USERPROFILE%\.priority-saas-wcf\instances.json (env PRIORITY_SAAS_WCF_INSTANCES), or a wcfInstancesPath / SaaS-shaped list in .priority-agent.json (project overrides customer). Each row has id, host, tenant, company, user, tokenFile, allowLive (see v2/apps/priority-saas-wcf/instances.example.json). Credentials and tokens are never stored there. The launcher writes a session-only wcf-instances.json and injects instructions for bin/priority-wcf.mjs + skill priority-saas-wcf (not bobiverse #6026 priority_wcf.py). Legacy airc / airc_console fields still load without error and print a warning that they are ignored. --airc, --no-airc and --airc-console are rejected with a clear "removed; use the WCF client" message.
-6. **New customer** never creates a repo. It prints `Ask Haitch: new customer repo for X`, copies the line to the clipboard and exits. Haitch creates it from `launcher/customer-setup`. **New subfolder** (FR #812) asks kind (SC/SO/WBS) and a free-text title, POSTs the task to `https://bob.ntsa.uk/bob/v1/gitcust`, and starts **Plan mode** with the Plan MCP at `https://plan.ntsa.uk/mcp` (Plan skill DAG, not a worker seat). An existing project folder must already be an authoritative `SCxxxxxx` or `SOxxxxxx`.
+6. **Pick customer** uses the Bob catalog first (step 3). **Customer root without a subfolder** is valid: after you pick a customer, cancel the project picker or choose customer-level work so `cwd` stays the customer clone (no `SC`/`SO` folder required). **New customer** (FR #813) runs **Plan mode** with Plan skill DAG MCP at `https://plan.ntsa.uk/mcp`, then `NewCustomerGitcustFlow` (Medatech cust no., CredMan, OData connections to `C:\passwords`, dual POST customer then first subfolder). **New subfolder** (FR #812) asks kind (SC/SO/WBS) and a free-text title, POSTs the task to `https://bob.ntsa.uk/bob/v1/gitcust`, and starts Plan mode with the same Plan MCP (not a worker seat). An existing project folder must already be an authoritative `SCxxxxxx` or `SOxxxxxx`.
    The Medatech booking id and WBS go in that folder's `project.md`, not in the folder name.
+   Cross-repo digest: [priority-mcp #811](https://github.com/SimonBarnett/priority-mcp/issues/811); bobiverse umbrella [SimonBarnett/bobiverse#9980](https://github.com/SimonBarnett/bobiverse/issues/9980) and webhook digest [SimonBarnett/bobiverse#9981](https://github.com/SimonBarnett/bobiverse/issues/9981).
 7. It checks fuel like `ce-dayworks/scripts/Start-DayWorks.ps1`.
    - Source: the Bob report `machines.<machine>.pcent["grok-build"]` (xAI weekly
      remaining), then `machines.<machine>.weekly`, then legacy `pcent["grok-chat"]`
@@ -142,8 +143,11 @@ PriorityAgent.exe --uninstall
    has no `start`, the date bounds are omitted. The match is client-side: persisted receiver id, `priority-agent-<full session uuid>`,
    the Priority USERLOGIN in `on_behalf_of`, the expected customer and project, `status` `closed`,
    and a real start/end.
-   - `?user=` and `on_behalf_of` are the USERLOGIN stored in that session's `identity.json`
-     at launch (`--hours-user`, or a prompt when a terminal is attached). `identity.json`
+   - `?user=` and `on_behalf_of` are the **Medatech session user** stored in that session's
+     `identity.json` (`priorityUserLogin` / `credmanUserLogin` when CredMan binding is active;
+     see FR #814). Launch may pass `--hours-user` for offline tests; interactive runs bind
+     Medatech ERP login via CredMan (Enter reuses stored password; FR #813 / `priority-customer-setup`).
+     `identity.json`
      also records `userLoginSource` as `client`, `saved`, or `flag`. When a last-user
      row exists for the selected WCF instance (`%USERPROFILE%\.priority-agent\last-user.json`),
      that login binds without asking (FR #681). With no saved login the interactive prompt
@@ -174,6 +178,21 @@ PriorityAgent.exe --uninstall
    - `log.md` stays a work narrative with no hours in it. It is not the hours store. The check does not read a git hours ref.
 
 Logs go to `%LOCALAPPDATA%\PriorityAgent\logs`. Per-session `launch.json` and the rendered rules go to `...\sessions`.
+
+## Bob `/gitcust` client (FR #811 / FR #816)
+
+PriorityAgent is a **.NET 8** client; the catalog webhook is Python on bobiverse ([#9981](https://github.com/SimonBarnett/bobiverse/issues/9981)). Full GET/POST shapes live in [docs/gitcust.md](../docs/gitcust.md).
+
+| Action | Launcher path | HTTP |
+|--------|----------------|------|
+| List customers and SC/SO/WBS folders | Startup step 3 (`GitcustCatalog` / `ListCustomers`) | `GET https://bob.ntsa.uk/bob/v1/gitcust` (env `PRIORITY_AGENT_GITCUST_URL`) |
+| Customer root (no subfolder) | Pick customer, then cancel project picker or stay at customer cwd | GET only (catalog row exists; no extra POST until a task is added) |
+| New subfolder | Project picker **New** → Plan MCP + `NewSubfolderPlan` | `POST` task body per `docs/gitcust.md` |
+| New customer | Customer picker **New** → `NewCustomerGitcustFlow` | `POST` customer then `POST` first subfolder (dual POST) |
+
+**Plan MCP create paths:** both **new customer** and **new subfolder** require Plan mode and register `https://plan.ntsa.uk/mcp` on Grok (`PlanSkillDagMcp`). Skills: `priority-customer-setup` (customer) and Plan DAG for subfolder titles. Operators follow `priority-customer-setup` for CredMan Enter rules, OData allowlisted bases, `C:\passwords` connection writes, and CAST IRON POST before marking setup complete (FR #815).
+
+UAT evidence for this theme: [docs/UAT-LOG.md](../docs/UAT-LOG.md) section **FR #816 /gitcust consumption**.
 
 ## WCF configuration (FR #348)
 

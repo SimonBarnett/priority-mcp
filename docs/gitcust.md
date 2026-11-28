@@ -49,4 +49,4 @@ On the chair that is running today, POST is the write that returns 202.
 PUT returns 405. PATCH returns 501. PUT and PATCH are the same add in
 SimonBarnett/bobiverse pull request 10390, and they apply after that build is installed.
 
-Issue: https://github.com/SimonBarnett/priority-mcp/issues/811
+Issues: [priority-mcp #811](https://github.com/SimonBarnett/priority-mcp/issues/811) (agent digest); bobiverse [SimonBarnett/bobiverse#9980](https://github.com/SimonBarnett/bobiverse/issues/9980) (umbrella); [SimonBarnett/bobiverse#9981](https://github.com/SimonBarnett/bobiverse/issues/9981) (webhook).

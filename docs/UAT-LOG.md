@@ -1,3 +1,30 @@
+# UAT log — SimonBarnett/priority-mcp#0 (FR #816 /gitcust docs slice)
+
+**Verdict:** UAT PASS (offline harness; docs/UAT for #816)  
+**Date (UTC):** 2026-11-28T23:45:00Z  
+**Commit tested:** tip at PR for FR #816 on `main` lineage  
+**Seat / machine:** marchhare-5584 (Windows). This seat authors FR #816 only.  
+**Parent refs:** [priority-mcp #811](https://github.com/SimonBarnett/priority-mcp/issues/811); [SimonBarnett/bobiverse#9980](https://github.com/SimonBarnett/bobiverse/issues/9980); [SimonBarnett/bobiverse#9981](https://github.com/SimonBarnett/bobiverse/issues/9981).
+
+## Cycle slice (Bob /gitcust consumption — FR #816)
+
+| id | criterion | result | evidence |
+|----|-----------|--------|----------|
+| GC-1 | List customers/tasks from Bob GET `/gitcust` | PASS | `launcher.Tests` `TestFr810GitcustParse`; `GitcustCatalog` fixtures |
+| GC-2 | Customer root without subfolder | PASS | `launcher/README.md` customer-level cwd; `Program.cs` project optional |
+| GC-3 | New subfolder Plan MCP + POST | PASS | `TestFr812PlanSeat`, `TestFr812PostGitcustMock` |
+| GC-4 | New customer dual POST | PASS | `TestFr813DualPostOrder`, `NewCustomerGitcustFlow` |
+| GC-5 | CredMan Enter reuses stored password | PASS | `TestFr813CredManEnterReuse`, `MedatechCredManSession` |
+| GC-6 | Hours `on_behalf_of` = session user | PASS (doc+skill) | `launcher/README.md` session identity; `priority-customer-setup` hours identity (FR #814 product PR when merged) |
+
+**Docs:** `launcher/README.md` Bob `/gitcust` client table; `docs/gitcust.md`; `tests/Test-Fr816-GitcustDocsUat.ps1`.
+
+## Gaps
+
+Live chair GET against production `/gitcust` not exercised on this seat (offline/mock PASS only). Same class as prior catalog UAT slices.
+
+---
+
 # UAT log — SimonBarnett/priority-mcp#0
 
 **Verdict:** UAT PASS  
