@@ -68,6 +68,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-609: redirected stdin 1 selects index 0", TestFr609PickListRedirectedOne),
     ("FR-609: redirected stdin 2 selects index 1", TestFr609PickListRedirectedTwo),
     ("FR-609: Esc cancels with null", TestFr609PickListEscCancels),
+    ("FR-821: Esc Back; customer then project Esc keeps customer row", TestFr821EscapeBackToCustomerPicker),
+    ("FR-821: Program wires Esc back from project to customer pick", TestFr821ProgramWiresEscBack),
     ("FR-687: TTY PickList clears screen before prompt", TestFr687PickListClearsOnTty),
     ("FR-687: redirected PickList does not clear", TestFr687PickListNoClearWhenRedirected),
     ("FR-687: Ask clears on TTY; README documents clear between questions", TestFr687AskAndReadme),
@@ -1184,9 +1186,60 @@ static void TestFr609PickListEscCancels()
     var io = new ScriptedPickIO(
         redirected: false,
         keys: new[] { new ConsoleKeyInfo('\0', ConsoleKey.Escape, false, false, false) });
-    int? picked = ConsolePick.PickList(items, "Pick one:", io);
-    Assert(picked is null, "Esc must cancel with null");
-    Assert(io.CursorMoves[^1] == (0, io.MenuTop + items.Length + 1), "Esc must leave cursor below menu");
+    var dismissed = ConsolePick.PickListWithDismiss(items, "Pick one:", io);
+    Assert(dismissed.Dismiss == PickDismiss.Back, "TTY Esc must yield Back (FR #821)");
+    Assert(dismissed.Index is null, "Back leaves index unset");
+    Assert(ConsolePick.PickList(items, "Pick one:", new ScriptedPickIO(
+        redirected: false,
+        keys: new[] { new ConsoleKeyInfo('\0', ConsoleKey.Escape, false, false, false) })) is null,
+        "PickList wrapper still returns null on Esc");
+}
+
+static void TestFr821EscapeBackToCustomerPicker()
+{
+    var names = new[] { "acme", "beta", "gamma" };
+    var custItems = CustomerPick.BuildItems(names);
+    int customerPickInitial = 0;
+    var customerIo = new ScriptedPickIO(
+        redirected: false,
+        keys: new[]
+        {
+            new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false),
+            new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false),
+            new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false),
+        });
+    var customerPick = ConsolePick.PickListWithDismiss(custItems, "Pick customer:", customerIo, customerPickInitial);
+    Assert(customerPick.Dismiss == PickDismiss.None && customerPick.Index == 2, "Down twice then Enter -> beta (index 2)");
+    customerPickInitial = customerPick.Index!.Value;
+
+    var folders = new[] { "SC100" };
+    var projectIo = new ScriptedPickIO(
+        redirected: false,
+        keys: new[] { new ConsoleKeyInfo('\0', ConsoleKey.Escape, false, false, false) });
+    var projectPick = ConsolePick.PickListWithDismiss(
+        ProjectFolderPick.BuildItems(folders), "Pick project:", projectIo);
+    Assert(projectPick.Dismiss == PickDismiss.Back, "project Esc must go back");
+
+    var customerAgainIo = new ScriptedPickIO(
+        redirected: false,
+        keys: new[] { new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false) });
+    var customerAgain = ConsolePick.PickListWithDismiss(
+        custItems, "Pick customer:", customerAgainIo, initialIndex: customerPickInitial);
+    Assert(customerAgain.Index == 2, "re-opened customer pick must start on prior beta row");
+    Assert(customerAgainIo.Rows.Any(r => r.Highlighted && r.Text.Contains("beta", StringComparison.OrdinalIgnoreCase)),
+        "beta row should be highlighted on re-entry");
+}
+
+static void TestFr821ProgramWiresEscBack()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("PickListWithDismiss", StringComparison.Ordinal), "uses PickListWithDismiss");
+    Assert(src.Contains("goto pickCustomer", StringComparison.Ordinal), "project Esc returns to customer");
+    Assert(src.Contains("customerPickInitial", StringComparison.Ordinal), "preserves customer row");
+    int backQuit = src.IndexOf("customerPick.Dismiss == PickDismiss.Back", StringComparison.Ordinal);
+    Assert(backQuit >= 0, "first-question Esc quits");
+    Assert(src.IndexOf("return 0", backQuit, StringComparison.Ordinal) > backQuit,
+        "first-question Esc returns 0");
 }
 
 static void TestFr687PickListClearsOnTty()
