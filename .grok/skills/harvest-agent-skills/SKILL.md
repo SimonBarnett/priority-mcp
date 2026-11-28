@@ -265,4 +265,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Priority-mcp FR-P3: use injectable GitcustClient + PostAudit in tests; enable flow with PRIORITY_AGENT_GITCUST=1 or PRIORITY_AGENT_PLAN_MODE.
 <!-- harvest-tip:intake-in_ens_ddab1c8715ea -->
 - priority-mcp MRB: cite PR test evidence when seat lacks dotnet SDK
+<!-- harvest-tip:intake-in_ens_a168b0d7e07e -->
+- priority-mcp FR: publish schema+fixtures beside priority-saas-wcf; tokenFile must start under PRIORITY_PASSWORDS_ROOT.
 <!-- harvest-lessons-eof -->
