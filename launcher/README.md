@@ -84,7 +84,8 @@ PriorityAgent.exe --uninstall
    - This is needed because Grok only reads project skills from the cwd's own repo, and a
      customer repo is a different repo. This makes the Priority skills visible to **all** Grok sessions on the machine.
 3. It **loads the customer repos** from Bob `GET /bob/v1/gitcust` (`https://bob.ntsa.uk/bob/v1/gitcust`,
-   override with `PRIORITY_AGENT_GITCUST_URL`). Customers and their top-level folders (service call,
+   override with `PRIORITY_AGENT_GITCUST_URL`). The response shape and the add body are in
+   [docs/gitcust.md](../docs/gitcust.md). Customers and their top-level folders (service call,
    sales order, WBS — the same names the picker used to read from the clone) come from that catalog.
    A launch that needs the working tree still clones. If the catalog is empty or unreachable, it falls
    back to SimonBarnett repos tagged **`priority-customer`** via `gh api`. **FR #793:** that fallback
