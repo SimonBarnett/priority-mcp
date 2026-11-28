@@ -263,4 +263,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - A PriorityAgent new-subfolder choice must start Plan mode against https://plan.ntsa.uk/mcp and POST the task to /bob/v1/gitcust; do not stop at an Ask Haitch clipboard line.
 <!-- harvest-tip:intake-in_de18c34a819a41b2 -->
 - Priority-mcp FR-P3: use injectable GitcustClient + PostAudit in tests; enable flow with PRIORITY_AGENT_GITCUST=1 or PRIORITY_AGENT_PLAN_MODE.
+<!-- harvest-tip:intake-in_ens_ddab1c8715ea -->
+- priority-mcp MRB: cite PR test evidence when seat lacks dotnet SDK
 <!-- harvest-lessons-eof -->
