@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Priority SaaS WCF client (Phase 1 + Phase 2 prepare/proc).
- * Allowlist-gated; Bearer accessToken from PRIORITY_SAAS_TOKEN or tokenFile.
+ * Allowlist-gated; Bearer accessToken or tabula password (passwordFile / CredMan).
  * Usage: node bin/priority-wcf.mjs <verb> [args] --instance <id>
  */
 import fs from 'node:fs';
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readAllowlist, selectInstance, refuseLiveWrite, defaultInstancesPath } from '../lib/allowlist.mjs';
 import { resolveAccessToken } from '../lib/token.mjs';
+import { resolveLoginCredentials, inferAuthMode } from '../lib/credentials.mjs';
 import { probeTenant } from '../lib/probe.mjs';
 import { loginSession, logout, safeEnd, setConfirmErrors } from '../lib/session.mjs';
 import {
@@ -115,6 +116,7 @@ Object kinds: table, form, report, procedure, interface.
 Env:
   PRIORITY_SAAS_WCF_INSTANCES  allowlist JSON (default %USERPROFILE%\\.priority-saas-wcf\\instances.json)
   PRIORITY_SAAS_TOKEN          Bearer access_token (else instance.tokenFile)
+  PRIORITY_SDK_PASSWORD        tabula password when instance.credentialTarget is set (dev only)
   PRIORITY_SAAS_ODATA_PAT      optional PAT for SaaS prep gate OData re-read (instance.odataBase)
 
 CAST IRON: never invent host/tenant/company; never log tokens.
@@ -270,11 +272,18 @@ async function withSession(fn, { write = false, needToken = true } = {}) {
 
   let accessToken = '';
   let tokenSource = 'none';
+  let loginAuth = { mode: 'bearer', accessToken: '' };
   if (needToken) {
-    const tok = await resolveAccessToken(instance);
-    if (!tok.ok) return fail(tok.reason, { path: tok.path, message: tok.message });
-    accessToken = tok.accessToken;
-    tokenSource = tok.source;
+    const cred = await resolveLoginCredentials(instance);
+    if (!cred.ok) return fail(cred.reason, { path: cred.path, message: cred.message, mode: cred.mode });
+    if (cred.mode === 'bearer') {
+      accessToken = cred.accessToken;
+      tokenSource = cred.source;
+      loginAuth = cred;
+    } else {
+      tokenSource = cred.source;
+      loginAuth = cred;
+    }
   }
 
   const outDir = arg('--out', '');
@@ -284,7 +293,7 @@ async function withSession(fn, { write = false, needToken = true } = {}) {
     fs.writeFileSync(path.join(outDir, name), JSON.stringify(redact(obj), null, 2));
   };
 
-  const session = await loginSession(instance, accessToken);
+  const session = await loginSession(instance, loginAuth);
   if (!session.ok) {
     dump('login-error.json', session);
     return fail(session.reason, session);
@@ -295,6 +304,7 @@ async function withSession(fn, { write = false, needToken = true } = {}) {
     company: instance.company,
     tabulaini: session.tabulaini,
     tokenSource,
+    authMode: loginAuth.mode,
   });
 
   try {

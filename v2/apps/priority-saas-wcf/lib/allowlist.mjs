@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 
 const SECRET_KEY_RE = /(pass|password|pwd|secret|token|authorization)/i;
+const ALLOWLIST_PATH_KEYS = new Set(['tokenfile', 'passwordfile']);
 
 export function defaultInstancesPath() {
   if (process.env.PRIORITY_SAAS_WCF_INSTANCES) {
@@ -32,14 +33,16 @@ export function readAllowlist(filePath = defaultInstancesPath()) {
     return { ok: false, reason: 'no_instances', path: filePath };
   }
   for (const row of list) {
-    const bad = Object.keys(row || {}).find((k) => SECRET_KEY_RE.test(k) && k.toLowerCase() !== 'tokenfile');
+    const bad = Object.keys(row || {}).find(
+      (k) => SECRET_KEY_RE.test(k) && !ALLOWLIST_PATH_KEYS.has(k.toLowerCase()),
+    );
     if (bad) {
       return {
         ok: false,
         reason: 'instances_secret_key_forbidden',
         path: filePath,
         key: bad,
-        message: 'Allowlist must not contain secrets; use tokenFile path or PRIORITY_SAAS_TOKEN',
+        message: 'Allowlist must not contain secrets; use tokenFile/passwordFile paths or env auth',
       };
     }
   }
@@ -93,6 +96,10 @@ function validateRow(row) {
   const language = Number(row.language) || 3;
   const tabulaini = row.tabulaini ? String(row.tabulaini).trim() : '';
   const tokenFile = row.tokenFile ? String(row.tokenFile).trim() : '';
+  const passwordFile = row.passwordFile ? String(row.passwordFile).trim() : '';
+  const credentialTarget = row.credentialTarget ? String(row.credentialTarget).trim() : '';
+  const auth = row.auth ? String(row.auth).trim().toLowerCase() : '';
+  const wcfUrl = row.wcfUrl || row.wcf ? String(row.wcfUrl || row.wcf).trim() : '';
   const allowLive = row.allowLive === true;
   const title = row.title ? String(row.title) : id;
   // SaaS prep gate (FR #339): pass through OData re-read settings. Never secrets.
@@ -121,6 +128,10 @@ function validateRow(row) {
       language,
       tabulaini,
       tokenFile,
+      ...(passwordFile ? { passwordFile } : {}),
+      ...(credentialTarget ? { credentialTarget } : {}),
+      ...(auth ? { auth } : {}),
+      ...(wcfUrl ? { wcfUrl } : {}),
       allowLive,
       ...(odataBase ? { odataBase } : {}),
       ...(odataPrepPath ? { odataPrepPath } : {}),
