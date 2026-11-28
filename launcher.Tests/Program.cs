@@ -134,6 +134,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-813: dual POST customer then subfolder", TestFr813DualPostOrder),
     ("FR-813: gitcust log redaction hides secrets", TestFr813GitcustLogRedaction),
     ("FR-813: Program wires New customer to NewCustomerGitcustFlow", TestFr813ProgramWiresGitcust),
+    ("FR-815: priority-customer-setup CAST IRON POST /gitcust", TestFr815CustomerSetupCastIronPost),
+    ("FR-815: catalog skill matches .grok skill", TestFr815CustomerSetupCatalogSync),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2358,6 +2360,41 @@ static void TestFr813ProgramWiresGitcust()
     string src = ReadLauncherProgram();
     Assert(src.Contains("NewCustomerGitcustFlow.Run", StringComparison.Ordinal), "Program calls gitcust flow");
     Assert(src.Contains("FR #813", StringComparison.Ordinal), "Program cites FR #813");
+}
+
+static void TestFr815CustomerSetupCastIronPost()
+{
+    string? skill = FindCustomerSetupSkillPath();
+    Assert(skill is not null, "priority-customer-setup SKILL.md not found");
+    string text = File.ReadAllText(skill);
+    Assert(text.Contains("CAST IRON - POST `/gitcust` before done", StringComparison.Ordinal), "CAST IRON heading");
+    Assert(text.Contains("POST before completion", StringComparison.OrdinalIgnoreCase), "POST before completion");
+    Assert(text.Contains("plan.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
+    Assert(text.Contains("Enter alone", StringComparison.OrdinalIgnoreCase), "CredMan Enter");
+    Assert(text.Contains("credmanUserLogin", StringComparison.Ordinal), "session CredMan hours");
+    Assert(text.Contains("active", StringComparison.OrdinalIgnoreCase) && text.Contains(@"C:\passwords", StringComparison.Ordinal), "passwords active rows");
+}
+
+static void TestFr815CustomerSetupCatalogSync()
+{
+    string? skill = FindCustomerSetupSkillPath();
+    Assert(skill is not null, "skill path");
+    string catalog = Path.Combine(Path.GetDirectoryName(skill)!, "..", "..", "..", "v2", "apps", "mcp-catalog", "catalog", "priority-customer-setup", "SKILL.md");
+    catalog = Path.GetFullPath(catalog);
+    Assert(File.Exists(catalog), "catalog skill missing: " + catalog);
+  Assert(File.ReadAllText(catalog) == File.ReadAllText(skill), "catalog must match .grok skill");
+}
+
+static string? FindCustomerSetupSkillPath()
+{
+    string? dir = Path.GetDirectoryName(ReadLauncherProgramPath());
+    for (int i = 0; i < 8 && dir is not null; i++, dir = Path.GetDirectoryName(dir))
+    {
+        string path = Path.Combine(dir, ".grok", "skills", "priority-customer-setup", "SKILL.md");
+        if (File.Exists(path))
+            return path;
+    }
+    return null;
 }
 
 static void Assert(bool condition, string message)
