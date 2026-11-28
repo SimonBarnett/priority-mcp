@@ -42,3 +42,5 @@ Vision: [feature-request-priority-wcf-verbs-2026-11-26.md](./feature-request-pri
 | D6 | #858 | agent playbook: FR on CLI fail; no SOAP hand-walk |
 
 docs PR #833 merged (vision park).
+
+**FR #836 contract:** [wcf-cli-verb-contract.md](./wcf-cli-verb-contract.md) + [schemas/wcf-cli-reply.schema.json](../schemas/wcf-cli-reply.schema.json)

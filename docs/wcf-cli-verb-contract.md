@@ -1,0 +1,63 @@
+# Thin WCF CLI verb contract (FR #836)
+
+**Implementation:** `v2/apps/priority-saas-wcf/bin/priority-wcf.mjs`  
+**JSON helpers:** `v2/apps/priority-saas-wcf/lib/json-out.mjs`  
+**Reply schema:** `schemas/wcf-cli-reply.schema.json`
+
+Bobiverse vendors this CLI via `airc/priority-worker`; priority-mcp remains the source of truth.
+
+## Verbs (summary)
+
+| Family | Verbs |
+|--------|--------|
+| Session | `probe`, `session`, `whoami`, `companies` |
+| Form | `form start`, `form rows`, `form set`, `form save`, `form subform`, `form columns`, `form new`, `form delete`, `form action` |
+| Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` |
+| Procedure | `proc start`, `proc continue` |
+| Table | `table exists`, `table columns`, `table column add`, `table create` |
+| Interface | `interface list`, `interface run`, `interface map set` |
+| Report | `report run` |
+| Batch | `batch` (reads `request.json`) |
+
+Run `priority-wcf help` and `priority-wcf help <verb>` for flags. `--dry-run` resolves instance + verb without login.
+
+## Stdout envelope
+
+Every process prints **one JSON object** on stdout (UTF-8, trailing newline). Shape:
+
+```json
+{ "ok": true, "...": "verb-specific fields" }
+{ "ok": false, "reason": "<stable_code>", "errors": [ { "source", "severity", "text" } ], "retryable": false }
+```
+
+Prepare-family replies include `errors[]` with structured prep walk rows (`source`, `severity`, `text`). Failures use stable `reason` codes consumed by agents and tests.
+
+## Process exit codes (FR #836 / FR-011)
+
+| Code | Meaning |
+|------|---------|
+| `0` | `ok: true` |
+| `2` | Usage, allowlist, request file, or default operational failure (`exitCodeForFail` default) |
+| `3` | Auth / identity (`login_failed`, `api_licence`, `token_expired`, `user_unidentified`, …) |
+| `4` | Prepare walk finished but gate unavailable (`prepare_gate_failed` + `walkOk` + `gate.status=unavailable`) |
+
+Explicit `fail(..., exit)` overrides the table above.
+
+## Secrets (CAST IRON)
+
+1. **Allowlist** (`PRIORITY_SAAS_WCF_INSTANCES` or `%USERPROFILE%\.priority-saas-wcf\instances.json`) holds **paths and identity only** — never passwords, tokens, or `authorization` values. `readAllowlist` refuses secret-shaped keys (`instances_secret_key_forbidden`).
+2. **Bearer tokens** live in files under `C:\passwords\` (or `PRIORITY_PASSWORDS_ROOT` for tests). Allowlist `tokenFile` must point under that directory (`token_file_outside_passwords` when not).
+3. **Env fallback:** `PRIORITY_SAAS_TOKEN` for one-shot runs; still never commit or log values.
+4. **Redaction:** `json-out.mjs` strips JWT-like strings and secret keys from emitted JSON.
+
+Connection / ODBC / tabula password files use the same off-git rule: only `C:\passwords\` paths in config; agents read files at runtime.
+
+## Contract tests
+
+Golden fixtures: `v2/apps/priority-saas-wcf/fixtures/reply-*.json`  
+Hostile tests: `v2/apps/priority-saas-wcf/tests/fr-836-contract-schema.test.mjs`, `allowlist.test.mjs`
+
+## Related
+
+- Vision: `docs/feature-request-priority-wcf-verbs-2026-11-26.md`
+- Parent digest: #834 / #835
