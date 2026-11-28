@@ -69,6 +69,7 @@ const EXIT3_REASONS = new Set([
   'login_connect',
   'token_expired',
   'user_unidentified',
+  'no_cred',
 ]);
 
 /**

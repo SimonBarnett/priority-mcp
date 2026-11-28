@@ -263,4 +263,16 @@ books use `harvest-agent-skills` pointing at their home.)
 - A PriorityAgent new-subfolder choice must start Plan mode against https://plan.ntsa.uk/mcp and POST the task to /bob/v1/gitcust; do not stop at an Ask Haitch clipboard line.
 <!-- harvest-tip:intake-in_de18c34a819a41b2 -->
 - Priority-mcp FR-P3: use injectable GitcustClient + PostAudit in tests; enable flow with PRIORITY_AGENT_GITCUST=1 or PRIORITY_AGENT_PLAN_MODE.
+<!-- harvest-tip:intake-in_ens_ddab1c8715ea -->
+- priority-mcp MRB: cite PR test evidence when seat lacks dotnet SDK
+<!-- harvest-tip:intake-in_ens_a168b0d7e07e -->
+- priority-mcp FR: publish schema+fixtures beside priority-saas-wcf; tokenFile must start under PRIORITY_PASSWORDS_ROOT.
+<!-- harvest-tip:intake-in_307e472bea0f453e -->
+- Tabula WCF: resolveLoginCredentials before loginSession; password rows need tabulaini+wcfUrl; redact password keys in fail JSON.
+<!-- harvest-tip:intake-in_0a8eb4d5241d444f -->
+- Priority-mcp FR MRB: run launcher.Tests csproj locally; Depends-on digest #811 can stay open while child #813 closes.
+<!-- harvest-tip:intake-in_8e1159fbdb3f46b5 -->
+- priority-mcp FIX: fr-812 vs main conflict in launcher.Tests --- keep both HTTP test handlers, not either/or.
+<!-- harvest-tip:intake-in_ens_2146b78f1a3d -->
+- Run targeted fr837 + allowlist + fr426 + token-probe (30 tests) before PASS; GitGuardian may false-positive on FAKE_password fixtures.
 <!-- harvest-lessons-eof -->
