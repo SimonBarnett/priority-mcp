@@ -275,4 +275,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - priority-mcp FIX: fr-812 vs main conflict in launcher.Tests --- keep both HTTP test handlers, not either/or.
 <!-- harvest-tip:intake-in_ens_2146b78f1a3d -->
 - Run targeted fr837 + allowlist + fr426 + token-probe (30 tests) before PASS; GitGuardian may false-positive on FAKE_password fixtures.
+<!-- harvest-tip:intake-in_ens_f130269dde1b -->
+- Hours POST/list gate: BobHours.ResolveOnBehalfOf(sessionDir) --- never guess user outside identity.json credmanUserLogin
 <!-- harvest-lessons-eof -->
