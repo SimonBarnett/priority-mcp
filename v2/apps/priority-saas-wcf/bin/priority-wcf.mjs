@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readAllowlist, selectInstance, refuseLiveWrite, defaultInstancesPath } from '../lib/allowlist.mjs';
 import { resolveAccessToken } from '../lib/token.mjs';
-import { resolveLoginCredentials, inferAuthMode } from '../lib/credentials.mjs';
+import { resolveLoginCredentials } from '../lib/credentials.mjs';
 import { probeTenant } from '../lib/probe.mjs';
 import { loginSession, logout, safeEnd, setConfirmErrors } from '../lib/session.mjs';
 import {
