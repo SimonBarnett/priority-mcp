@@ -2127,10 +2127,10 @@ static void TestFr793CustomerCacheTtl()
 static void TestFr810GitcustParse()
 {
     string json = """
-        {"customers":[{"name":"rees","path":"rees"}],"tasks":[
-          {"customer":"rees","kind":"sc","title":"SC263182","path":"rees/SC263182"},
-          {"customer":"rees","kind":"wbs","title":"Usage","path":"rees/120-UsageAv"}
-        ]}
+        {"customers":[{"name":"rees","path":"rees","tasks":[
+          {"kind":"sc","title":"SC263182","path":"rees/SC263182"},
+          {"kind":"wbs","title":"Usage","path":"rees/120-UsageAv"}
+        ]}]}
         """;
     var snap = GitcustCatalog.Parse(json);
     Assert(snap.Customers.Count == 1 && snap.Customers[0].FullName == "SimonBarnett/rees", "customer from catalog");

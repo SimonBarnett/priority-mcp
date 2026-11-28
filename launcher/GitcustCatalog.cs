@@ -46,19 +46,32 @@ public static class GitcustCatalog
             }
         }
         var tasks = new List<TaskRow>();
-        if (root.TryGetProperty("tasks", out var taskEl) && taskEl.ValueKind == JsonValueKind.Array)
+        void AddTask(string customer, JsonElement t)
+        {
+            string kind = t.TryGetProperty("kind", out var k) ? (k.GetString() ?? "") : "";
+            string title = t.TryGetProperty("title", out var ti) ? (ti.GetString() ?? "") : "";
+            string path = t.TryGetProperty("path", out var p) ? (p.GetString() ?? "") : "";
+            string folder = path;
+            int slash = path.LastIndexOf('/');
+            if (slash >= 0 && slash < path.Length - 1) folder = path[(slash + 1)..];
+            if (customer.Length == 0 || folder.Length == 0) return;
+            tasks.Add(new TaskRow(customer, kind, title.Length == 0 ? folder : title, path, folder));
+        }
+        if (root.TryGetProperty("customers", out var custsForTasks) && custsForTasks.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var c in custsForTasks.EnumerateArray())
+            {
+                string name = c.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "";
+                if (!c.TryGetProperty("tasks", out var nested) || nested.ValueKind != JsonValueKind.Array) continue;
+                foreach (var t in nested.EnumerateArray()) AddTask(name, t);
+            }
+        }
+        if (tasks.Count == 0 && root.TryGetProperty("tasks", out var taskEl) && taskEl.ValueKind == JsonValueKind.Array)
         {
             foreach (var t in taskEl.EnumerateArray())
             {
                 string customer = t.TryGetProperty("customer", out var cn) ? (cn.GetString() ?? "") : "";
-                string kind = t.TryGetProperty("kind", out var k) ? (k.GetString() ?? "") : "";
-                string title = t.TryGetProperty("title", out var ti) ? (ti.GetString() ?? "") : "";
-                string path = t.TryGetProperty("path", out var p) ? (p.GetString() ?? "") : "";
-                string folder = path;
-                int slash = path.LastIndexOf('/');
-                if (slash >= 0 && slash < path.Length - 1) folder = path[(slash + 1)..];
-                if (customer.Length == 0 || folder.Length == 0) continue;
-                tasks.Add(new TaskRow(customer, kind, title.Length == 0 ? folder : title, path, folder));
+                AddTask(customer, t);
             }
         }
         customers.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
