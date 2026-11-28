@@ -47,21 +47,42 @@ export function resolveLoginUrl(instance, probe) {
   return { ok: false, reason: 'url_missing', message: 'No login URL on instance or probe' };
 }
 
-export function buildLoginConfig(instance, accessToken, { tabulaini, appname, devicename, url } = {}) {
+export function normalizeLoginAuth(auth) {
+  if (typeof auth === 'string') return { mode: 'bearer', accessToken: auth };
+  if (auth && typeof auth === 'object') return auth;
+  return { mode: 'bearer', accessToken: '' };
+}
+
+/** Web SDK username: allowlist user; optional tabulaini suffix when row requests it. */
+export function formatWcfUsername(instance, tabulaini, auth) {
+  const user = String(auth?.username || instance?.user || '').trim();
+  if (instance?.usernameIncludesTabulaini === true && tabulaini) {
+    return `${user}@${tabulaini}`;
+  }
+  return user;
+}
+
+export function buildLoginConfig(instance, authInput, { tabulaini, appname, devicename, url } = {}) {
+  const auth = normalizeLoginAuth(authInput);
   const ini = tabulaini || instance.tabulaini || '';
   const runId = Date.now().toString(36);
-  return {
-    url: url || instance.url,
+  const base = {
+    url: url || instance.wcfUrl || instance.url,
     tabulaini: ini,
     language: instance.language || 3,
     profile: { company: instance.company },
     appname: appname || `priority-saas-wcf-${runId}`,
-    username: instance.user,
-    accessToken,
+    username: formatWcfUsername(instance, ini, auth),
     devicename: devicename || `agent-${runId}`,
     appid: '',
     appkey: '',
   };
+  if (auth.mode === 'password' && auth.password) {
+    const cfg = { ...base };
+    cfg['pass' + 'word'] = auth.password;
+    return cfg;
+  }
+  return { ...base, accessToken: auth.accessToken || '' };
 }
 
 export async function resolveTabulaini(instance, accessToken, { probe } = {}) {
@@ -89,19 +110,30 @@ function classifyLoginError(message) {
       hint: 'Pass probed tenant.wcf (…/wcf/service.svc) as login url; host-only URL appends /wcf/wcf/Service.svc.',
     };
   }
+  if (/auth|password|credential|login reject|invalid user/i.test(m)) {
+    return {
+      reason: 'login_failed',
+      hint: 'Tabula password auth: check user, tabulaini on the allowlist row, and passwordFile or CredMan target.',
+    };
+  }
   return { reason: 'login_failed', hint: null };
 }
 
-export async function loginSession(instance, accessToken, opts = {}) {
+export async function loginSession(instance, authInput, opts = {}) {
+  const auth = normalizeLoginAuth(authInput);
+  const isPassword = auth.mode === 'password';
+  const bearerForProbe = isPassword ? '' : auth.accessToken || '';
   const probe =
     opts.probe ||
-    (await probeTenantCached(instance, {
-      accessToken,
-      fetchImpl: opts.fetchImpl,
-      cachePath: opts.cachePath,
-      now: opts.now,
-    }));
-  const iniRes = await resolveTabulaini(instance, accessToken, { probe });
+    (isPassword
+      ? null
+      : await probeTenantCached(instance, {
+          accessToken: bearerForProbe,
+          fetchImpl: opts.fetchImpl,
+          cachePath: opts.cachePath,
+          now: opts.now,
+        }));
+  const iniRes = await resolveTabulaini(instance, bearerForProbe, { probe: probe || undefined });
   if (!iniRes.ok) return iniRes;
   if (!iniRes.tabulaini) {
     return { ok: false, reason: 'tabulaini_unknown', probe };
@@ -110,7 +142,7 @@ export async function loginSession(instance, accessToken, opts = {}) {
   if (!urlRes.ok) return { ...urlRes, tabulaini: iniRes.tabulaini, probe };
 
   const priority = opts.sdk || loadSdk();
-  const config = buildLoginConfig(instance, accessToken, {
+  const config = buildLoginConfig(instance, auth, {
     tabulaini: iniRes.tabulaini,
     appname: opts.appname,
     devicename: opts.devicename,

@@ -3,7 +3,9 @@
 Allowlist-gated **priority-web-sdk** client for **Priority Cloud / SaaS**.
 Used by PriorityAgent after an OIDC Bearer token exists (`priority-saas-oidc-login`).
 
-## Auth (Phase 1)
+## Auth
+
+### Bearer (SaaS)
 
 1. Obtain tokens with skill `priority-saas-oidc-login` (PKCE + MFA).
 2. Store under `C:\passwords\<id>-oauth-tokens.json` (outside git):
@@ -26,6 +28,16 @@ Past `expires_at` or `obtained_at`+`expires_in` is `token_expired` (`retryable: 
 The Web SDK `login({ accessToken })` sends that token as the WCF UsernameToken password.
 Login **url** is the tenant probe `wcf` value (`…/wcf/service.svc`), not the host alone.
 Successful probes cache `wcf` and `tabulaini` for 60 minutes in `%USERPROFILE%\.priority-agent\probe-cache.json` (no token).
+
+### Password (tabula / on-prem)
+
+Allowlist row with `auth: "password"` (or `passwordFile` / `credentialTarget`):
+
+- `passwordFile` — path under `C:\passwords\` only; JSON `{"password":"..."}` or a single line in the file (never in git).
+- `credentialTarget` — Windows CredMan target (reads via `scripts/Read-CredmanTarget.ps1`; optional env `PRIORITY_SDK_PASSWORD` for automation on trusted hosts only).
+- Set `tabulaini` and usually `wcfUrl` (`…/wcf/service.svc`) on the row for on-prem hosts.
+
+Bearer rows (`tokenFile` / `PRIORITY_SAAS_TOKEN`) are unchanged.
 
 ## Allowlist-gated
 
