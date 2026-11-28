@@ -267,4 +267,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - priority-mcp MRB: cite PR test evidence when seat lacks dotnet SDK
 <!-- harvest-tip:intake-in_ens_a168b0d7e07e -->
 - priority-mcp FR: publish schema+fixtures beside priority-saas-wcf; tokenFile must start under PRIORITY_PASSWORDS_ROOT.
+<!-- harvest-tip:intake-in_307e472bea0f453e -->
+- Tabula WCF: resolveLoginCredentials before loginSession; password rows need tabulaini+wcfUrl; redact password keys in fail JSON.
 <!-- harvest-lessons-eof -->
