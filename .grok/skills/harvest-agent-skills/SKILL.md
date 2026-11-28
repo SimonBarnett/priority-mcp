@@ -271,4 +271,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Tabula WCF: resolveLoginCredentials before loginSession; password rows need tabulaini+wcfUrl; redact password keys in fail JSON.
 <!-- harvest-tip:intake-in_0a8eb4d5241d444f -->
 - Priority-mcp FR MRB: run launcher.Tests csproj locally; Depends-on digest #811 can stay open while child #813 closes.
+<!-- harvest-tip:intake-in_8e1159fbdb3f46b5 -->
+- priority-mcp FIX: fr-812 vs main conflict in launcher.Tests --- keep both HTTP test handlers, not either/or.
 <!-- harvest-lessons-eof -->
