@@ -13,6 +13,7 @@
 | [feature-request-sql-pins-and-composed-sql-gates-2026-09-20.md](feature-request-sql-pins-and-composed-sql-gates-2026-09-20.md) | [#10](https://github.com/SimonBarnett/priority-mcp/issues/10) | Pin SQL identifiers; gate composed SQL |
 | [feature-request-git-mrb-intake-source-of-truth-2026-09-20.md](feature-request-git-mrb-intake-source-of-truth-2026-09-20.md) | [#8](https://github.com/SimonBarnett/priority-mcp/issues/8) | Issues as MRB/FR home (this intake) |
 | [feature-request-priority-uat-fast-path-and-video-skill.md](feature-request-priority-uat-fast-path-and-video-skill.md) | [#53](https://github.com/SimonBarnett/priority-mcp/issues/53) | Fast UAT vs video pack (parked from MRB #3) |
+| [gitcust.md](gitcust.md) | [#811](https://github.com/SimonBarnett/priority-mcp/issues/811) | GET shape and POST/PUT/PATCH add |
 
 ## Build and test plans
 

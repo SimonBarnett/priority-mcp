@@ -118,12 +118,22 @@ var checks = new List<(string Name, Action Run)>
     ("FR-642: ListCustomers gh failure throws inside WithWait (no done settle)", TestFr642ListCustomersFailThrowsForSettle),
     ("FR-793: customer cache loads within TTL and rejects stale/wrong topic", TestFr793CustomerCacheTtl),
     ("FR-793: --general skips ListCustomers; --list/--refresh force live", TestFr793DeferAndRefreshWired),
+    ("FR-810: /gitcust parse maps customers and SC/SO/WBS folders", TestFr810GitcustParse),
     ("FR-635: digest fixture maps several hosts including domain", TestFr635ParseSeveralHosts),
     ("FR-635: empty roster message without PickList", TestFr635EmptyRosterMessage),
     ("FR-635: unreachable roster errors with retry hint", TestFr635UnreachableRoster),
     ("FR-635: PickList Down Enter selects first host and saves", TestFr635PickListSelectsAndSaves),
     ("FR-635: redirected numeric pick; Esc cancels", TestFr635RedirectedAndEsc),
     ("FR-635: Program wires /airc to AircSlashCommand", TestFr635ProgramWiresSlash),
+    ("FR-813: Plan MCP URL is plan.ntsa.uk", TestFr813PlanMcpPath),
+    ("FR-813: CredMan Enter reuses stored password", TestFr813CredManEnterReuse),
+    ("FR-813: CredMan typed username forces password prompt", TestFr813CredManTypedPassword),
+    ("FR-813: OData writes only active connection rows", TestFr813ODataActiveRowsOnly),
+    ("FR-813: connections file creates missing passwords dir", TestFr813ConnectionsCreateDir),
+    ("FR-813: session append airc block", TestFr813SessionAircAppend),
+    ("FR-813: dual POST customer then subfolder", TestFr813DualPostOrder),
+    ("FR-813: gitcust log redaction hides secrets", TestFr813GitcustLogRedaction),
+    ("FR-813: Program wires New customer to NewCustomerGitcustFlow", TestFr813ProgramWiresGitcust),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2114,7 +2124,7 @@ static void TestFr615ListCustomersUsesWithWait()
     string src = ReadLauncherProgramSrc();
     int method = src.IndexOf("static List<Customer> ListCustomers(", StringComparison.Ordinal);
     Assert(method >= 0, "ListCustomers method missing");
-    string window = src.Substring(method, Math.Min(2500, src.Length - method));
+    string window = src.Substring(method, Math.Min(4500, src.Length - method));
     int wait = window.IndexOf("ConsoleWait.WithWait", StringComparison.Ordinal);
     int capture = window.IndexOf("Capture(Gh", StringComparison.Ordinal);
     Assert(wait >= 0, "ListCustomers must wrap with ConsoleWait.WithWait (S3 spinner on gh api)");
@@ -2128,7 +2138,7 @@ static void TestFr615ListCustomersFailurePathPin()
     string src = ReadLauncherProgramSrc();
     int method = src.IndexOf("static List<Customer> ListCustomers(", StringComparison.Ordinal);
     Assert(method >= 0, "ListCustomers method missing");
-    string window = src.Substring(method, Math.Min(2500, src.Length - method));
+    string window = src.Substring(method, Math.Min(4500, src.Length - method));
     Assert(window.Contains("gh api failed", StringComparison.Ordinal), "failure must Err with gh api failed");
     Assert(window.Contains("return new()", StringComparison.Ordinal) || window.Contains("return new List", StringComparison.Ordinal),
         "failure must return empty list");
@@ -2140,7 +2150,7 @@ static void TestFr642ListCustomersFailThrowsForSettle()
     string src = ReadLauncherProgramSrc();
     int method = src.IndexOf("static List<Customer> ListCustomers(", StringComparison.Ordinal);
     Assert(method >= 0, "ListCustomers method missing");
-    string window = src.Substring(method, Math.Min(2500, src.Length - method));
+    string window = src.Substring(method, Math.Min(4500, src.Length - method));
     int wait = window.IndexOf("ConsoleWait.WithWait", StringComparison.Ordinal);
     int err = window.IndexOf("Err(\"gh api failed", StringComparison.Ordinal);
     int thr = window.IndexOf("throw new InvalidOperationException", StringComparison.Ordinal);
@@ -2167,6 +2177,28 @@ static void TestFr793CustomerCacheTtl()
     Assert(!CustomerListCache.TryLoad(path, "other-topic", now, TimeSpan.FromMinutes(30), out _, out _),
         "wrong topic must miss");
     Assert(CustomerListCache.ResolveTtl(null) == TimeSpan.FromMinutes(30), "default TTL 30m");
+}
+
+static void TestFr810GitcustParse()
+{
+    string json = """
+        {"customers":[{"name":"rees","path":"rees","tasks":[
+          {"kind":"sc","title":"SC263182","path":"rees/SC263182"},
+          {"kind":"wbs","title":"Usage","path":"rees/120-UsageAv"}
+        ]}]}
+        """;
+    var snap = GitcustCatalog.Parse(json);
+    Assert(snap.Customers.Count == 1 && snap.Customers[0].FullName == "SimonBarnett/rees", "customer from catalog");
+    var folders = GitcustCatalog.Folders(snap, "rees");
+    Assert(folders.Count == 2 && folders[0] == "120-UsageAv" && folders[1] == "SC263182", "folder names, not titles");
+    Assert(snap.Tasks.Any(t => t.Folder == "120-UsageAv" && t.Title == "Usage" && t.Kind == "wbs"), "wbs free-text title kept");
+    string src = ReadLauncherProgramSrc();
+    int method = src.IndexOf("static List<Customer> ListCustomers(bool forceRefresh", StringComparison.Ordinal);
+    Assert(method >= 0, "ListCustomers present");
+    string window = src.Substring(method, Math.Min(1800, src.Length - method));
+    int git = window.IndexOf("GitcustCatalog.TryLoad", StringComparison.Ordinal);
+    int gh = window.IndexOf("gh api", StringComparison.Ordinal);
+    Assert(git >= 0 && gh > git, "gitcust before gh api fallback");
 }
 
 static void TestFr793DeferAndRefreshWired()
@@ -2215,6 +2247,117 @@ static void DeleteTempDirectory(string path)
     {
         Console.Error.WriteLine($"WARN cleanup {path}: {ex.Message}");
     }
+}
+
+static void TestFr813PlanMcpPath()
+{
+    Assert(PlanSkillDagMcp.PlanMcpUrl.Contains("plan.ntsa.uk", StringComparison.Ordinal), "plan url");
+    Assert(PlanSkillDagMcp.UsesPlanMcp(PlanSkillDagMcp.PlanMcpUrl, planMode: true), "plan mode + mcp");
+    Assert(!PlanSkillDagMcp.UsesPlanMcp(PlanSkillDagMcp.PlanMcpUrl, planMode: false), "plan mode off");
+}
+
+static void TestFr813CredManEnterReuse()
+{
+    var d = MedatechCredManSession.Resolve("MEDATECH", typedUsername: null, enteredEmptyAtUsernamePrompt: true, hasStoredPassword: true);
+    Assert(d.Ok && d.Username == "MEDATECH" && !d.ShouldPromptPassword, "Enter reuses stored");
+}
+
+static void TestFr813CredManTypedPassword()
+{
+    var d = MedatechCredManSession.Resolve("MEDATECH", typedUsername: "OTHER", enteredEmptyAtUsernamePrompt: false, hasStoredPassword: true);
+    Assert(d.Ok && d.ShouldPromptPassword, "typed username asks password");
+    Assert(MedatechCredManSession.PasswordPromptMasked().Contains('*'), "masked prompt");
+}
+
+static void TestFr813ODataActiveRowsOnly()
+{
+    string fixture = Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json");
+    using var doc = JsonDocument.Parse(File.ReadAllText(fixture));
+  var active = ODataCustomerConnections.ActiveRowsFromCustomerPayload(doc.RootElement);
+    Assert(active.Count == 2, "expected 2 active rows, got " + active.Count);
+    Assert(active.All(r => ODataCustomerConnections.IsActiveRow(r)), "all active");
+}
+
+static void TestFr813ConnectionsCreateDir()
+{
+    string root = NewTemp();
+    try
+    {
+        string dir = Path.Combine(root, "pw");
+        var writer = new CustomerConnectionsPasswordFile(dir, "demo");
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"));
+        using var doc = JsonDocument.Parse(json);
+        var result = writer.WriteFromOData(doc.RootElement);
+        Assert(Directory.Exists(dir), "passwords dir created");
+        Assert(File.Exists(result.Path), "connections file");
+        string text = File.ReadAllText(result.Path);
+        Assert(text.Contains("web", StringComparison.Ordinal) && !text.Contains("retired", StringComparison.Ordinal), "inactive skipped");
+        Assert(!text.Contains("FAKE_SECRET_2"), "inactive secret not written");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr813SessionAircAppend()
+{
+    string root = NewTemp();
+    try
+    {
+        var writer = new CustomerConnectionsPasswordFile(Path.Combine(root, "pw"), "demo");
+        writer.WriteFromOData(JsonDocument.Parse("""{"ZEMG_CUSTCONECT_SUBFORM":[]}""").RootElement);
+        writer.AppendSessionRoute("airc", new Dictionary<string, string> { ["console"] = "demo_console" });
+        string text = File.ReadAllText(writer.FilePath);
+        Assert(text.Contains("[session-airc]", StringComparison.Ordinal), "session block");
+        Assert(text.Contains("demo_console", StringComparison.Ordinal), "airc host");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr813DualPostOrder()
+{
+    var audit = new List<GitcustPostRecord>();
+    var posts = new List<string>();
+    var handler = new Fr813GitcustHandler(posts);
+    var client = new GitcustClient(new HttpClient(handler), endpoint: "https://bob.ntsa.uk/bob/v1/gitcust");
+    string root = NewTemp();
+    try
+    {
+        var answers = new Queue<string>(new[] { "1001", "", "DEMO", "acme", "SC263999", "Initial SC" });
+        int rc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
+        {
+            PasswordsDir = Path.Combine(root, "pw"),
+            Owner = "SimonBarnett",
+            Topic = "priority-customer",
+            Ask = _ => answers.Dequeue(),
+            Info = _ => { },
+            Err = _ => { },
+            Gitcust = client,
+            PlanMcpUrl = PlanSkillDagMcp.PlanMcpUrl,
+            PlanMode = true,
+            LastMedatechUsername = "MEDATECH",
+            HasStoredMedatechPassword = true,
+            PostAudit = audit,
+            FetchODataCustomerJson = (_, _) => Task.FromResult(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"))),
+        });
+        Assert(rc == 0, "flow exit 0");
+        Assert(audit.Count == 2, "two posts");
+        Assert(audit[0].Order == 1 && audit[0].Label == "customer", "customer first");
+        Assert(audit[1].Order == 2 && audit[1].Label == "subfolder", "subfolder second");
+        Assert(posts.Count == 2, "handler saw 2");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr813GitcustLogRedaction()
+{
+    string redacted = GitcustRedaction.RedactPostBodyForLog("""{"customer":"x","password":"hunter2","token":"abc"}""");
+    Assert(redacted.Contains("***") && !redacted.Contains("hunter2"), redacted);
+}
+
+static void TestFr813ProgramWiresGitcust()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("NewCustomerGitcustFlow.Run", StringComparison.Ordinal), "Program calls gitcust flow");
+    Assert(src.Contains("FR #813", StringComparison.Ordinal), "Program cites FR #813");
 }
 
 static void Assert(bool condition, string message)
@@ -2288,4 +2431,16 @@ sealed class CaptureHandler : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         => Task.FromResult(Send(request, cancellationToken));
+}
+
+sealed class Fr813GitcustHandler : HttpMessageHandler
+{
+    readonly List<string> _bodies;
+    public Fr813GitcustHandler(List<string> bodies) => _bodies = bodies;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.Content != null)
+            _bodies.Add(request.Content.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult());
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+    }
 }

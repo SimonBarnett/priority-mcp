@@ -11,8 +11,6 @@ using System.Text.RegularExpressions;
 
 namespace PriorityAgent;
 
-sealed record Customer(string Name, string FullName, string DefaultBranch, string Description);
-
 static class Program
 {
     const string Owner = "SimonBarnett";
@@ -350,7 +348,30 @@ static class Program
                 return 2;
             }
             if (haitchNew)
-                return Haitch($"new customer repo for {Ask("Customer name: ")} (tag it {Topic})");
+            {
+                // FR #813: Plan + CredMan + OData connections + dual POST /gitcust (replaces clipboard Haitch handoff).
+                Header("New customer (Bob /gitcust)");
+                var fetcher = new ODataCustomerFetcher();
+                int gitcustRc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
+                {
+                    PasswordsDir = PasswordsDir,
+                    Owner = Owner,
+                    Topic = Topic,
+                    Ask = Ask,
+                    Info = Info,
+                    Err = Err,
+                    LastMedatechUsername = LastUserFile.ReadUserLogin("medatech"),
+                    HasStoredMedatechPassword = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD")),
+                    PlanMode = PlanSkillDagMcp.PlanModeFromEnvironment() || string.Equals(Environment.GetEnvironmentVariable("PRIORITY_AGENT_GITCUST"), "1", StringComparison.Ordinal),
+                    FetchODataCustomerJson = async (baseUrl, cust) =>
+                    {
+                        string company = Environment.GetEnvironmentVariable("PRIORITY_AGENT_ODATA_COMPANY") ?? "demo";
+                        return await fetcher.FetchCustomerJsonAsync(baseUrl, company, cust, null, null).ConfigureAwait(false);
+                    },
+                });
+                Pause();
+                return gitcustRc == 0 ? 0 : gitcustRc;
+            }
             if (customerIndex >= 0)
                 cust = customers[customerIndex];
         }
@@ -364,11 +385,21 @@ static class Program
         if (cust != null)
         {
             Header($"[3] Customer {cust.FullName}: project / service-call folders");
-            custDir = EnsureClone(cust.Name, cust.FullName, cust.DefaultBranch, alwaysPull: !DryRun, preferClean: false);
-            if (custDir == null) { Err("Customer clone unavailable."); Pause(); return 1; }
-            var folders = Directory.GetDirectories(custDir).Select(Path.GetFileName).Where(n => n != null && !n.StartsWith('.'))
+            List<string>? folders = null;
+            if (GitcustSnap != null)
+            {
+                folders = GitcustCatalog.Folders(GitcustSnap, cust.Name);
+                if (folders.Count > 0)
+                    Check(true, $"{folders.Count} folder(s) from /gitcust");
+            }
+            if (folders == null || folders.Count == 0)
+            {
+                custDir = EnsureClone(cust.Name, cust.FullName, cust.DefaultBranch, alwaysPull: !DryRun, preferClean: false);
+                if (custDir == null) { Err("Customer clone unavailable."); Pause(); return 1; }
+                folders = Directory.GetDirectories(custDir).Select(Path.GetFileName).Where(n => n != null && !n.StartsWith('.'))
                                    .Cast<string>().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
-            Check(true, $"{folders.Count} folder(s) in {custDir} (dot-folders skipped)");
+                Check(true, $"{folders.Count} folder(s) in {custDir} (dot-folders skipped)");
+            }
 
             if (ProjectArg != null)
             {
@@ -400,7 +431,13 @@ static class Program
                     planMode = true;
                 }
             }
-            if (project != null) projectDir = Path.Combine(custDir, project);
+            // Folder names came from /gitcust. Clone only when this launch needs the tree.
+            if (project != null && custDir == null && !ListOnly)
+            {
+                custDir = EnsureClone(cust.Name, cust.FullName, cust.DefaultBranch, alwaysPull: !DryRun, preferClean: false);
+                if (custDir == null) { Err("Customer clone unavailable."); Pause(); return 1; }
+            }
+            if (project != null && custDir != null) projectDir = Path.Combine(custDir, project);
             if (project != null && !BobHours.IsAuthoritativeProjectFolder(project))
                 Warn("project folder '" + project + "' is not an SCxxxxxx or SOxxxxxx id. Left unchanged. Hours for this folder stay unresolved until an authoritative id is evidenced.");
         }
@@ -421,6 +458,14 @@ static class Program
                 + " wbs " + loaded.WbsStatus + " (not sent on the hours report)");
         }
         if (ListOnly) { Summary(); Pause(); return Fails == 0 ? 0 : 1; }
+
+        // Customer-level sessions still work in the clone. /gitcust only replaced the listing.
+        if (cust != null && custDir == null)
+        {
+            custDir = EnsureClone(cust.Name, cust.FullName, cust.DefaultBranch, alwaysPull: !DryRun, preferClean: false);
+            if (custDir == null) { Err("Customer clone unavailable."); Pause(); return 1; }
+            if (project != null) projectDir = Path.Combine(custDir, project);
+        }
 
         // ---- 3b. WCF instance config (FR #348; replaces airc remote-shell) -------------
         WcfConfig wcfConfig = WcfSupport.LoadConfig(projectDir, custDir);
@@ -1025,8 +1070,18 @@ static class Program
         }
     }
 
+    static GitcustCatalog.Snapshot? GitcustSnap;
+
     static List<Customer> ListCustomers(bool forceRefresh = false)
     {
+        GitcustCatalog.Snapshot? snap = GitcustCatalog.TryLoad();
+        if (snap != null && snap.Customers.Count > 0)
+        {
+            GitcustSnap = snap;
+            Info($"customers from /gitcust ({snap.Customers.Count}, tasks {snap.Tasks.Count})");
+            return snap.Customers.ToList();
+        }
+
         // FR #793: short-TTL disk cache; --list / --refresh-customers force a live gh scan.
         TimeSpan ttl = CustomerListCache.ResolveTtl(Environment.GetEnvironmentVariable("PRIORITY_AGENT_CUSTOMERS_TTL_MIN"));
         string cachePath = Environment.GetEnvironmentVariable("PRIORITY_AGENT_CUSTOMERS_CACHE")
