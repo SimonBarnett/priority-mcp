@@ -15,7 +15,7 @@ LOCKED
 | S1 | Launcher OData or gitcust calls before the agent process starts | 0 | `launcher.Tests` start-path fixture asserts `ODataCustomerFetcher` and `NewCustomerGitcustFlow` call count is 0 | Any OData GET or POST, or a `/gitcust` POST, runs before the agent process starts |
 | S2 | Fixture password in launcher logs and stdout | 0 occurrences | `launcher.Tests` scans log lines and stdout for the fixture password | The fixture password appears in a log line, stdout, or a committed file |
 | S3 | New-customer repo tool | 1 create, then a no-op when the repo exists | `launcher.Tests` stub of `CustomerRepoSeed` records one private create with topic `priority-customer` and the seed files, then a second call that does not create | The launcher still calls `CustomerRepoSeed`, or the tool creates a public repo |
-| S4 | Deterministic reads | 1 record or a typed not-found for each of sales order, service call, and project WBS | `tests/` fixtures return the keyed OData record, or `not_found`, and never a guessed field | A missing key is reported as success, or the field values are not taken from the fixture JSON |
+| S4 | Deterministic reads | 1 record or a typed not-found for each of SO, SC, and PR | `tools/Get-MedatechWork.ps1` with CredMan `CE/Priority/Medatech` and an id of `SO`, `SC`, or `PR` plus digits; WBS is `ZEMG_WBS` on the SO row only | A second OData client is added, a missing key is reported as success, or WBS is read from an SC or PR row |
 
 ## Shape
 
@@ -45,9 +45,7 @@ operator
        -> agent
             -> odata session tool
             -> customer repo tool (private repo + seed + gitcust)
-            -> sales-order read
-            -> service-call read
-            -> project WBS read
+            -> tools/Get-MedatechWork.ps1 (CS, SC, SO, PR)
 ```
 
 LOCKED
@@ -69,9 +67,11 @@ Parent plus six small FRs. On approval, park every issue with the docs PR, harve
 1. Launcher handoff. Credentials in, agent process out. S1 and S2.
 2. OData session tool. Typed failure on 401 and on timeout. No secret in the result.
 3. New-customer repo tool. S3.
-4. Sales-order read. S4.
-5. Service-call read. S4.
-6. Project WBS read. S4.
+4. Sales-order read. Agent calls `tools/Get-MedatechWork.ps1 -Id SO…`. S4. WBS is `ZEMG_WBS` on that row.
+5. Service-call read. Agent calls the same script with `-Id SC…`. No WBS column.
+6. Project read. Agent calls the same script with `-Id PR…`. No WBS column.
+
+The reader shipped in PR #926. These three FRs bind the agent to that script. They do not add another OData client. The launcher writes CredMan `CE/Priority/Medatech` and does not call the script itself. The traderscoffee SC263625 notes PR stays open and is not part of this digest.
 
 ## Out of scope
 
