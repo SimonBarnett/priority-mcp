@@ -39,6 +39,18 @@ public static class CredManStore
         return null;
     }
 
+    /// <summary>Password for the OData call. Callers must not log the return value.</summary>
+    public static string? ReadPassword(string? target = null)
+    {
+        string? testPass = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD");
+        if (!string.IsNullOrEmpty(testPass))
+            return testPass;
+        target ??= ResolveTarget();
+        if (TryReadCredential(target, out _, out string? password, out bool hasBlob) && hasBlob)
+            return password;
+        return null;
+    }
+
     /// <summary>Save username and password. The password is not logged. Returns false when nothing was stored.</summary>
     public static bool Write(string username, string password, string? target = null)
     {

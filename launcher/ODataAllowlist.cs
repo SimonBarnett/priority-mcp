@@ -3,8 +3,12 @@ namespace PriorityAgent;
 /// <summary>Never invent OData URLs; only composed paths on allowlisted bases (FR #813).</summary>
 public static class ODataAllowlist
 {
+    public const string WebUrl = "https://priority.medatecherp.co.uk";
+    public const string Company = "live";
+
     public static readonly string[] DefaultBases =
     {
+        "https://priority.medatecherp.co.uk/odata/Priority",
         "https://p.priority-connect.online/odata/Priority",
     };
 
@@ -13,7 +17,7 @@ public static class ODataAllowlist
         string? env = Environment.GetEnvironmentVariable("PRIORITY_AGENT_ODATA_BASE");
         if (!string.IsNullOrWhiteSpace(env))
             env = env.Trim().TrimEnd('/');
-        string? pick = string.IsNullOrWhiteSpace(env) ? DefaultBases[0] : env;
+        string? pick = string.IsNullOrWhiteSpace(env) ? WebUrl + "/odata/Priority" : env;
         return IsAllowed(pick) ? pick : null;
     }
 
