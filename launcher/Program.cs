@@ -762,8 +762,23 @@ static class Program
             + "Do not send priority_project or wbs. Booking stays in project.md. "
             + "Persist that same login with the returned id in " + hoursEntryFile + ". "
             + "Do not invent start, end, or duration. Do not book Priority. Then stop.";
+        if (string.IsNullOrWhiteSpace(PriorityStartSettings.Model)
+            || string.IsNullOrWhiteSpace(PriorityStartSettings.Context)
+            || string.IsNullOrWhiteSpace(PriorityStartSettings.Effort))
+        {
+            try { PriorityStartSettings.FillFromWebhookIfMissing(); }
+            catch (Exception ex) { Warn("models webhook: " + ex.Message); }
+        }
+        if (!Smoke && string.IsNullOrWhiteSpace(PriorityStartSettings.Model))
+        {
+            Err("Weights has no Priority model (GET /bob/v1/models). Save Weights, then try again.");
+            return 3;
+        }
+        if (!string.IsNullOrWhiteSpace(PriorityStartSettings.Context))
+            Info("context-not-passed: unsupported-by-cli context=" + PriorityStartSettings.Context);
         var gargs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText);
+            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText,
+            model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort);
         var resumeArgs = CliLaunch.BuildArguments(
             ChosenCli, workDir, sessionId, rules, brief.ToString(), false, ChosenHelpText,
             hoursRelaunch: true, hoursPrompt: hoursPrompt);
