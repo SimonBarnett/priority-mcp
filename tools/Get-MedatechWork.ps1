@@ -55,18 +55,43 @@ function ConvertTo-ODataString([string]$Value) {
     return "'" + ($Value -replace "'", "''") + "'"
 }
 
+function Test-MedatechODataTimeout {
+    param($ErrorRecord)
+    $ex = $ErrorRecord.Exception
+    while ($null -ne $ex) {
+        if ($ex -is [System.Net.WebException] -and $ex.Status -eq [System.Net.WebExceptionStatus]::Timeout) {
+            return $true
+        }
+        $ex = $ex.InnerException
+    }
+    $msg = [string]$ErrorRecord.Exception.Message
+    return $msg -match 'timed out|The operation has timed out|operation timed out'
+}
+
 function Invoke-MedatechGet([string]$RelativePath) {
     $uri = $Base + '/' + $RelativePath
-    try {
-        $response = Invoke-WebRequest -Uri $uri -Headers $script:AuthHeader -UseBasicParsing -TimeoutSec 90
-    } catch {
-        $code = 0
-        $detail = $_.Exception.Message
-        if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
-        [Console]::Error.WriteLine("OData GET failed HTTP $code for $RelativePath")
-        exit 3
+    $attempts = 3
+    for ($try = 1; $try -le $attempts; $try++) {
+        try {
+            $response = Invoke-WebRequest -Uri $uri -Headers $script:AuthHeader -UseBasicParsing -TimeoutSec 90
+            return ($response.Content | ConvertFrom-Json)
+        } catch {
+            $timedOut = Test-MedatechODataTimeout $_
+            if ($timedOut -and $try -lt $attempts) {
+                [Console]::Error.WriteLine("OData GET timed out for $RelativePath (attempt $try of $attempts); retrying.")
+                Start-Sleep -Seconds (2 * $try)
+                continue
+            }
+            $code = 0
+            if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
+            if ($timedOut) {
+                [Console]::Error.WriteLine("OData GET timed out for $RelativePath after $attempts attempts.")
+            } else {
+                [Console]::Error.WriteLine("OData GET failed HTTP $code for $RelativePath")
+            }
+            exit 3
+        }
     }
-    return ($response.Content | ConvertFrom-Json)
 }
 
 function Get-FirstRow($Payload) {
