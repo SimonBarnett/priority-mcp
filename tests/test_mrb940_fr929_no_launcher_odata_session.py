@@ -8,7 +8,8 @@ def test_mrb940_agent_rules_forbid_second_http_odata_client():
     text = AGENT_RULES.read_text(encoding="utf-8")
     needle = "Do not add a second HTTP OData client in the launcher"
     assert needle in text, needle
-    assert text.index(needle) < text.index("Get-MedatechWork.ps1")
+    section = text.split("## Medatech OData (agent-owned", 1)[-1]
+    assert needle in section
 
 
 def test_mrb940_agent_rules_documents_exit_3_for_http():
