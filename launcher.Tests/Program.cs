@@ -136,6 +136,10 @@ var checks = new List<(string Name, Action Run)>
     ("FR-813: Program wires New customer to NewCustomerGitcustFlow", TestFr813ProgramWiresGitcust),
     ("FR-815: priority-customer-setup CAST IRON POST /gitcust", TestFr815CustomerSetupCastIronPost),
     ("FR-815: catalog skill matches .grok skill", TestFr815CustomerSetupCatalogSync),
+    ("FR-814: session identity stores credmanUserLogin", TestFr814SessionStoresCredman),
+    ("FR-814: hours POST on_behalf_of equals session CredMan user", TestFr814HoursPayloadUsesCredman),
+    ("FR-814: mismatched payload on_behalf_of rejected", TestFr814HoursPayloadRejectsMismatch),
+    ("FR-814: redirected bind uses PRIORITY_AGENT_TEST_CREDMAN_USERNAME", TestFr814RedirectedCredmanBind),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -617,11 +621,13 @@ static void TestFr681SavedSkipsAsk()
         Assert(requested == "MEDATECH", "bind last-used without Ask, got " + requested);
         Assert(SessionLoginMeta.ClassifySource(null, null, saved) == SessionLoginMeta.SourceSaved,
             "source must be saved when Ask was skipped");
+        Assert(!MedatechErpLogin.ShouldAsk(null, saved, hasStoredPassword: true, inputRedirected: false),
+            "Medatech bind must skip Ask when last-used exists");
         string src = ReadLauncherProgram();
-        Assert(src.Contains("ShouldAskForUserLogin", StringComparison.Ordinal),
-            "Program must gate Ask on ShouldAskForUserLogin");
-        Assert(src.Contains("FR #681", StringComparison.Ordinal) || src.Contains("FR#681", StringComparison.Ordinal),
-            "Program must cite FR #681");
+        Assert(src.Contains("MedatechErpLogin.Bind", StringComparison.Ordinal),
+            "Program must bind Medatech ERP session user");
+        Assert(src.Contains("FR #814", StringComparison.Ordinal) || src.Contains("credmanUserLogin", StringComparison.Ordinal),
+            "Program must wire session CredMan user for hours");
     }
     finally
     {
@@ -2382,7 +2388,7 @@ static void TestFr815CustomerSetupCatalogSync()
     string catalog = Path.Combine(Path.GetDirectoryName(skill)!, "..", "..", "..", "v2", "apps", "mcp-catalog", "catalog", "priority-customer-setup", "SKILL.md");
     catalog = Path.GetFullPath(catalog);
     Assert(File.Exists(catalog), "catalog skill missing: " + catalog);
-  Assert(File.ReadAllText(catalog) == File.ReadAllText(skill), "catalog must match .grok skill");
+    Assert(File.ReadAllText(catalog) == File.ReadAllText(skill), "catalog must match .grok skill");
 }
 
 static string? FindCustomerSetupSkillPath()
@@ -2395,6 +2401,78 @@ static string? FindCustomerSetupSkillPath()
             return path;
     }
     return null;
+}
+
+static void TestFr814SessionStoresCredman()
+{
+    string root = NewTemp();
+    try
+    {
+        SessionLoginMeta.WriteIdentity(root, "MEDATECH", SessionLoginMeta.SourceCredman, "MEDATECH");
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "identity.json")));
+        Assert(doc.RootElement.GetProperty("credmanUserLogin").GetString() == "MEDATECH", "credmanUserLogin");
+        Assert(doc.RootElement.GetProperty("userLoginSource").GetString() == SessionLoginMeta.SourceCredman, "source credman");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr814HoursPayloadUsesCredman()
+{
+    string root = NewTemp();
+    try
+    {
+        SessionLoginMeta.WriteIdentity(root, "MEDATECH", SessionLoginMeta.SourceCredman, "MEDATECH");
+        var resolved = BobHours.ResolveOnBehalfOf(root);
+        Assert(resolved.Ok && resolved.UserLogin == "MEDATECH", resolved.Detail);
+        var payload = new Dictionary<string, string?>
+        {
+            ["idempotency_key"] = "priority-agent-test",
+            ["agent"] = "Haitch",
+            ["on_behalf_of"] = "MEDATECH",
+            ["start"] = "2026-11-28T10:00:00+00:00",
+            ["description"] = BobHours.SampleCompletedWork,
+        };
+        var gate = BobHours.OnBehalfOfForHoursPost(root, payload);
+        Assert(gate.Ok, gate.Detail);
+        var body = BobHours.TryBuildCreateJson(payload, null, out string json);
+        Assert(body.Ok, body.Detail);
+        Assert(json.Contains("\"on_behalf_of\":\"MEDATECH\"", StringComparison.Ordinal), json);
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr814HoursPayloadRejectsMismatch()
+{
+    string root = NewTemp();
+    try
+    {
+        SessionLoginMeta.WriteIdentity(root, "MEDATECH", SessionLoginMeta.SourceCredman, "MEDATECH");
+        var payload = new Dictionary<string, string?>
+        {
+            ["idempotency_key"] = "priority-agent-test",
+            ["agent"] = "Haitch",
+            ["on_behalf_of"] = "OTHER",
+            ["start"] = "2026-11-28T10:00:00+00:00",
+        };
+        var gate = BobHours.OnBehalfOfForHoursPost(root, payload);
+        Assert(!gate.Ok && gate.Detail.Contains("does not match", StringComparison.Ordinal), gate.Detail);
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr814RedirectedCredmanBind()
+{
+    string? prev = Environment.GetEnvironmentVariable(CredManStore.TestUsernameEnv);
+    try
+    {
+        Environment.SetEnvironmentVariable(CredManStore.TestUsernameEnv, "MEDATECH");
+        var bind = MedatechErpLogin.Bind(null, inputRedirected: true, _ => null);
+        Assert(bind.Ok && bind.UserLogin == "MEDATECH" && bind.CredmanUserLogin == "MEDATECH", bind.Detail);
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable(CredManStore.TestUsernameEnv, prev);
+    }
 }
 
 static void Assert(bool condition, string message)
