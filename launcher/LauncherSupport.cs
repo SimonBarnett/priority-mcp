@@ -41,9 +41,8 @@ public static class LauncherSupport
             return "register-local";
         }
         if (IsHostedMcpRegistration(cur)) return "keep-hosted";
-        if (cur.Length == 0) return "register-hosted";
-        // Already local (or other) without opt-in: leave it; do not swap.
-        return "keep-configured";
+        // A local stdio catalog is the priority-mcp clone. Default start replaces it with the hosted MCP.
+        return "register-hosted";
     }
 
     public static bool ConnectionFileExists(string path) => File.Exists(path);

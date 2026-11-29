@@ -1763,8 +1763,8 @@ static void TestFr669HostedMcpPreserved()
         "opt-in local may replace hosted");
     Assert(LauncherSupport.DecideGrokMcpAction("", localWant, preferLocal: false) == "register-hosted",
         "empty defaults to hosted");
-    Assert(LauncherSupport.DecideGrokMcpAction(localWant, localWant, preferLocal: false) == "keep-configured",
-        "existing local without opt-in is left alone");
+    Assert(LauncherSupport.DecideGrokMcpAction(localWant, localWant, preferLocal: false) == "register-hosted",
+        "existing local without opt-in is replaced by the hosted MCP");
     Assert(LauncherSupport.DecideGrokMcpAction(localWant, localWant, preferLocal: true) == "keep-local",
         "matching local with opt-in is kept");
     Assert(LauncherSupport.PreferLocalMcpStdio("1"), "env 1 opts in");
