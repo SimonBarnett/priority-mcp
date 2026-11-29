@@ -68,9 +68,10 @@ public static class MedatechErpLogin
             return new(false, "", "", "", decision.Detail ?? "Medatech username required.") { PromptedUser = askUser };
 
         bool promptedPassword = false;
+        string? secret = null;
         if (decision.ShouldPromptPassword)
         {
-            string? secret = ask(MedatechCredManSession.PasswordPromptMasked());
+            secret = ask(MedatechCredManSession.PasswordPromptMasked());
             if (ConsoleQuestions.IsBack(secret))
             {
                 if (askUser)
@@ -80,8 +81,15 @@ public static class MedatechErpLogin
             promptedPassword = true;
         }
 
+        bool retyped = !string.IsNullOrEmpty(typed);
         string? credmanLogin = CredManStore.ReadUsername(target);
-        string sessionUser = credmanLogin ?? decision.Username;
+        string sessionUser = retyped ? decision.Username : (credmanLogin ?? decision.Username);
+        if (promptedPassword)
+        {
+            if (!CredManStore.Write(sessionUser, secret ?? "", target))
+                return new(false, "", "", "", "Medatech credentials were not saved.") { PromptedUser = askUser, PromptedPassword = true };
+            LastUserFile.Remember(InstanceId, sessionUser);
+        }
         if (!BobHours.IsPriorityUserLogin(sessionUser))
             return new(false, "", "", "", "Priority USERLOGIN is not a usable login");
 
@@ -99,10 +107,9 @@ public static class MedatechErpLogin
 
     public static bool ShouldAsk(string? hoursUserArg, string? lastUsed, bool hasStoredPassword, bool inputRedirected)
     {
+        _ = lastUsed;
+        _ = hasStoredPassword;
         if (inputRedirected || !string.IsNullOrWhiteSpace(hoursUserArg))
-            return false;
-        string saved = (lastUsed ?? "").Trim();
-        if (saved.Length > 0 && BobHours.IsPriorityUserLogin(saved))
             return false;
         return true;
     }

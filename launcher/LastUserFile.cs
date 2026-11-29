@@ -55,6 +55,30 @@ public static class LastUserFile
         }
     }
 
+    /// <summary>Remember the Medatech username. Does not write a password.</summary>
+    public static bool Remember(string instanceId, string userLogin)
+    {
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrWhiteSpace(profile))
+            profile = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+        string? overridePath = Environment.GetEnvironmentVariable(EnvPath);
+        if (!string.IsNullOrWhiteSpace(overridePath))
+        {
+            string dir = Path.GetDirectoryName(overridePath.Trim()) ?? profile;
+            Directory.CreateDirectory(dir);
+            var saved = LastUser.RememberWhoami(dir, instanceId, userLogin, "", "medatech", DateTimeOffset.UtcNow);
+            if (!saved.Ok)
+                return false;
+            if (!string.Equals(saved.Path, overridePath.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(overridePath.Trim())!);
+                File.Copy(saved.Path, overridePath.Trim(), overwrite: true);
+            }
+            return true;
+        }
+        return LastUser.RememberWhoami(profile, instanceId, userLogin, "", "medatech", DateTimeOffset.UtcNow).Ok;
+    }
+
     public static string FormatPrompt(string? savedLogin)
     {
         string saved = (savedLogin ?? "").Trim();

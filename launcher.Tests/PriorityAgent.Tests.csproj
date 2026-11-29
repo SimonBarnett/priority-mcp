@@ -20,6 +20,7 @@
     <Compile Include="../launcher/AiRoot.cs" Link="AiRoot.cs" />
     <Compile Include="../launcher/BobHours.cs" Link="BobHours.cs" />
     <Compile Include="../launcher/LastUserFile.cs" Link="LastUserFile.cs" />
+    <Compile Include="../launcher/LastUser.cs" Link="LastUser.cs" />
     <Compile Include="../launcher/CliDetect.cs" Link="CliDetect.cs" />
     <Compile Include="../launcher/CliInstall.cs" Link="CliInstall.cs" />
     <Compile Include="../launcher/CliChooser.cs" Link="CliChooser.cs" />

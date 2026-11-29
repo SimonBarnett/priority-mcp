@@ -21,6 +21,8 @@ public interface IConsolePickIO
     void WriteRow(string value, bool highlighted);
     /// <summary>FR #687: clear the console before a new interactive question (TTY only).</summary>
     void ClearScreen();
+    /// <summary>Draw ESC - Back on the bottom screen row so it stays out of the question.</summary>
+    void DrawScreenFooter(string text);
 }
 
 /// <summary>Default console adapter for live TTY / redirected stdin.</summary>
@@ -98,6 +100,27 @@ public sealed class SystemConsolePickIO : IConsolePickIO
             // Headless / no buffer — leave prior output as-is.
         }
     }
+
+    public void DrawScreenFooter(string text)
+    {
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+            return;
+        try
+        {
+            int width = Math.Max(1, Console.WindowWidth - 1);
+            int y = Math.Max(0, Console.WindowHeight - 1);
+            int left = Console.CursorLeft;
+            int top = Console.CursorTop;
+            string line = text.Length >= width ? text[..width] : text.PadRight(width);
+            Console.SetCursorPosition(0, y);
+            Console.Write(line);
+            if (top < y)
+                Console.SetCursorPosition(left, top);
+        }
+        catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException)
+        {
+        }
+    }
 }
 
 public enum PickDismiss { None, Back }
@@ -141,7 +164,8 @@ public static class ConsolePick
         // FR #687: clear between questions on interactive TTY so prior answers do not scroll.
         if (!io.IsInputRedirected)
             io.ClearScreen();
-        if (io.IsInputRedirected || !io.TryBeginMenu(items.Count + 2, out int top, out int width))
+        io.DrawScreenFooter(ConsoleQuestions.EscBackNote);
+        if (io.IsInputRedirected || !io.TryBeginMenu(items.Count + 1, out int top, out int width))
             return PickRedirected(items, prompt, io);
 
         int index = Math.Clamp(initialIndex, 0, items.Count - 1);
@@ -150,8 +174,6 @@ public static class ConsolePick
             io.WriteRow(FitRow(prompt, width), false);
             for (int i = 0; i < items.Count; i++)
                 DrawRow(i, i == index);
-            io.SetCursorPosition(0, top + items.Count + 1);
-            io.WriteRow(FitRow(ConsoleQuestions.EscBackNote, width), false);
             while (true)
             {
                 ConsoleKeyInfo key = io.ReadKey(intercept: true);
@@ -177,7 +199,7 @@ public static class ConsolePick
         }
         finally
         {
-            io.SetCursorPosition(0, top + items.Count + 2);
+            io.SetCursorPosition(0, top + items.Count + 1);
         }
 
         void DrawRow(int row, bool highlighted)
@@ -192,7 +214,6 @@ public static class ConsolePick
         io.WriteLine(prompt);
         for (int i = 0; i < items.Count; i++)
             io.WriteLine($"  {i + 1,2}. {items[i]}");
-        io.WriteLine(ConsoleQuestions.EscBackNote);
         io.Write($"Pick [1-{items.Count}]: ");
         string raw = (io.ReadLine() ?? "").Trim();
         if (ConsoleQuestions.IsBack(raw))
