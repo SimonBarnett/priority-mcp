@@ -350,6 +350,12 @@ static class Program
 
         Customer? cust = null;
         int customerPickInitial = 0;
+        string? custDir = null, project = null, projectDir = null;
+        bool planMode = false;
+        string? planKind = null;
+        string? planTitle = null;
+        // FR #821: label is in this block so project Esc can goto it (not a nested block).
+        pickCustomer:
         if (General) cust = null;
         else if (CustomerArg != null)
         {
@@ -358,7 +364,6 @@ static class Program
         }
         else if (!ListOnly)
         {
-        pickCustomer:
             cust = null;
             // FR #610: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
             // FR #821: Esc goes back; on the first question Esc quits (return 0 below).
@@ -409,10 +414,6 @@ static class Program
         if (ListOnly && cust == null) { Summary(); Pause(); return Fails == 0 ? 0 : 1; }
 
         // ---- 3. project / service-call folder ----------------------------------------
-        string? custDir = null, project = null, projectDir = null;
-        bool planMode = false;
-        string? planKind = null;
-        string? planTitle = null;
         if (cust != null)
         {
             Header($"[3] Customer {cust.FullName}: project / service-call folders");
@@ -452,7 +453,15 @@ static class Program
                 var pickItems = ProjectFolderPick.BuildItems(folders);
                 var projectPick = ConsolePick.PickListWithDismiss(pickItems, "Pick project:", initialIndex: projectPickInitial);
                 if (projectPick.Dismiss == PickDismiss.Back)
+                {
+                    project = null;
+                    projectDir = null;
+                    custDir = null;
+                    planMode = false;
+                    planKind = null;
+                    planTitle = null;
                     goto pickCustomer;
+                }
                 if (!ProjectFolderPick.TryResolve(folders, projectPick.Index, out project, out bool haitchNew))
                 {
                     Err("Invalid choice.");
