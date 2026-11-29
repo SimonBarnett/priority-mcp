@@ -104,6 +104,16 @@ static class Program
             return RunDesktopUninstall();
         }
 
+        // FR #930: deterministic agent tools (not the interactive launcher).
+        if (args.Length > 1 && args[0].Equals("--tool", StringComparison.OrdinalIgnoreCase))
+        {
+            string tool = args[1];
+            if (tool.Equals("new-customer-repo", StringComparison.OrdinalIgnoreCase))
+                return CustomerRepoToolCli.Run(args[2..]);
+            Err("unknown --tool " + tool);
+            return 2;
+        }
+
         // MCP stdio server mode: stdout carries JSON-RPC only - nothing else may print.
         int mi = Array.FindIndex(args, a => a.Equals("--mcp-catalog", StringComparison.OrdinalIgnoreCase));
         if (mi >= 0)
