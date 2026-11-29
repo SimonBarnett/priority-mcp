@@ -303,4 +303,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Credential-handoff S3: wrap CustomerRepoSeed in agent tool; stub Implementation seam for one-create-then-idempotent-second-call tests
 <!-- harvest-tip:intake-in_ens_cc3a6f16c14b -->
 - Credential-only handoff: gate ODataCustomerFetcher and NewCustomerGitcustFlow with a single flag before Process.Start.
+<!-- harvest-tip:intake-in_ens_9281ab11013d -->
+- Credential-handoff digest: agent-rules.md is the contract for OData-out-of-launcher plus script exit codes.
 <!-- harvest-lessons-eof -->
