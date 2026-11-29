@@ -285,4 +285,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Pin /gitcust docs with Test-Fr816-GitcustDocsUat.ps1 + GC-1..GC-6 UAT rows
 <!-- harvest-tip:intake-in_d85aec9be6e04d61 -->
 - FR-P7: export PickDismiss from ConsolePick; reset cust=null on pickCustomer when Esc back from project
+<!-- harvest-tip:intake-in_aefd6e67a83a433f -->
+- priority-mcp: BeginNewSubfolder kind should use ConsolePick.PickList(NewSubfolderPlan.Kinds) not free-text Ask --- pin in FR-812 test.
 <!-- harvest-lessons-eof -->
