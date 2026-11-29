@@ -75,6 +75,19 @@ Documentation-only changes (these rules, skills, READMEs, notes) are merged in t
 - Verify before you build, and never invent ENAMEs, columns or tables. Load the procedure from the hosted catalog MCP.
 - Don't message the customer's people (email, Teams, Slack, tickets or calls) without asking Simon first.
 
+## Service call read (FR #932)
+
+For one service call row, run from the priority-mcp clone (CredMan `CE/Priority/Medatech` only):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id SC<digits>
+```
+
+Use the stdout JSON only on exit 0. Expect `kind` `SC`, `priority_project` from `PROJDOCNO`, and `wbs`
+null (service calls have no WBS column). Exit 3 with stderr means not found — not success. Optional
+`-IncludeDialogue` adds capped plain dialogue text. Catalog skill: `priority-medatech-work`. Do not
+open a second OData client in the launcher or in agent code.
+
 ## New customer / new project
 
 You never create customer repos or project folders yourself. Haitch does. If one is

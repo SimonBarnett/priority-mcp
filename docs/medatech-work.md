@@ -12,3 +12,11 @@ Confirmed on Medatech live, 2026-11-29, with CredMan `CE/Priority/Medatech`:
 - `PR21000035` is `DOCUMENTS_p` type `p`.
 
 Agents copy `priority_project` and `wbs` from the JSON into the work folder `project.md`. They copy the customer fields into `company.md`. They do not guess a WBS when the JSON value is null.
+
+## Agent step — service call (FR #932)
+
+1. Run `tools\Get-MedatechWork.ps1 -Id SC<digits>` (see `launcher/agent-rules.md` § Service call read).
+2. On exit 0, parse JSON: `kind` is `SC`; `wbs` is null; booking project is `priority_project` (`PROJDOCNO`).
+3. On exit 3, treat as not found (stderr only). Do not treat as a successful read.
+
+This FR does not change traderscoffee `SC263625` notes; it only documents the agent call path.
