@@ -34,8 +34,8 @@ public static class AircSlashCommand
         }
 
         var items = AircHostPick.BuildItems(fetched.Hosts);
-        int? idx = ConsolePick.PickList(items, PickPrompt, pickIo);
-        if (!AircHostPick.TryResolve(fetched.Hosts, idx, out AircHost host))
+        var pick = ConsolePick.PickListWithDismiss(items, PickPrompt, pickIo);
+        if (pick.Dismiss == PickDismiss.Back || !AircHostPick.TryResolve(fetched.Hosts, pick.Index, out AircHost host))
         {
             writeLine(CancelMessage);
             return 0;

@@ -4,7 +4,7 @@ namespace PriorityAgent;
 
 /// <summary>
 /// FR #609: reusable console list picker (TTY arrows + highlight + Enter).
-/// Esc/cancel policy: Esc (or Ctrl+C if surfaced as Escape) returns null — caller treats as cancel.
+/// FR #821: Esc returns <see cref="PickDismiss.Back"/> (go back one question); first question callers quit.
 /// Redirected stdin: numbered Ask / ReadLine (1-based); blank or out-of-range returns null.
 /// Do not call from --mcp-catalog JSON-RPC paths (keep MCP stdout clean; S5).
 /// Call sites: customer picker FR #610; project folder picker FR #611; CLI chooser remains a later FR.
@@ -100,14 +100,26 @@ public sealed class SystemConsolePickIO : IConsolePickIO
     }
 }
 
+public enum PickDismiss { None, Back }
+
+public readonly record struct PickListResult(int? Index, PickDismiss Dismiss);
+
 public static class ConsolePick
 {
     /// <summary>
-    /// Pick one item. Returns 0-based index, or null on Esc / cancel / invalid redirected input.
-    /// TTY: Up/Down/Home/End moves highlight in place; Enter confirms; Esc cancels.
+    /// Pick one item. Returns 0-based index, or null on back / cancel / invalid redirected input.
+    /// TTY: Up/Down/Home/End moves highlight in place; Enter confirms; Esc goes back (FR #821).
     /// Without cursor positioning: prints numbered list and reads a 1-based index line.
     /// </summary>
     public static int? PickList(
+        IReadOnlyList<string> items,
+        string prompt,
+        IConsolePickIO? io = null,
+        int initialIndex = 0) =>
+        PickListWithDismiss(items, prompt, io, initialIndex).Index;
+
+    /// <summary>FR #821: Esc yields <see cref="PickDismiss.Back"/> instead of invalid cancel.</summary>
+    public static PickListResult PickListWithDismiss(
         IReadOnlyList<string> items,
         string prompt,
         IConsolePickIO? io = null,
@@ -133,9 +145,9 @@ public static class ConsolePick
             {
                 ConsoleKeyInfo key = io.ReadKey(intercept: true);
                 if (key.Key == ConsoleKey.Escape)
-                    return null;
+                    return new PickListResult(null, PickDismiss.Back);
                 if (key.Key == ConsoleKey.Enter)
-                    return index;
+                    return new PickListResult(index, PickDismiss.None);
                 int next = key.Key switch
                 {
                     ConsoleKey.UpArrow => (index - 1 + items.Count) % items.Count,
@@ -164,7 +176,7 @@ public static class ConsolePick
         }
     }
 
-    static int? PickRedirected(IReadOnlyList<string> items, string prompt, IConsolePickIO io)
+    static PickListResult PickRedirected(IReadOnlyList<string> items, string prompt, IConsolePickIO io)
     {
         io.WriteLine(prompt);
         for (int i = 0; i < items.Count; i++)
@@ -172,12 +184,12 @@ public static class ConsolePick
         io.Write($"Pick [1-{items.Count}]: ");
         string raw = (io.ReadLine() ?? "").Trim();
         if (raw.Length == 0)
-            return null;
+            return new PickListResult(null, PickDismiss.None);
         if (!int.TryParse(raw, out int oneBased))
-            return null;
+            return new PickListResult(null, PickDismiss.None);
         if (oneBased < 1 || oneBased > items.Count)
-            return null;
-        return oneBased - 1;
+            return new PickListResult(null, PickDismiss.None);
+        return new PickListResult(oneBased - 1, PickDismiss.None);
     }
 
     static string FitRow(string value, int width)
