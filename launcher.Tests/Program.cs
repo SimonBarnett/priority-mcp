@@ -152,6 +152,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-929: agent-rules OData via Get-MedatechWork only", TestFr929AgentRulesMedatechWorkPath),
     ("FR-930: customer repo tool records one create then no-op", TestFr930CustomerRepoToolStub),
     ("FR-930: new-customer flow does not call CustomerRepoSeed", TestFr930LauncherOmitsRepoSeedCreate),
+    ("FR-931: sales-order tool rejects non-SO id", TestFr931SalesOrderRequiresSoPrefix),
+    ("FR-931: missing order is not exit zero", TestFr931MissingOrderNotSuccess),
+    ("FR-931: read-sales-order tool wired in Program", TestFr931ProgramExposesReadSalesOrderTool),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2666,6 +2669,54 @@ static void TestFr930CustomerRepoToolStub()
     {
         CustomerRepoTool.Implementation = prev;
     }
+}
+
+static void TestFr931SalesOrderRequiresSoPrefix()
+{
+    var err = new List<string>();
+    using var sw = new StringWriter();
+    Assert(MedatechWorkTool.ReadSalesOrder("SC263001", sw, err.Add) == 2, "SC rejected");
+    Assert(err.Count > 0, "error");
+    var prev = MedatechWorkTool.Implementation;
+    try
+    {
+        MedatechWorkTool.Implementation = _ => new MedatechWorkTool.InvokeResult(0, "{\"ok\":true,\"kind\":\"SO\"}", "");
+        err.Clear();
+        sw.GetStringBuilder().Clear();
+        Assert(MedatechWorkTool.ReadSalesOrder("SO260184", sw, err.Add) == 0, "SO ok");
+        Assert(sw.ToString().Contains("\"ok\"", StringComparison.Ordinal), "json");
+    }
+    finally
+    {
+        MedatechWorkTool.Implementation = prev;
+    }
+}
+
+static void TestFr931MissingOrderNotSuccess()
+{
+    var prev = MedatechWorkTool.Implementation;
+    try
+    {
+        MedatechWorkTool.Implementation = _ => new MedatechWorkTool.InvokeResult(3, "", "Sales order SO9 was not found.");
+        using var sw = new StringWriter();
+        var err = new List<string>();
+        int rc = MedatechWorkTool.ReadSalesOrder("SO9", sw, err.Add);
+        Assert(rc == 3, "exit 3");
+        Assert(sw.ToString().Length == 0, "no stdout success");
+    }
+    finally
+    {
+        MedatechWorkTool.Implementation = prev;
+    }
+}
+
+static void TestFr931ProgramExposesReadSalesOrderTool()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("read-sales-order", StringComparison.Ordinal), "tool name");
+    Assert(src.Contains("MedatechWorkToolCli", StringComparison.Ordinal), "cli");
+    string? script = FindRepoFilePath("tools", "Get-MedatechWork.ps1");
+    Assert(script is not null, "Get-MedatechWork.ps1");
 }
 
 static void TestFr930LauncherOmitsRepoSeedCreate()
