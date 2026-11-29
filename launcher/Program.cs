@@ -328,6 +328,7 @@ static class Program
         }
 
         Customer? cust = null;
+        int customerPickInitial = 0;
         if (General) cust = null;
         else if (CustomerArg != null)
         {
@@ -336,17 +337,26 @@ static class Program
         }
         else if (!ListOnly)
         {
+        pickCustomer:
+            cust = null;
             // FR #610: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
-            // --customer and --general are handled above and do not reach this picker.
+            // FR #821: Esc goes back; on the first question Esc quits (return 0 below).
             var names = customers.Select(c => c.Name).ToList();
             var pickItems = CustomerPick.BuildItems(names);
-            int? pickIdx = ConsolePick.PickList(pickItems, "Pick customer:");
-            if (!CustomerPick.TryResolve(names, pickIdx, out int customerIndex, out bool haitchNew))
+            var customerPick = ConsolePick.PickListWithDismiss(pickItems, "Pick customer:", initialIndex: customerPickInitial);
+            if (customerPick.Dismiss == PickDismiss.Back)
+            {
+                Pause();
+                return 0;
+            }
+            if (!CustomerPick.TryResolve(names, customerPick.Index, out int customerIndex, out bool haitchNew))
             {
                 Err("Invalid choice.");
                 Pause();
                 return 2;
             }
+            if (customerPick.Index is int pickedCustomerRow)
+                customerPickInitial = pickedCustomerRow;
             if (haitchNew)
             {
                 // FR #813: Plan + CredMan + OData connections + dual POST /gitcust (replaces clipboard Haitch handoff).
@@ -415,14 +425,21 @@ static class Program
             else if (!ListOnly && CustomerArg == null)
             {
                 // FR #611: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
+                // FR #821: Esc returns to customer pick with prior row still highlighted.
+                int projectPickInitial = 0;
+                pickProject:
                 var pickItems = ProjectFolderPick.BuildItems(folders);
-                int? pickIdx = ConsolePick.PickList(pickItems, "Pick project:");
-                if (!ProjectFolderPick.TryResolve(folders, pickIdx, out project, out bool haitchNew))
+                var projectPick = ConsolePick.PickListWithDismiss(pickItems, "Pick project:", initialIndex: projectPickInitial);
+                if (projectPick.Dismiss == PickDismiss.Back)
+                    goto pickCustomer;
+                if (!ProjectFolderPick.TryResolve(folders, projectPick.Index, out project, out bool haitchNew))
                 {
                     Err("Invalid choice.");
                     Pause();
                     return 2;
                 }
+                if (projectPick.Index is int pickedProjectRow)
+                    projectPickInitial = pickedProjectRow;
                 if (haitchNew)
                 {
                     // FR #812: new subfolder starts Plan mode, not a Haitch clipboard handoff.
