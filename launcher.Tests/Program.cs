@@ -2457,7 +2457,7 @@ static void TestFr813DualPostOrder()
     Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", "stored");
     try
     {
-        var answers = new Queue<string>(new[] { "1001", "", "acme", "SC263999", "Initial SC" });
+        var answers = new Queue<string>(new[] { "1001", "acme", "SC263999", "Initial SC" });
         int rc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
         {
             PasswordsDir = Path.Combine(root, "pw"),
@@ -2508,7 +2508,11 @@ static void TestFr813ProgramWiresGitcust()
     Assert(flowPath is not null, "flow source");
     string flow = File.ReadAllText(flowPath!);
     Assert(!flow.Contains("OData company code", StringComparison.Ordinal), "company is config");
-    Assert(flow.Contains("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal), "shows the url");
+    Assert(!flow.Contains("FormatUsernamePrompt", StringComparison.Ordinal), "new customer does not ask for login again");
+    Assert(src.Contains("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal)
+        && src.IndexOf("askLogin:", StringComparison.Ordinal) < src.IndexOf("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal)
+        && src.IndexOf("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal) < src.IndexOf("Customer repos", StringComparison.Ordinal),
+        "OData check is after the first login and before customers");
     Assert(src.Contains("FR #813", StringComparison.Ordinal), "Program cites FR #813");
 }
 
