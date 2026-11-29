@@ -292,5 +292,5 @@ books use `harvest-agent-skills` pointing at their home.)
 <!-- harvest-tip:intake-in_3f3c7e885b3c4085 -->
 - Launcher: ConsoleQuestions.EscSentinel + ReadKeyedLine on every TTY Ask; PickList shows ESC - Back; extend FR-821 beyond customer/project only.
 <!-- harvest-tip:intake-in_ens_8cd1dcb0b277 -->
-- NewCustomerGitcustFlow OData pre-check must skip password gate when tests inject FetchODataCustomerJson only
+- NewCustomerGitcustFlow tests: inject FetchODataCustomerJson to stub customer JSON; live OData check runs at launcher login (#918), not in the gitcust wizard
 <!-- harvest-lessons-eof -->
