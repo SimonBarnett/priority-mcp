@@ -2488,6 +2488,11 @@ static void TestFr813ProgramWiresGitcust()
 {
     string src = ReadLauncherProgram();
     Assert(src.Contains("NewCustomerGitcustFlow.Run", StringComparison.Ordinal), "Program calls gitcust flow");
+    int haitch = src.IndexOf("if (haitchNew)", StringComparison.Ordinal);
+    Assert(haitch >= 0, "new-customer pick");
+    string haitchWindow = src.Substring(haitch, Math.Min(1200, src.Length - haitch));
+    Assert(haitchWindow.Contains("PlanMode = true", StringComparison.Ordinal),
+        "picking New customer is Plan mode");
     Assert(src.Contains("FR #813", StringComparison.Ordinal), "Program cites FR #813");
 }
 

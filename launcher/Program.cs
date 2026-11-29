@@ -415,7 +415,7 @@ static class Program
                     Err = Err,
                     LastMedatechUsername = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId),
                     HasStoredMedatechPassword = CredManStore.HasPassword(),
-                    PlanMode = PlanSkillDagMcp.PlanModeFromEnvironment() || string.Equals(Environment.GetEnvironmentVariable("PRIORITY_AGENT_GITCUST"), "1", StringComparison.Ordinal),
+                    PlanMode = true,
                     FetchODataCustomerJson = async (baseUrl, cust) =>
                     {
                         string company = Environment.GetEnvironmentVariable("PRIORITY_AGENT_ODATA_COMPANY") ?? "demo";
