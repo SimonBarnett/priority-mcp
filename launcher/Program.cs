@@ -290,6 +290,27 @@ static class Program
         Phase("skills_count", swPhase.ElapsedMilliseconds, path: skillsDir, extra: $"count={skillCount}");
         Check(skillCount > 0, $"skills in {skillsDir}: {skillCount}");
 
+        // FR #810: Medatech ERP login is the first interactive question. Bind it before
+        // Pick customer, including when --hours-user or redirected stdin skip the prompt.
+        string? savedLogin = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId);
+        string? whoamiLogin = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_WHOAMI");
+        if (string.IsNullOrWhiteSpace(whoamiLogin))
+            whoamiLogin = savedLogin;
+        var flagWhoami = LastUserFile.CheckFlagAgainstWhoami(HoursUserArg, whoamiLogin);
+        if (!flagWhoami.Ok)
+        {
+            Err(flagWhoami.Detail + " Agent not started.");
+            Pause();
+            return flagWhoami.ExitCode;
+        }
+        var medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        if (!medatechBind.Ok || string.IsNullOrEmpty(medatechBind.UserLogin))
+        {
+            Err(medatechBind.Detail + " Pass --hours-user for this launch. No default login is used.");
+            Pause();
+            return 2;
+        }
+
         // ---- 2. customers from GitHub topic ------------------------------------------
         // FR #793: --general skips the gh topic scan; otherwise prefer short-TTL disk cache.
         Header($"[2] Customer repos (GitHub topic '{Topic}')");
@@ -329,6 +350,12 @@ static class Program
 
         Customer? cust = null;
         int customerPickInitial = 0;
+        string? custDir = null, project = null, projectDir = null;
+        bool planMode = false;
+        string? planKind = null;
+        string? planTitle = null;
+        // FR #821: label is in this block so project Esc can goto it (not a nested block).
+        pickCustomer:
         if (General) cust = null;
         else if (CustomerArg != null)
         {
@@ -337,7 +364,6 @@ static class Program
         }
         else if (!ListOnly)
         {
-        pickCustomer:
             cust = null;
             // FR #610: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
             // FR #821: Esc goes back; on the first question Esc quits (return 0 below).
@@ -388,10 +414,6 @@ static class Program
         if (ListOnly && cust == null) { Summary(); Pause(); return Fails == 0 ? 0 : 1; }
 
         // ---- 3. project / service-call folder ----------------------------------------
-        string? custDir = null, project = null, projectDir = null;
-        bool planMode = false;
-        string? planKind = null;
-        string? planTitle = null;
         if (cust != null)
         {
             Header($"[3] Customer {cust.FullName}: project / service-call folders");
@@ -431,7 +453,15 @@ static class Program
                 var pickItems = ProjectFolderPick.BuildItems(folders);
                 var projectPick = ConsolePick.PickListWithDismiss(pickItems, "Pick project:", initialIndex: projectPickInitial);
                 if (projectPick.Dismiss == PickDismiss.Back)
+                {
+                    project = null;
+                    projectDir = null;
+                    custDir = null;
+                    planMode = false;
+                    planKind = null;
+                    planTitle = null;
                     goto pickCustomer;
+                }
                 if (!ProjectFolderPick.TryResolve(folders, projectPick.Index, out project, out bool haitchNew))
                 {
                     Err("Invalid choice.");
@@ -572,19 +602,7 @@ static class Program
         string rules = LoadRules(fomprep, out string rulesSrc);
         string sessionDir = sessionDirEarly;
         Directory.CreateDirectory(sessionDir);
-        string? savedLogin = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId);
-        string? whoamiLogin = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_WHOAMI");
-        if (string.IsNullOrWhiteSpace(whoamiLogin))
-            whoamiLogin = savedLogin;
-        var flagWhoami = LastUserFile.CheckFlagAgainstWhoami(HoursUserArg, whoamiLogin);
-        if (!flagWhoami.Ok)
-        {
-            Err(flagWhoami.Detail + " Agent not started.");
-            Pause();
-            return flagWhoami.ExitCode;
-        }
-        // FR #814: Medatech CredMan session username for OData + hours on_behalf_of.
-        var medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        // FR #814: session file uses the Medatech login bound before Pick customer (FR #810).
         var sessionOwner = BobHours.BindSessionOwner(ReadSessionOwner(sessionDir), medatechBind.UserLogin);
         if (!medatechBind.Ok || !sessionOwner.Ok || string.IsNullOrEmpty(sessionOwner.UserLogin))
         {

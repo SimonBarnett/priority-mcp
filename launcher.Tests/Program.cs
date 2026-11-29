@@ -121,6 +121,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-793: customer cache loads within TTL and rejects stale/wrong topic", TestFr793CustomerCacheTtl),
     ("FR-793: --general skips ListCustomers; --list/--refresh force live", TestFr793DeferAndRefreshWired),
     ("FR-810: /gitcust parse maps customers and SC/SO/WBS folders", TestFr810GitcustParse),
+    ("FR-810: Medatech login bind is before Pick customer", TestFr810LoginBeforeCustomerPick),
     ("FR-635: digest fixture maps several hosts including domain", TestFr635ParseSeveralHosts),
     ("FR-635: empty roster message without PickList", TestFr635EmptyRosterMessage),
     ("FR-635: unreachable roster errors with retry hint", TestFr635UnreachableRoster),
@@ -2161,6 +2162,15 @@ static string ReadLauncherProgramSrc()
     string? path = FindLauncherProgramPath();
     Assert(path is not null, "launcher/Program.cs not found");
     return File.ReadAllText(path!);
+}
+
+static void TestFr810LoginBeforeCustomerPick()
+{
+    string src = ReadLauncherProgramSrc();
+    int bind = src.IndexOf("MedatechErpLogin.Bind(", StringComparison.Ordinal);
+    int pick = src.IndexOf("\"Pick customer:\"", StringComparison.Ordinal);
+    Assert(bind >= 0, "MedatechErpLogin.Bind missing");
+    Assert(pick > bind, "Pick customer must come after Medatech ERP login bind");
 }
 
 static void TestFr675NoDuplicateCustomerList()
