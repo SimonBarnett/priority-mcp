@@ -57,7 +57,7 @@ After a service call, the booking project is `PROJDOCNO`. After a sales order, t
 | `priority_project` | `project.md` `priority_project` and `company.md` booking project |
 | `wbs` | `project.md` `wbs` |
 
-`wbs` is `ORDERS.ZEMG_WBS` when that value is present. Service calls and projects have no WBS column. Leave the repo field blank when `wbs` is null. Do not invent `1`.
+`wbs` is `ORDERS.ZEMG_WBS` when that value is present. Service calls and projects have no WBS column. Leave the repo field blank when `wbs` is null. Do not invent `1`. For a service-call-only read (FR #932), agents call `Get-MedatechWork.ps1 -Id SC…` and expect `wbs` null on success JSON.
 
 `$select` lists are fixed in the script. Do not add columns in a session. A new column needs a change to this skill and the script together.
 
