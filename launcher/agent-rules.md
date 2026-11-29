@@ -77,9 +77,10 @@ Documentation-only changes (these rules, skills, READMEs, notes) are merged in t
 
 ## New customer / new project
 
-You never create customer repos or project folders yourself. Haitch does. If one is
-needed, tell Simon to ask Haitch: "Ask Haitch: new customer repo for <X>" or
-"Ask Haitch: new project folder <Y> in <customer repo>".
+After the launcher POSTs `/gitcust`, create the private GitHub customer repo with
+`tools/New-PriorityCustomerRepo.ps1` (topic `priority-customer`, seed SC/SO folder).
+The interactive launcher does not run `CustomerRepoSeed` for you. New subfolders on
+an existing repo still use the launcher POST path; do not duplicate repo create.
 
 ## Hours: MANDATORY, every session
 
