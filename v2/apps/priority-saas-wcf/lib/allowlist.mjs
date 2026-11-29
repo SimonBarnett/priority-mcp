@@ -5,6 +5,20 @@ import os from 'node:os';
 const SECRET_KEY_RE = /(pass|password|pwd|secret|token|authorization)/i;
 const ALLOWLIST_PATH_KEYS = new Set(['tokenfile', 'passwordfile']);
 
+/** FR #836: token files live under C:\passwords (override for tests: PRIORITY_PASSWORDS_ROOT). */
+export function passwordsRoot() {
+  const raw = (process.env.PRIORITY_PASSWORDS_ROOT || 'C:\\passwords').trim();
+  const norm = path.win32.normalize(raw.endsWith('\\') ? raw : `${raw}\\`);
+  return norm.toLowerCase();
+}
+
+export function tokenFileUnderPasswords(tokenFile) {
+  const tf = String(tokenFile || '').trim();
+  if (!tf) return true;
+  const norm = path.win32.normalize(tf.replace(/\//g, '\\'));
+  return norm.toLowerCase().startsWith(passwordsRoot());
+}
+
 export function defaultInstancesPath() {
   if (process.env.PRIORITY_SAAS_WCF_INSTANCES) {
     return process.env.PRIORITY_SAAS_WCF_INSTANCES;
@@ -96,6 +110,15 @@ function validateRow(row) {
   const language = Number(row.language) || 3;
   const tabulaini = row.tabulaini ? String(row.tabulaini).trim() : '';
   const tokenFile = row.tokenFile ? String(row.tokenFile).trim() : '';
+  if (tokenFile && !tokenFileUnderPasswords(tokenFile)) {
+    return {
+      ok: false,
+      reason: 'token_file_outside_passwords',
+      instanceId: id,
+      tokenFile,
+      need: passwordsRoot(),
+    };
+  }
   const passwordFile = row.passwordFile ? String(row.passwordFile).trim() : '';
   const credentialTarget = row.credentialTarget ? String(row.credentialTarget).trim() : '';
   const auth = row.auth ? String(row.auth).trim().toLowerCase() : '';

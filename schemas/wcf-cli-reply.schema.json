@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SimonBarnett/priority-mcp/schemas/wcf-cli-reply.schema.json",
+  "title": "Priority thin WCF CLI JSON reply (FR #836)",
+  "description": "Stable stdout envelope for priority-wcf and vendored consumers.",
+  "type": "object",
+  "required": ["ok"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "reason": { "type": "string" },
+    "retryable": { "type": "boolean" },
+    "hint": { "type": "string" },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "severity", "text"],
+        "properties": {
+          "source": { "type": "string" },
+          "severity": { "type": "string", "enum": ["Blocker", "Warning", "Info"] },
+          "text": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
