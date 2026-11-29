@@ -283,4 +283,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - priority-mcp FR allowlist conflicts: keep FR #836 tokenFileUnderPasswords and main validateRow credential fields together.
 <!-- harvest-tip:intake-in_d10d6cc5d2404915 -->
 - Pin /gitcust docs with Test-Fr816-GitcustDocsUat.ps1 + GC-1..GC-6 UAT rows
+<!-- harvest-tip:intake-in_d85aec9be6e04d61 -->
+- FR-P7: export PickDismiss from ConsolePick; reset cust=null on pickCustomer when Esc back from project
 <!-- harvest-lessons-eof -->
