@@ -52,6 +52,7 @@
     <Compile Include="../launcher/NewCustomerGitcustFlow.cs" Link="NewCustomerGitcustFlow.cs" />
     <Compile Include="../launcher/CustomerRepoSeed.cs" Link="CustomerRepoSeed.cs" />
     <Compile Include="../launcher/ODataCustomerFetcher.cs" Link="ODataCustomerFetcher.cs" />
+    <Compile Include="../launcher/CredentialHandoffGuards.cs" Link="CredentialHandoffGuards.cs" />
     <None Include="fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../launcher/agent-rules.md" Link="fixtures/agent-rules.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../launcher/README.md" Link="fixtures/launcher-README.md" CopyToOutputDirectory="PreserveNewest" />
