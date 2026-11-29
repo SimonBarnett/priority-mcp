@@ -1966,6 +1966,12 @@ static void TestFr812KindAndPayload()
     Assert(NewSubfolderPlan.TryParseKind("SC", out string sc) && sc == "SC", "SC");
     Assert(!NewSubfolderPlan.TryParseKind("XX", out _), "reject unknown kind");
     Assert(!NewSubfolderPlan.TryParseKind("", out _), "reject empty kind");
+    string src = ReadLauncherProgramSrc();
+    int method = src.IndexOf("static int BeginNewSubfolder(", StringComparison.Ordinal);
+    Assert(method >= 0, "BeginNewSubfolder missing");
+    string window = src.Substring(method, Math.Min(900, src.Length - method));
+    Assert(window.Contains("ConsolePick.PickList(NewSubfolderPlan.Kinds, \"Kind:\")", StringComparison.Ordinal),
+        "kind is a PickList of SC, SO, and WBS");
     string json = NewSubfolderPlan.BuildPayload("SimonBarnett/rees", "SC", "Site survey");
     using var doc = JsonDocument.Parse(json);
     Assert(doc.RootElement.GetProperty("action").GetString() == "new_subfolder", "action");
