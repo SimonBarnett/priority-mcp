@@ -105,25 +105,29 @@ public static class NewCustomerGitcustFlow
             }
             else if (step == 3 && !odataChecked)
             {
-                string? odataPassword = passwordCollected ? typedPassword : CredManStore.ReadPassword();
-                if (string.IsNullOrEmpty(odataPassword))
+                bool runLiveCheck = ctx.CheckOData is not null || ctx.FetchODataCustomerJson is null;
+                if (runLiveCheck)
                 {
-                    ctx.Err("Medatech password is required for the OData check.");
-                    return 2;
-                }
-                ctx.Info("OData " + ODataAllowlist.WebUrl);
-                ctx.Info("Priority company " + company);
-                try
-                {
-                    if (ctx.CheckOData is not null)
-                        ctx.CheckOData(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
-                    else if (ctx.FetchODataCustomerJson is null)
-                        new ODataCustomerFetcher().CheckAsync(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
-                }
-                catch (Exception ex)
-                {
-                    ctx.Err("OData connection failed: " + ex.Message);
-                    return 2;
+                    string? odataPassword = passwordCollected ? typedPassword : CredManStore.ReadPassword();
+                    if (string.IsNullOrEmpty(odataPassword))
+                    {
+                        ctx.Err("Medatech password is required for the OData check.");
+                        return 2;
+                    }
+                    ctx.Info("OData " + ODataAllowlist.WebUrl);
+                    ctx.Info("Priority company " + company);
+                    try
+                    {
+                        if (ctx.CheckOData is not null)
+                            ctx.CheckOData(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
+                        else
+                            new ODataCustomerFetcher().CheckAsync(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        ctx.Err("OData connection failed: " + ex.Message);
+                        return 2;
+                    }
                 }
                 odataChecked = true;
             }
