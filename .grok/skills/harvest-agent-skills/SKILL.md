@@ -305,6 +305,8 @@ books use `harvest-agent-skills` pointing at their home.)
 - Credential-only handoff: gate ODataCustomerFetcher and NewCustomerGitcustFlow with a single flag before Process.Start.
 <!-- harvest-tip:intake-in_ens_9281ab11013d -->
 - Credential-handoff digest: agent-rules.md is the contract for OData-out-of-launcher plus script exit codes.
+<!-- harvest-tip:intake-in_ens_8732fad6718c -->
+- When fr-930 conflicts only in launcher.Tests Program.cs checks list, keep-both FR-928 and FR-930 entries and test bodies; FR-815 catalog sync fail is main drift not PR regression.
 <!-- harvest-tip:intake-in_ens_7e3368fc9f7b -->
 - Docs-only priority-mcp FRs still hit launcher.Tests in validate CI; MRB PASS when pytest FR tests green and failure is pre-existing TestFr815.
 <!-- harvest-lessons-eof -->
