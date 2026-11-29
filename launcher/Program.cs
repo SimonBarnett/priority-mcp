@@ -1414,8 +1414,9 @@ static class Program
         title = "";
         Header("[3b] New subfolder — Plan mode");
         Info("Plan MCP " + NewSubfolderPlan.PlanMcpUrl + " (Plan skill DAG, not a worker seat)");
-        string kindRaw = Ask("Kind (SC, SO, or WBS): ");
-        if (!NewSubfolderPlan.TryParseKind(kindRaw, out kind))
+        int? kindIndex = ConsolePick.PickList(NewSubfolderPlan.Kinds, "Kind:");
+        if (kindIndex is not int pickedKind
+            || !NewSubfolderPlan.TryParseKind(NewSubfolderPlan.Kinds[pickedKind], out kind))
         {
             Err("Kind must be SC, SO, or WBS.");
             Pause();
