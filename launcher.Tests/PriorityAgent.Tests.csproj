@@ -51,6 +51,8 @@
     <Compile Include="../launcher/PlanSkillDagMcp.cs" Link="PlanSkillDagMcp.cs" />
     <Compile Include="../launcher/NewCustomerGitcustFlow.cs" Link="NewCustomerGitcustFlow.cs" />
     <Compile Include="../launcher/CustomerRepoSeed.cs" Link="CustomerRepoSeed.cs" />
+    <Compile Include="../launcher/CustomerRepoTool.cs" Link="CustomerRepoTool.cs" />
+    <Compile Include="../launcher/CustomerRepoToolCli.cs" Link="CustomerRepoToolCli.cs" />
     <Compile Include="../launcher/ODataCustomerFetcher.cs" Link="ODataCustomerFetcher.cs" />
     <Compile Include="../launcher/CredentialHandoffGuards.cs" Link="CredentialHandoffGuards.cs" />
     <None Include="fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />

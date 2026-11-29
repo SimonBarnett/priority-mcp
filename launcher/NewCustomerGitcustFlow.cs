@@ -25,8 +25,6 @@ public static class NewCustomerGitcustFlow
         public string? PlanMcpUrl { get; init; }
         public bool PlanMode { get; init; }
         public IList<GitcustPostRecord>? PostAudit { get; init; }
-        /// <summary>Creates the GitHub repo. Tests pass a stub. Null uses <see cref="CustomerRepoSeed.Create"/>.</summary>
-        public Func<CustomerRepoSeed.Request, int>? CreateRepo { get; init; }
     }
 
     public static int Run(RunContext ctx)
@@ -171,17 +169,10 @@ public static class NewCustomerGitcustFlow
             return 2;
         }
 
-        var repoRequest = new CustomerRepoSeed.Request(
-            ctx.Owner, customerKey, ctx.Topic, firstFolder, folderTitle, custNo, company);
-        int repoRc = ctx.CreateRepo != null
-            ? ctx.CreateRepo(repoRequest)
-            : CustomerRepoSeed.Create(repoRequest, msg => ctx.Info(msg), msg => ctx.Err(msg));
-        if (repoRc != 0)
-        {
-            ctx.Err("customer repo was not created: " + repoFull);
-            return repoRc;
-        }
-        ctx.Info("gitcust dual POST complete (customer then " + firstFolder + "). Repo " + repoFull + " is on GitHub.");
+        ctx.Info("gitcust dual POST complete (customer then " + firstFolder + ").");
+        ctx.Info("Agent: run tools/New-PriorityCustomerRepo.ps1 -CustomerKey " + customerKey
+            + " -Folder " + firstFolder + " -Title \"" + folderTitle.Replace("\"", "'", StringComparison.Ordinal)
+            + "\" -MedatechCustNo " + custNo + " (private repo + " + ctx.Topic + " topic).");
         return 0;
     }
 }

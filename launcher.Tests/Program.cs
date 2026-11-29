@@ -150,6 +150,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-928: Program wires --credential-handoff and OData gate", TestFr928ProgramWiresCredentialHandoff),
     ("FR-928: login path sources do not log fixture password literal", TestFr928NoFixturePasswordInLoginSources),
     ("FR-929: agent-rules OData via Get-MedatechWork only", TestFr929AgentRulesMedatechWorkPath),
+    ("FR-930: customer repo tool records one create then no-op", TestFr930CustomerRepoToolStub),
+    ("FR-930: new-customer flow does not call CustomerRepoSeed", TestFr930LauncherOmitsRepoSeedCreate),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2477,11 +2479,6 @@ static void TestFr813DualPostOrder()
             HasStoredMedatechPassword = true,
             PostAudit = audit,
             FetchODataCustomerJson = (_, _) => Task.FromResult(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"))),
-            CreateRepo = req =>
-            {
-                Assert(req.CustomerKey == "acme" && req.Folder == "SC263999" && req.Owner == "SimonBarnett", "repo request");
-                return 0;
-            },
         });
         Assert(rc == 0, "flow exit 0");
         Assert(posts[1].Contains("\"task\"", StringComparison.Ordinal) && posts[1].Contains("acme/SC263999", StringComparison.Ordinal),
@@ -2639,6 +2636,51 @@ static void TestFr928NoFixturePasswordInLoginSources()
         Assert(!text.Contains("Console.WriteLine(" + fixturePass, StringComparison.Ordinal),
             name + " must not echo test password env");
     }
+}
+
+static void TestFr930CustomerRepoToolStub()
+{
+    int createCalls = 0;
+    var prev = CustomerRepoTool.Implementation;
+    try
+    {
+        CustomerRepoTool.Implementation = (req, _, _) =>
+        {
+            Assert(req.Topic == "priority-customer", "topic");
+            Assert(req.Owner == "SimonBarnett", "owner");
+            Assert(req.Folder == "SC263001", "folder");
+            if (createCalls == 0)
+            {
+                createCalls++;
+                return 0;
+            }
+            return 0;
+        };
+        var request = new CustomerRepoSeed.Request(
+            "SimonBarnett", "acme", "priority-customer", "SC263001", "Seed", "1001", "live");
+        Assert(CustomerRepoTool.CreateCustomerRepo(request, _ => { }, _ => { }) == 0, "first");
+        Assert(CustomerRepoTool.CreateCustomerRepo(request, _ => { }, _ => { }) == 0, "second");
+        Assert(createCalls == 1, "exactly one create path");
+    }
+    finally
+    {
+        CustomerRepoTool.Implementation = prev;
+    }
+}
+
+static void TestFr930LauncherOmitsRepoSeedCreate()
+{
+    string? flowPath = FindRepoFilePath("launcher", "NewCustomerGitcustFlow.cs");
+    Assert(flowPath is not null, "flow");
+    string flow = File.ReadAllText(flowPath!);
+    Assert(!flow.Contains("CustomerRepoSeed.Create", StringComparison.Ordinal),
+        "new-customer launcher flow must not call CustomerRepoSeed.Create");
+    Assert(flow.Contains("New-PriorityCustomerRepo.ps1", StringComparison.Ordinal), "agent tool hint");
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("--tool", StringComparison.Ordinal) && src.Contains("new-customer-repo", StringComparison.Ordinal),
+        "Program exposes agent tool CLI");
+    string? toolPs1 = FindRepoFilePath("tools", "New-PriorityCustomerRepo.ps1");
+    Assert(toolPs1 is not null, "tools/New-PriorityCustomerRepo.ps1");
 }
 
 static string? FindRepoReadmePath()
