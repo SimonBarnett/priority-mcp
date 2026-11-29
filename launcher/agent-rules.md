@@ -166,6 +166,28 @@ GitHub events stay on `POST /bob/v1/git`. That route is not the hours store.
   (when a project is selected). Create the file if missing. `log.md` is a narrative of the work
   done only; it is **not** the hours database and carries no hours, durations or hours entry ids.
 
+## Medatech OData (agent-owned; FR #929)
+
+The launcher on **`--credential-handoff`** stores CredMan `CE/Priority/Medatech` and starts you.
+It does **not** open an OData session or run `ODataCustomerFetcher` on that path (digest S1).
+
+**Live reads:** use **only** `tools/Get-MedatechWork.ps1` from this priority-mcp clone (catalog skill
+`priority-medatech-work`). Do not add a second HTTP OData client in the launcher, in Grok tooling, or in a
+customer repo script.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id SO260184
+```
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | One JSON object on stdout |
+| 2 | Bad id shape or missing CredMan target (no password printed) |
+| 3 | OData HTTP failure (including 401) — handle as read failure, not a launcher pre-check |
+
+Copy `customer`, `priority_project`, and `wbs` from that JSON into `company.md` / `project.md` per
+`docs/medatech-work.md`. Never log passwords or Basic auth material.
+
 ## End of session
 
 Before you stop:

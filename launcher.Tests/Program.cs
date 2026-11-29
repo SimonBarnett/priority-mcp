@@ -149,6 +149,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-928: credential-handoff guards skip OData and block gitcust", TestFr928CredentialHandoffGuards),
     ("FR-928: Program wires --credential-handoff and OData gate", TestFr928ProgramWiresCredentialHandoff),
     ("FR-928: login path sources do not log fixture password literal", TestFr928NoFixturePasswordInLoginSources),
+    ("FR-929: agent-rules OData via Get-MedatechWork only", TestFr929AgentRulesMedatechWorkPath),
     ("FR-930: customer repo tool records one create then no-op", TestFr930CustomerRepoToolStub),
     ("FR-930: new-customer flow does not call CustomerRepoSeed", TestFr930LauncherOmitsRepoSeedCreate),
 };
@@ -2608,6 +2609,18 @@ static void TestFr928ProgramWiresCredentialHandoff()
     Assert(odataStart >= 0, "login OData fetcher");
     int odataGate = src.IndexOf("CredentialHandoffGuards.SkipODataLoginPrecheck", StringComparison.Ordinal);
     Assert(odataGate >= 0 && odataGate < odataStart, "OData fetcher is behind handoff gate");
+}
+
+static void TestFr929AgentRulesMedatechWorkPath()
+{
+    string? rules = FindRepoFilePath("launcher", "agent-rules.md");
+    Assert(rules is not null, "agent-rules.md");
+    string text = File.ReadAllText(rules);
+    Assert(text.Contains("Get-MedatechWork.ps1", StringComparison.Ordinal), "points agents at script");
+    Assert(text.Contains("--credential-handoff", StringComparison.Ordinal), "handoff path");
+    Assert(text.Contains("ODataCustomerFetcher", StringComparison.Ordinal), "names launcher OData client to avoid");
+    string? pytest = FindRepoFilePath("tests", "test_fr929_odata_session_agent.py");
+    Assert(pytest is not null, "test_fr929_odata_session_agent.py");
 }
 
 static void TestFr928NoFixturePasswordInLoginSources()
