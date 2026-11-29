@@ -777,7 +777,8 @@ static class Program
         if (!string.IsNullOrWhiteSpace(PriorityStartSettings.Context))
             Info("context-not-passed: unsupported-by-cli context=" + PriorityStartSettings.Context);
         var gargs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText);
+            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText,
+            model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort);
         var resumeArgs = CliLaunch.BuildArguments(
             ChosenCli, workDir, sessionId, rules, brief.ToString(), false, ChosenHelpText,
             hoursRelaunch: true, hoursPrompt: hoursPrompt);

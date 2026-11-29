@@ -93,11 +93,13 @@ public static class CliLaunch
         bool smoke,
         string? helpText = null,
         bool hoursRelaunch = false,
-        string? hoursPrompt = null)
+        string? hoursPrompt = null,
+        string model = "",
+        string effort = "")
     {
         return kind switch
         {
-            CliKind.Grok => BuildGrok(workDir, sessionId, rules, brief, smoke, hoursRelaunch, hoursPrompt),
+            CliKind.Grok => BuildGrok(workDir, sessionId, rules, brief, smoke, hoursRelaunch, hoursPrompt, model, effort),
             CliKind.Cursor => BuildCursor(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt),
             CliKind.OpenCode => BuildOpenCode(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt),
             _ => new List<string>(),
@@ -106,7 +108,7 @@ public static class CliLaunch
 
     static List<string> BuildGrok(
         string workDir, string sessionId, string rules, string brief, bool smoke,
-        bool hoursRelaunch, string? hoursPrompt)
+        bool hoursRelaunch, string? hoursPrompt, string model, string effort)
     {
         if (hoursRelaunch)
         {
@@ -114,10 +116,7 @@ public static class CliLaunch
             if (!string.IsNullOrEmpty(hoursPrompt)) resume.Add(hoursPrompt);
             return resume;
         }
-        return LauncherSupport.BuildGrokArguments(
-            workDir, sessionId, rules, brief, smoke,
-            PriorityAgent.PriorityStartSettings.Model,
-            PriorityAgent.PriorityStartSettings.Effort);
+        return LauncherSupport.BuildGrokArguments(workDir, sessionId, rules, brief, smoke, model, effort);
     }
 
     static List<string> BuildCursor(
