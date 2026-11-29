@@ -88,6 +88,19 @@ null (service calls have no WBS column). Exit 3 with stderr means not found — 
 `-IncludeDialogue` adds capped plain dialogue text. Catalog skill: `priority-medatech-work`. Do not
 open a second OData client in the launcher or in agent code.
 
+## Project read (FR #933)
+
+For one booking project row (`DOCUMENTS_p` type `p`), run from the priority-mcp clone:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id PR<digits>
+```
+
+Use the stdout JSON only on exit 0. Expect `kind` `PR`, `priority_project` from the project
+`DOCNO`, and `wbs` null (project rows have no WBS column). Exit 3 with stderr means OData
+failure or missing dependent read — not a shape error (exit 2). Catalog skill:
+`priority-medatech-work`. Do not open a second OData client in the launcher or in agent code.
+
 ## New customer / new project
 
 After the launcher POSTs `/gitcust`, create the private GitHub customer repo with
