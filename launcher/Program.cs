@@ -370,8 +370,8 @@ static class Program
                     Ask = Ask,
                     Info = Info,
                     Err = Err,
-                    LastMedatechUsername = LastUserFile.ReadUserLogin("medatech"),
-                    HasStoredMedatechPassword = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD")),
+                    LastMedatechUsername = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId),
+                    HasStoredMedatechPassword = CredManStore.HasPassword(),
                     PlanMode = PlanSkillDagMcp.PlanModeFromEnvironment() || string.Equals(Environment.GetEnvironmentVariable("PRIORITY_AGENT_GITCUST"), "1", StringComparison.Ordinal),
                     FetchODataCustomerJson = async (baseUrl, cust) =>
                     {
@@ -572,8 +572,7 @@ static class Program
         string rules = LoadRules(fomprep, out string rulesSrc);
         string sessionDir = sessionDirEarly;
         Directory.CreateDirectory(sessionDir);
-        string instanceId = wcfConfig.Instances.Count > 0 ? wcfConfig.Instances[0].Id : "";
-        string? savedLogin = LastUserFile.ReadUserLogin(instanceId);
+        string? savedLogin = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId);
         string? whoamiLogin = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_WHOAMI");
         if (string.IsNullOrWhiteSpace(whoamiLogin))
             whoamiLogin = savedLogin;
@@ -584,24 +583,22 @@ static class Program
             Pause();
             return flagWhoami.ExitCode;
         }
-        string? typedAnswer = null;
-        // FR-004: never ReadLine when stdin is redirected; bind saved login or fail unavailable.
-        // FR #681: when a last-used login exists, bind it without asking.
-        // Interactive with no saved login: prompt "Priority USERLOGIN for this session:".
-        if (LastUserFile.ShouldAskForUserLogin(HoursUserArg, savedLogin, Console.IsInputRedirected))
-            typedAnswer = Ask(LastUserFile.FormatPrompt(savedLogin));
-        string? requestedUser = LastUserFile.ResolveLaunchUser(
-            HoursUserArg, Console.IsInputRedirected, savedLogin, typedAnswer);
-        string userLoginSource = SessionLoginMeta.ClassifySource(HoursUserArg, typedAnswer, savedLogin);
-        var sessionOwner = BobHours.BindSessionOwner(ReadSessionOwner(sessionDir), requestedUser);
-        if (!sessionOwner.Ok || string.IsNullOrEmpty(sessionOwner.UserLogin))
+        // FR #814: Medatech CredMan session username for OData + hours on_behalf_of.
+        var medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        var sessionOwner = BobHours.BindSessionOwner(ReadSessionOwner(sessionDir), medatechBind.UserLogin);
+        if (!medatechBind.Ok || !sessionOwner.Ok || string.IsNullOrEmpty(sessionOwner.UserLogin))
         {
-            Err(sessionOwner.Detail + " Pass --hours-user for this launch. No default login is used.");
+            Err((medatechBind.Detail.Length > 0 ? medatechBind.Detail : sessionOwner.Detail)
+                + " Pass --hours-user for this launch. No default login is used.");
             Pause();
             return 2;
         }
         if (ReadSessionOwner(sessionDir) == null)
-            SessionLoginMeta.WriteIdentity(sessionDir, sessionOwner.UserLogin, userLoginSource);
+            SessionLoginMeta.WriteIdentity(
+                sessionDir,
+                sessionOwner.UserLogin,
+                medatechBind.Source,
+                medatechBind.CredmanUserLogin);
         if (hoursConfig is { } routing)
             SessionLoginMeta.WriteHoursRoutingLogin(sessionDir, sessionOwner.UserLogin, routing);
         vars["PRIORITY_USER"] = sessionOwner.UserLogin;
@@ -784,24 +781,18 @@ static class Program
     static bool RunHoursGate(string sessionId, string? sessionDir, string expectedCustomer, string expectedProject, out string detail)
     {
         ReadPersistedHours(sessionDir, out string fileId, out string fileStart, out string fileOwner);
-        string? persistedOwner = sessionDir == null ? null : ReadSessionOwner(sessionDir);
-        var owner = BobHours.BindSessionOwner(persistedOwner, HoursUserArg);
-        if (string.IsNullOrEmpty(persistedOwner))
+        var onBehalf = BobHours.ResolveOnBehalfOf(sessionDir);
+        if (!onBehalf.Ok)
         {
-            detail = "session owner unavailable. No request sent.";
+            detail = onBehalf.Detail + " No request sent.";
             return false;
         }
-        if (!owner.Ok)
+        string user = onBehalf.UserLogin;
+        if (fileOwner.Length > 0 && !string.Equals(fileOwner, user, StringComparison.Ordinal))
         {
-            detail = owner.Detail + " No request sent.";
+            detail = "hours entry owner does not match session CredMan user. No request sent.";
             return false;
         }
-        if (fileOwner.Length > 0 && !string.Equals(fileOwner, owner.UserLogin, StringComparison.Ordinal))
-        {
-            detail = "hours entry owner does not match session owner. No request sent.";
-            return false;
-        }
-        string user = owner.UserLogin;
         ReadHoursRouting(sessionDir, out string routedCustomer, out string routedProject, out string routedOwner);
         if (routedOwner.Length > 0 && !string.Equals(routedOwner, user, StringComparison.Ordinal))
         {
