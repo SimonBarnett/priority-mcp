@@ -146,6 +146,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-814: redirected bind uses PRIORITY_AGENT_TEST_CREDMAN_USERNAME", TestFr814RedirectedCredmanBind),
     ("FR-816: launcher README documents /gitcust client + parents", TestFr816ReadmeGitcustDocs),
     ("FR-816: UAT-LOG lists /gitcust consumption rows", TestFr816UatLogGitcust),
+    ("FR-928: credential-handoff guards skip OData and block gitcust", TestFr928CredentialHandoffGuards),
+    ("FR-928: Program wires --credential-handoff and OData gate", TestFr928ProgramWiresCredentialHandoff),
+    ("FR-928: login path sources do not log fixture password literal", TestFr928NoFixturePasswordInLoginSources),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2577,6 +2580,52 @@ static void TestFr816UatLogGitcust()
     Assert(text.Contains("FR #816", StringComparison.Ordinal), "FR #816 slice");
     foreach (string row in new[] { "GC-1", "GC-2", "GC-3", "GC-4", "GC-5", "GC-6" })
         Assert(text.Contains(row, StringComparison.Ordinal), "missing " + row);
+}
+
+static void TestFr928CredentialHandoffGuards()
+{
+    Assert(CredentialHandoffGuards.SkipODataLoginPrecheck(false) == false, "normal path runs OData");
+    Assert(CredentialHandoffGuards.SkipODataLoginPrecheck(true) == true, "handoff skips OData");
+    Assert(CredentialHandoffGuards.AllowNewCustomerGitcust(false), "normal path allows gitcust");
+    Assert(!CredentialHandoffGuards.AllowNewCustomerGitcust(true), "handoff blocks gitcust");
+}
+
+static void TestFr928ProgramWiresCredentialHandoff()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("case \"--credential-handoff\":", StringComparison.Ordinal), "--credential-handoff flag");
+    Assert(src.Contains("CredentialHandoffOnly = true", StringComparison.Ordinal), "sets handoff flag");
+    Assert(src.Contains("CredentialHandoffGuards.SkipODataLoginPrecheck(CredentialHandoffOnly)", StringComparison.Ordinal),
+        "OData gate uses guards");
+    Assert(src.Contains("credential-handoff: OData login precheck skipped", StringComparison.Ordinal), "handoff info line");
+    int haitch = src.IndexOf("if (haitchNew)", StringComparison.Ordinal);
+    Assert(haitch >= 0, "new-customer pick");
+    string haitchWindow = src.Substring(haitch, Math.Min(800, src.Length - haitch));
+    Assert(haitchWindow.Contains("CredentialHandoffGuards.AllowNewCustomerGitcust", StringComparison.Ordinal),
+        "gitcust blocked in handoff");
+    Assert(src.Contains("FR #928", StringComparison.Ordinal) || src.Contains("credential-handoff", StringComparison.Ordinal),
+        "documents handoff mode");
+    string? odataPath = FindRepoFilePath("launcher", "ODataCustomerFetcher.cs");
+    Assert(odataPath is not null, "ODataCustomerFetcher");
+    int odataStart = src.IndexOf("var loginFetcher = new ODataCustomerFetcher()", StringComparison.Ordinal);
+    Assert(odataStart >= 0, "login OData fetcher");
+    int odataGate = src.IndexOf("CredentialHandoffGuards.SkipODataLoginPrecheck", StringComparison.Ordinal);
+    Assert(odataGate >= 0 && odataGate < odataStart, "OData fetcher is behind handoff gate");
+}
+
+static void TestFr928NoFixturePasswordInLoginSources()
+{
+    const string fixturePass = "PRIORITY_AGENT_TEST_MEDATECH_PASSWORD";
+    foreach (string name in new[] { "MedatechErpLogin.cs", "CredManStore.cs", "Program.cs" })
+    {
+        string? path = FindRepoFilePath("launcher", name);
+        Assert(path is not null, name);
+        string text = File.ReadAllText(path!);
+        Assert(!Regex.IsMatch(text, @"Info\s*\([^)]*password", RegexOptions.IgnoreCase),
+            name + " must not Info-log password");
+        Assert(!text.Contains("Console.WriteLine(" + fixturePass, StringComparison.Ordinal),
+            name + " must not echo test password env");
+    }
 }
 
 static string? FindRepoReadmePath()

@@ -23,6 +23,8 @@ static class Program
     const string FuelUrl = "https://bob.ntsa.uk/bob/v1/report";
 
     static bool DryRun, ListOnly, Smoke, General, NoPause, NoFuel, PreferLocalMcp, RefreshCustomers, ForcePull;
+    /// <summary>FR #928: store CredMan credentials and start agent; no launcher OData/gitcust.</summary>
+    static bool CredentialHandoffOnly;
     static string? CustomerArg, ProjectArg, CheckHoursDir, SessionArg;
     static string? HoursUserArg, HoursEntryIdArg;
     /// <summary>FR #570 / FR-004: --cli grok|cursor|opencode; when unset, MSI-style chooser (issue #569).</summary>
@@ -125,6 +127,10 @@ static class Program
                 case "--refresh-customers": RefreshCustomers = true; break;
                 case "--smoke": Smoke = true; break;
                 case "--general": General = true; break;
+                case "--credential-handoff":
+                    CredentialHandoffOnly = true;
+                    General = true;
+                    break;
                 case "--customer": CustomerArg = Next(); break;
                 case "--project": ProjectArg = Next(); break;
                 case "--root": CloneRootOverride = Next(); break;
@@ -315,7 +321,10 @@ static class Program
             Pause();
             return 2;
         }
-        if (!Console.IsInputRedirected && string.IsNullOrWhiteSpace(HoursUserArg))
+        if (CredentialHandoffOnly)
+            Info("credential-handoff: OData login precheck skipped (agent owns OData)");
+        if (!CredentialHandoffGuards.SkipODataLoginPrecheck(CredentialHandoffOnly)
+            && !Console.IsInputRedirected && string.IsNullOrWhiteSpace(HoursUserArg))
         {
             string? odataBase = ODataAllowlist.ResolveBase();
             string? odataPassword = CredManStore.ReadPassword();
@@ -419,6 +428,12 @@ static class Program
                 customerPickInitial = pickedCustomerRow;
             if (haitchNew)
             {
+                if (!CredentialHandoffGuards.AllowNewCustomerGitcust(CredentialHandoffOnly))
+                {
+                    Err("credential-handoff: new customer gitcust is not available; use the agent repo-create tool.");
+                    Pause();
+                    return 2;
+                }
                 // FR #813: Plan + CredMan + OData connections + dual POST /gitcust (replaces clipboard Haitch handoff).
                 Header("New customer (Bob /gitcust)");
                 int gitcustRc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
@@ -1818,6 +1833,7 @@ PriorityAgent.exe [options]
                         (forces a live gh customer scan; FR #793)
   --refresh-customers   ignore the FR #793 customer-topic disk cache and re-list from gh
   --general             general Priority context (no customer); skips the gh customer scan (FR #793)
+  --credential-handoff  prompt for login, store CredMan CE/Priority/Medatech, start agent (FR #928; no OData/gitcust)
   --customer <repo>     pick customer non-interactively (e.g. rees)
   --project <folder>    pick project / service-call folder (needs --customer)
   --model <id>          models-webhook model (PRI-01)
