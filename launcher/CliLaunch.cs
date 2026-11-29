@@ -114,7 +114,10 @@ public static class CliLaunch
             if (!string.IsNullOrEmpty(hoursPrompt)) resume.Add(hoursPrompt);
             return resume;
         }
-        return LauncherSupport.BuildGrokArguments(workDir, sessionId, rules, brief, smoke);
+        return LauncherSupport.BuildGrokArguments(
+            workDir, sessionId, rules, brief, smoke,
+            PriorityAgent.PriorityStartSettings.Model,
+            PriorityAgent.PriorityStartSettings.Effort);
     }
 
     static List<string> BuildCursor(

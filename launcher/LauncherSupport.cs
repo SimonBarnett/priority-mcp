@@ -59,9 +59,21 @@ public static class LauncherSupport
             System.Text.Json.JsonSerializer.Serialize(launchMetadata, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
-    public static List<string> BuildGrokArguments(string workDir, string sessionId, string rules, string brief, bool smoke)
+    public static List<string> BuildGrokArguments(string workDir, string sessionId, string rules, string brief, bool smoke, string model = "", string effort = "")
     {
         var args = new List<string> { "--cwd", workDir, "--session-id", sessionId, "--trust", "--rules", rules };
+        model = (model ?? "").Trim();
+        effort = (effort ?? "").Trim().ToLowerInvariant();
+        if (model.Length > 0)
+        {
+            args.Add("--model");
+            args.Add(model);
+        }
+        if (effort == "low" || effort == "medium" || effort == "high")
+        {
+            args.Add("--reasoning-effort");
+            args.Add(effort);
+        }
         if (smoke) args.AddRange(new[] { "--max-turns", "4", "-p" });
         args.Add(brief);
         return args;
