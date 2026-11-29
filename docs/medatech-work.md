@@ -20,3 +20,11 @@ Agents copy `priority_project` and `wbs` from the JSON into the work folder `pro
 3. On exit 3, treat as not found (stderr only). Do not treat as a successful read.
 
 This FR does not change traderscoffee `SC263625` notes; it only documents the agent call path.
+
+## Agent step — booking project (FR #933)
+
+1. Run `tools\Get-MedatechWork.ps1 -Id PR<digits>` (see `launcher/agent-rules.md` § Project read).
+2. On exit 0, parse JSON: `kind` is `PR`; `wbs` is null; `priority_project` matches the project `DOCNO` (same id when the row exists).
+3. Use the `project` object for `PROJDES`, `CUSTNAME`, and related fixed fields. Do not read WBS from this row.
+
+Example id from live check above: `PR21000035`.
