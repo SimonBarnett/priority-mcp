@@ -285,4 +285,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Pin /gitcust docs with Test-Fr816-GitcustDocsUat.ps1 + GC-1..GC-6 UAT rows
 <!-- harvest-tip:intake-in_d85aec9be6e04d61 -->
 - FR-P7: export PickDismiss from ConsolePick; reset cust=null on pickCustomer when Esc back from project
+<!-- harvest-tip:intake-in_ens_74b16df291fb -->
+- Password prompts in launcher Ask(): TTY + prompt contains password -> ReadMaskedLine (intercept); gh pr comment --body-file for multiline MRB boards on WinPS.
 <!-- harvest-lessons-eof -->
