@@ -31,6 +31,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-792: TimedOut described and not selectable", TestFr792TimedOutNotUsable),
     ("saved MEDATECH empty answer binds MEDATECH; prompt has [MEDATECH] not OS user", TestSavedLoginEmptyAnswer),
     ("FR-681: saved last-used login skips Ask; source is saved", TestFr681SavedSkipsAsk),
+    ("Medatech username offers the last login and saves only when retyped", TestMedatechOffersSavedAndSavesOnRetype),
     ("FR-681: no saved login still asks interactively", TestFr681NoSavedStillAsks),
     ("--hours-user OTHER wins over saved MEDATECH", TestHoursUserWinsOverSaved),
     ("MRB-434: space login and access_token row are not suggested", TestInvalidSavedLoginIgnored),
@@ -626,8 +627,10 @@ static void TestFr681SavedSkipsAsk()
         Assert(requested == "MEDATECH", "bind last-used without Ask, got " + requested);
         Assert(SessionLoginMeta.ClassifySource(null, null, saved) == SessionLoginMeta.SourceSaved,
             "source must be saved when Ask was skipped");
-        Assert(!MedatechErpLogin.ShouldAsk(null, saved, hasStoredPassword: true, inputRedirected: false),
-            "Medatech bind must skip Ask when last-used exists");
+        Assert(MedatechErpLogin.ShouldAsk(null, saved, hasStoredPassword: true, inputRedirected: false),
+            "Medatech bind offers the saved username on the next login");
+        Assert(MedatechCredManSession.FormatUsernamePrompt(saved) == "Medatech username [MEDATECH]: ",
+            "default username is the last one");
         string src = ReadLauncherProgram();
         Assert(src.Contains("MedatechErpLogin.Bind", StringComparison.Ordinal),
             "Program must bind Medatech ERP session user");
@@ -637,6 +640,44 @@ static void TestFr681SavedSkipsAsk()
     finally
     {
         Environment.SetEnvironmentVariable(LastUserFile.EnvPath, previous);
+        DeleteTempDirectory(root);
+    }
+}
+
+static void TestMedatechOffersSavedAndSavesOnRetype()
+{
+    string root = NewTemp();
+    string? previous = Environment.GetEnvironmentVariable(LastUserFile.EnvPath);
+    string? sinkPrev = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_CREDMAN_SINK");
+    string? passPrev = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD");
+    try
+    {
+        string path = Path.Combine(root, "last-user.json");
+        string sink = Path.Combine(root, "credman-wrote.txt");
+        File.WriteAllText(path,
+            """{"medatech":{"userLogin":"MEDATECH","company":"","identifiedAt":"2026-11-12T00:00:00Z","source":"medatech"}}""");
+        Environment.SetEnvironmentVariable(LastUserFile.EnvPath, path);
+        Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_CREDMAN_SINK", sink);
+        Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", "stored");
+        var kept = MedatechErpLogin.Bind(null, false, prompt =>
+        {
+            Assert(prompt.StartsWith("Medatech username [MEDATECH]", StringComparison.Ordinal), prompt);
+            return "";
+        });
+        Assert(kept.Ok && kept.UserLogin == "MEDATECH", kept.Detail);
+        Assert(!File.Exists(sink), "Enter on the offered username must not save credentials again");
+
+        var changed = MedatechErpLogin.Bind(null, false, prompt =>
+            prompt.Contains("password", StringComparison.OrdinalIgnoreCase) ? "secret" : "OTHERUSER");
+        Assert(changed.Ok && changed.UserLogin == "OTHERUSER", changed.Detail + "/" + changed.UserLogin);
+        Assert(File.ReadAllText(sink) == "OTHERUSER", "retyped username is saved");
+        Assert(LastUserFile.ReadUserLogin("medatech") == "OTHERUSER", "last username updated only after retype");
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable(LastUserFile.EnvPath, previous);
+        Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_CREDMAN_SINK", sinkPrev);
+        Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", passPrev);
         DeleteTempDirectory(root);
     }
 }
@@ -1286,7 +1327,7 @@ static void TestFr687AskAndReadme()
         && window.Contains("IsOutputRedirected", StringComparison.Ordinal),
         "Ask clear must skip redirected stdin/stdout");
     Assert(window.Contains("ReadKeyedLine", StringComparison.Ordinal)
-        && window.Contains("EscBackNote", StringComparison.Ordinal)
+        && window.Contains("DrawScreenFooter", StringComparison.Ordinal)
         && src.Contains("Console.Write('*')", StringComparison.Ordinal)
         && src.Contains("ReadKey(intercept: true)", StringComparison.Ordinal)
         && src.Contains("ConsoleKey.Escape", StringComparison.Ordinal),
@@ -1316,9 +1357,9 @@ static void TestFr661PickListInPlace()
     var io = new ScriptedPickIO(false,
         keys: keys.Select(k => new ConsoleKeyInfo('\0', k, false, false, false)).ToArray());
     Assert(ConsolePick.PickList(items, "Pick one:", io) == 0, "navigation result");
-    Assert(io.Rows.Count == 2 + items.Length + 2 * (keys.Length - 1), "draw prompt, rows, ESC note, then two rows per move");
+    Assert(io.Rows.Count == 1 + items.Length + 2 * (keys.Length - 1), "draw once then two rows per move");
     Assert(io.Rows[0].Text == "Pick one:" && !io.Rows[0].Highlighted, "prompt once, not highlighted");
-    Assert(io.Rows[1 + items.Length].Text == "ESC - Back" && !io.Rows[1 + items.Length].Highlighted, "ESC - Back under the list");
+    Assert(io.Footers.Contains("ESC - Back") && !io.Rows.Any(r => r.Text == "ESC - Back"), "ESC note is a screen footer, not a question row");
     for (int i = 0; i < items.Length; i++)
     {
         var row = io.Rows[i + 1];
@@ -1329,7 +1370,7 @@ static void TestFr661PickListInPlace()
     int previous = 0;
     for (int move = 0; move < selections.Length; move++)
     {
-        int start = 2 + items.Length + 2 * move;
+        int start = 1 + items.Length + 2 * move;
         var oldRow = io.Rows[start];
         var newRow = io.Rows[start + 1];
         Assert(!oldRow.Highlighted && oldRow.Top == io.MenuTop + previous + 1 &&
@@ -1343,8 +1384,8 @@ static void TestFr661PickListInPlace()
     Assert(io.Writes.Count(w => w == "Pick one:") == 1 &&
         !io.Writes.Any(w => w.Contains("--- (")), "no repeated prompt or selection headers");
     Assert(io.CursorMoves.All(p => p.Left == 0 && p.Top >= io.MenuTop &&
-        p.Top <= io.MenuTop + items.Length + 2), "all writes stay in reserved block");
-    Assert(io.CursorMoves[^1] == (0, io.MenuTop + items.Length + 2), "Enter leaves cursor below the ESC note");
+        p.Top <= io.MenuTop + items.Length + 1), "all writes stay in reserved block");
+    Assert(io.CursorMoves[^1] == (0, io.MenuTop + items.Length + 1), "Enter leaves cursor below menu");
 }
 
 static void TestFr661PickListFallback()
@@ -1353,7 +1394,7 @@ static void TestFr661PickListFallback()
     {
         var io = new ScriptedPickIO(redirected, lines: new[] { "2" }) { CanPositionCursor = cursorCapable };
         Assert(ConsolePick.PickList(new[] { "alpha", "bravo" }, "Pick one:", io) == 1, "numbered fallback result");
-        Assert(io.Writes.SequenceEqual(new[] { "Pick one:\n", "   1. alpha\n", "   2. bravo\n", "ESC - Back\n", "Pick [1-2]: " }),
+        Assert(io.Writes.SequenceEqual(new[] { "Pick one:\n", "   1. alpha\n", "   2. bravo\n", "Pick [1-2]: " }),
             "fallback prints the numbered list exactly once");
         Assert(io.Rows.Count == 0 && io.CursorMoves.Count == 0 && io.RowCountsAtRead.Count == 0,
             "fallback uses no cursor, attributes, or keypress reads");
@@ -1374,7 +1415,7 @@ static void TestFr661PickListNoOpAndWidth()
             keys: keys.Select(k => new ConsoleKeyInfo('\0', k, false, false, false)).ToArray()) { Width = 12 };
         Assert(ConsolePick.PickList(new[] { "long\tlabel\ncannot wrap" }, "Long prompt cannot wrap", io, initialIndex) == 0,
             "single item stays selected and initial index is clamped");
-        Assert(io.Rows.Count == 3 && io.Rows[1].Highlighted && io.Rows[2].Text == "ESC - Back", "no redraw when selection is unchanged");
+        Assert(io.Rows.Count == 2 && io.Rows[1].Highlighted && io.Footers.Contains("ESC - Back"), "no redraw when selection is unchanged");
         Assert(io.Rows.All(r => r.Text.Length < io.Width && !r.Text.Any(char.IsControl)), "rows fit without control characters");
     }
     foreach (string label in new[] { "客户项目甲", "😀😀😀😀" })

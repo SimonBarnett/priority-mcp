@@ -1683,7 +1683,7 @@ static class Program
             catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException) { }
         }
         Console.WriteLine(prompt);
-        Console.WriteLine(ConsoleQuestions.EscBackNote);
+        new SystemConsolePickIO().DrawScreenFooter(ConsoleQuestions.EscBackNote);
         bool mask = prompt.Contains("password", StringComparison.OrdinalIgnoreCase);
         if (Console.IsInputRedirected)
             return (Console.ReadLine() ?? "").Trim();

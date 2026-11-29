@@ -54,4 +54,6 @@ sealed class ScriptedPickIO : IConsolePickIO
     }
 
     public void ClearScreen() => ClearCount++;
+    public List<string> Footers { get; } = new();
+    public void DrawScreenFooter(string text) => Footers.Add(text);
 }
