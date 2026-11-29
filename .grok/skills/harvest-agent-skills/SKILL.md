@@ -309,4 +309,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When fr-930 conflicts only in launcher.Tests Program.cs checks list, keep-both FR-928 and FR-930 entries and test bodies; FR-815 catalog sync fail is main drift not PR regression.
 <!-- harvest-tip:intake-in_ens_7e3368fc9f7b -->
 - Docs-only priority-mcp FRs still hit launcher.Tests in validate CI; MRB PASS when pytest FR tests green and failure is pre-existing TestFr815.
+<!-- harvest-tip:intake-in_ens_9fe9dcff0835 -->
+- Intake PRs saying Closes nothing need MRB body edit to Closes owner/repo#N when queue id matches the tracking issue.
 <!-- harvest-lessons-eof -->
