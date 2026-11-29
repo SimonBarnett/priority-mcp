@@ -281,4 +281,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Customer-setup skill: POST catalog before done; pin with Test-CustomerSetupGitcustCastIron.ps1 + FR-815 launcher.Tests
 <!-- harvest-tip:intake-in_ens_82bd78d72867 -->
 - priority-mcp FR allowlist conflicts: keep FR #836 tokenFileUnderPasswords and main validateRow credential fields together.
+<!-- harvest-tip:intake-in_d10d6cc5d2404915 -->
+- Pin /gitcust docs with Test-Fr816-GitcustDocsUat.ps1 + GC-1..GC-6 UAT rows
 <!-- harvest-lessons-eof -->
