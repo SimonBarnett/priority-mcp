@@ -289,4 +289,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - priority-mcp: BeginNewSubfolder kind should use ConsolePick.PickList(NewSubfolderPlan.Kinds) not free-text Ask --- pin in FR-812 test.
 <!-- harvest-tip:intake-in_ens_74b16df291fb -->
 - Password prompts in launcher Ask(): TTY + prompt contains password -> ReadMaskedLine (intercept); gh pr comment --body-file for multiline MRB boards on WinPS.
+<!-- harvest-tip:intake-in_3f3c7e885b3c4085 -->
+- Launcher: ConsoleQuestions.EscSentinel + ReadKeyedLine on every TTY Ask; PickList shows ESC - Back; extend FR-821 beyond customer/project only.
 <!-- harvest-lessons-eof -->
