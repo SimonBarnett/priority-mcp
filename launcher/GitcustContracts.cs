@@ -31,11 +31,13 @@ public static class GitcustContracts
     {
         var obj = new Dictionary<string, object?>
         {
-            ["op"] = "register",
-            ["kind"] = kind,
             ["customer"] = customerKey,
-            ["path"] = folderName,
-            ["title"] = title,
+            ["task"] = new Dictionary<string, object?>
+            {
+                ["kind"] = kind,
+                ["title"] = title,
+                ["path"] = customerKey + "/" + folderName,
+            },
         };
         return JsonDocument.Parse(JsonSerializer.Serialize(obj));
     }
