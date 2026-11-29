@@ -290,6 +290,27 @@ static class Program
         Phase("skills_count", swPhase.ElapsedMilliseconds, path: skillsDir, extra: $"count={skillCount}");
         Check(skillCount > 0, $"skills in {skillsDir}: {skillCount}");
 
+        // FR #810: Medatech ERP login is the first interactive question. Bind it before
+        // Pick customer, including when --hours-user or redirected stdin skip the prompt.
+        string? savedLogin = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId);
+        string? whoamiLogin = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_WHOAMI");
+        if (string.IsNullOrWhiteSpace(whoamiLogin))
+            whoamiLogin = savedLogin;
+        var flagWhoami = LastUserFile.CheckFlagAgainstWhoami(HoursUserArg, whoamiLogin);
+        if (!flagWhoami.Ok)
+        {
+            Err(flagWhoami.Detail + " Agent not started.");
+            Pause();
+            return flagWhoami.ExitCode;
+        }
+        var medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        if (!medatechBind.Ok || string.IsNullOrEmpty(medatechBind.UserLogin))
+        {
+            Err(medatechBind.Detail + " Pass --hours-user for this launch. No default login is used.");
+            Pause();
+            return 2;
+        }
+
         // ---- 2. customers from GitHub topic ------------------------------------------
         // FR #793: --general skips the gh topic scan; otherwise prefer short-TTL disk cache.
         Header($"[2] Customer repos (GitHub topic '{Topic}')");
@@ -572,19 +593,7 @@ static class Program
         string rules = LoadRules(fomprep, out string rulesSrc);
         string sessionDir = sessionDirEarly;
         Directory.CreateDirectory(sessionDir);
-        string? savedLogin = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId);
-        string? whoamiLogin = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_WHOAMI");
-        if (string.IsNullOrWhiteSpace(whoamiLogin))
-            whoamiLogin = savedLogin;
-        var flagWhoami = LastUserFile.CheckFlagAgainstWhoami(HoursUserArg, whoamiLogin);
-        if (!flagWhoami.Ok)
-        {
-            Err(flagWhoami.Detail + " Agent not started.");
-            Pause();
-            return flagWhoami.ExitCode;
-        }
-        // FR #814: Medatech CredMan session username for OData + hours on_behalf_of.
-        var medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        // FR #814: session file uses the Medatech login bound before Pick customer (FR #810).
         var sessionOwner = BobHours.BindSessionOwner(ReadSessionOwner(sessionDir), medatechBind.UserLogin);
         if (!medatechBind.Ok || !sessionOwner.Ok || string.IsNullOrEmpty(sessionOwner.UserLogin))
         {
