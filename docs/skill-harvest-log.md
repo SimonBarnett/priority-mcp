@@ -222,6 +222,8 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 - 2026-11-16: `priority-holiday-calendar-odata` 1.0.0. Medatech live OData: holiday request (`ZEMG_HOLREQUESTS`) and Priority calendar/Tasks (`TODOLIST`, diaries) are in the service document but GET returns 400 "API cannot be run for this form". Do not POST or substitute TRANSORDER_q. Generic leave/appointment hours codes documented (A3000012 / A3000013 / A3000011 / P9000001 WBS 1-3). No secrets.
 2026-11-16 MRB #593/#378: fold system DB FORMCLTRIGTEXT columns + airc sqlcmd limits + never dump connections stdout into harvest-agent-skills.
 
+- 2026-11-29: `priority-medatech-work` 1.0.0. `tools/Get-MedatechWork.ps1` reads one CS, SC, SO, or PR from Medatech live OData via CredMan `CE/Priority/Medatech`. Fixed entities and `$select`. Booking project is `DOCUMENTS_Q.PROJDOCNO` or `ORDERS.DOCNO`. WBS is `ORDERS.ZEMG_WBS` or null. Read-only. No secrets.
+
 ## 2026-11-19
 - forms-code/sqli-ambiguous-curdate-nested-max.md - nested MAX(CURDATE) becomes SQL 209; two-step :VAR.
 

@@ -88,10 +88,12 @@ That write records the catalog row. It does not create the git repo or the folde
    logging secrets.
 
 ## Identify customer and work
-1. Find the exact customer through supported read-only Priority `CUSTOMERS`
-   access. `contains` is unsupported; retrieve a bounded list and search
-   locally if needed. Record `CUSTNAME`, name and account owner. Resolve
-   genuinely ambiguous customers with the user.
+1. Read the customer or work item with `tools/Get-MedatechWork.ps1` (catalog
+   skill `priority-medatech-work`). Pass the exact `CS`, `SC`, `SO`, or `PR`
+   id. The script uses CredMan `CE/Priority/Medatech` and the fixed Medatech
+   live OData route. Record `CUSTNAME`, name, and `OWNERLOGIN` from its JSON.
+   Copy `priority_project` and `wbs` into `project.md`. A null `wbs` stays
+   blank. Do not search with `contains` and do not invent another entity.
 2. Resolve each authoritative SC service-call or SO sales-order identifier. A
    work-item folder and its report project configuration must match that exact
    identifier. Never substitute ordinal or WBS folders, GitHub issue numbers,
