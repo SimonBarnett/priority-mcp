@@ -1,6 +1,6 @@
 # Haitch customer setup (Priority)
 
-The launcher does not create customer repos or project folders. Haitch does.
+New customer in the launcher creates the private GitHub repo, the first SC/SO folder, and the /gitcust catalog rows.
 Copy only the data templates in this folder. Do not copy reporting rules.
 Those rules are `launcher/agent-rules.md` in SimonBarnett/priority-mcp.
 PriorityAgent loads that file into every session. The exe embeds a build-time
