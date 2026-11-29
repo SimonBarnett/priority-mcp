@@ -45,6 +45,8 @@
     <Compile Include="../launcher/ODataCustomerConnections.cs" Link="ODataCustomerConnections.cs" />
     <Compile Include="../launcher/CustomerConnectionsPasswordFile.cs" Link="CustomerConnectionsPasswordFile.cs" />
     <Compile Include="../launcher/MedatechCredManSession.cs" Link="MedatechCredManSession.cs" />
+    <Compile Include="../launcher/CredManStore.cs" Link="CredManStore.cs" />
+    <Compile Include="../launcher/MedatechErpLogin.cs" Link="MedatechErpLogin.cs" />
     <Compile Include="../launcher/PlanSkillDagMcp.cs" Link="PlanSkillDagMcp.cs" />
     <Compile Include="../launcher/NewCustomerGitcustFlow.cs" Link="NewCustomerGitcustFlow.cs" />
     <Compile Include="../launcher/ODataCustomerFetcher.cs" Link="ODataCustomerFetcher.cs" />

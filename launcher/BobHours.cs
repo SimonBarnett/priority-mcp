@@ -62,6 +62,31 @@ public static class BobHours
     /// A different login is refused and the stored owner is left in place.
     /// There is no default login and no operating-system user.
     /// </summary>
+    public readonly record struct HoursOnBehalfOf(bool Ok, string UserLogin, string Detail);
+
+    /// <summary>FR #814: hours on_behalf_of comes from session CredMan username, not a live guess.</summary>
+    public static HoursOnBehalfOf ResolveOnBehalfOf(string? sessionDir)
+    {
+        if (string.IsNullOrWhiteSpace(sessionDir))
+            return new(false, "", "session directory missing");
+        if (!SessionLoginMeta.TryReadCredmanUser(sessionDir, out string credman, out _, out _))
+            return new(false, "", "session identity missing");
+        if (!IsPriorityUserLogin(credman))
+            return new(false, "", "session CredMan username is not a Priority USERLOGIN");
+        return new(true, credman, "session CredMan user");
+    }
+
+    public static BobHoursResult OnBehalfOfForHoursPost(string? sessionDir, IReadOnlyDictionary<string, string?> fields)
+    {
+        var session = ResolveOnBehalfOf(sessionDir);
+        if (!session.Ok)
+            return new(false, session.Detail);
+        if (fields.TryGetValue("on_behalf_of", out var raw)
+            && !string.Equals((raw ?? "").Trim(), session.UserLogin, StringComparison.Ordinal))
+            return new(false, "hours payload on_behalf_of does not match session CredMan user");
+        return new(true, "session CredMan user ok");
+    }
+
     public static SessionOwner BindSessionOwner(string? persistedOwner, string? requestedOwner)
     {
         string persisted = (persistedOwner ?? "").Trim();
