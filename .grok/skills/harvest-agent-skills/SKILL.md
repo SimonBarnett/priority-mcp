@@ -295,4 +295,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - NewCustomerGitcustFlow tests: inject FetchODataCustomerJson to stub customer JSON; live OData check runs at launcher login (#918), not in the gitcust wizard
 <!-- harvest-tip:intake-in_b7d8b639e3944c53 -->
 - Hostile WCF allowlist: reuse credentials isUnderPasswordsRoot semantics for tokenFile (normalize + base\\ boundary), not bare startsWith on root string.
+<!-- harvest-tip:intake-in_520b68af3ecc4109 -->
+- DecideGrokMcpAction: without --mcp-local, always register-hosted even when grok already has local stdio catalog.
 <!-- harvest-lessons-eof -->
