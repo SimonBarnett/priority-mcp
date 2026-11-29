@@ -29,14 +29,63 @@ must also avoid generating per-customer policy copies. Resolve conflicting
 legacy reporting instructions by replacing them with a canonical reference,
 not a fresh embedded policy. Preserve unrelated customer-specific constraints.
 
+## Hours: Bob hours webhook only (never the customer repo)
+Hours are ALWAYS reported through the Bob hours webhook
+`https://bob.ntsa.uk/bob/v1/hours` ([contract, hours webhook FR #3450](https://github.com/SimonBarnett/bobiverse/blob/main/jeeves/docs/webhooks.md#hours-webhook-fr-3450--no-secret))
+under the canonical [agent rules](https://github.com/SimonBarnett/priority-mcp/blob/main/launcher/agent-rules.md).
+They are NEVER stored or reported in a customer repo.
+- Never seed or keep adding `hours.json`, hours files, hours folders, hours
+  tables, hours entry ids, or "report hours here" instructions in a customer
+  repo, its README, AGENTS.md, harvest book, tests or work folders.
+- The only hours text a customer repo carries is the `AGENTS.snippet.md`
+  pointer to the webhook contract and the canonical rules.
+- Booking project and WBS stay as customer metadata in the work folder
+  `project.md` (and `company.md`). Work-folder `log.md` is narrative only.
+- When migrating a legacy repo that has repo hours files or instructions,
+  list them for Si; remove them only on his ask, on a branch and review PR.
+
 Hours reports use human-equivalent time and a readable narrative. They do not
-use internal numbering. The session user is the Priority Agent runtime session
-context; it is not hard-coded in the customer repo or in this skill.
+use internal numbering. The session `on_behalf_of` user is the **Medatech CredMan
+username** bound for this PriorityAgent run (session `identity.json` /
+`credmanUserLogin`), not a consultant name stored in the customer repo (FR #814).
 
 Distinguish an open shared-rule PR, a source build, a distributed release and
 an installed client. Do not claim deployed behavior from a PR or pin an
 unmerged branch as production. Verify how the actual Priority Agent loads the
 approved shared rule version.
+
+## Customer catalog
+
+List customers and work items with `GET https://bob.ntsa.uk/bob/v1/gitcust`.
+The shape, and the POST/PUT/PATCH body that adds a customer or work item, are in
+[docs/gitcust.md](https://github.com/SimonBarnett/priority-mcp/blob/main/docs/gitcust.md).
+That write records the catalog row. It does not create the git repo or the folder.
+
+## CAST IRON - POST `/gitcust` before done (FR #815)
+
+> **CAST IRON.** Do not mark customer or new work-item setup complete until Bob
+> has the catalog row. GitHub topic scan or local folder alone is not enough.
+
+1. **POST before completion:** After confirming or creating a customer, **POST**
+   to `https://bob.ntsa.uk/bob/v1/gitcust` per [docs/gitcust.md](https://github.com/SimonBarnett/priority-mcp/blob/main/docs/gitcust.md).
+   When setup creates the **first subfolder**, POST the customer row **then**
+   POST the first subfolder row. Delivered state must cite successful catalog
+   writes (HTTP 202 / `ok`), not only repo or clone evidence.
+2. **Plan mode + Plan MCP:** New-customer and new-subfolder setup runs **Plan
+   mode** with Plan skill DAG MCP at `https://plan.ntsa.uk/mcp` (not a worker
+   seat). Follow launcher `PlanSkillDagMcp` / FR #812 / FR #813 wiring.
+3. **CredMan UX:** Medatech ERP username defaults to last used; **Enter alone**
+   reuses a stored password (no password prompt); prompt for password with `*`
+   only when the password is missing or the operator typed a new username.
+   Never log passwords or write secrets into customer repos.
+4. **OData allowlist:** Customer and connection reads use allowlisted OData bases
+   only (`ODataAllowlist` in PriorityAgent). Never invent host or company URLs.
+5. **Hours = session CredMan user:** Bob hours `on_behalf_of` must match the
+   session CredMan username for this run, not a value copied into customer files.
+6. **`C:\passwords` writes:** See step 6 below --- create the passwords dir if
+   missing; OData connection files use **active-flag rows only**; PriorityAgent
+   may append session-discovered airc / WCF / OData / PAT details without
+   logging secrets.
 
 ## Identify customer and work
 1. Find the exact customer through supported read-only Priority `CUSTOMERS`
@@ -61,7 +110,8 @@ approved shared rule version.
    new repository needs explicit authorization. Repository code investigation
    and changes belong on a branch and review PR. No main push, merge,
    deployment or install without separate authorization.
-6. Maintain required customer artifacts from `launcher/customer-setup`:
+6. Maintain required customer artifacts from `launcher/customer-setup` (and
+   nothing hours-related; see "Hours: Bob hours webhook only"):
    `AGENTS.md` (from `AGENTS.snippet.md`), README, `VISION.md`, secret-free
    `connections.md`, root `company.md`, and per-work-item project
    documentation, with minimal shared-rule and skill-book pointers.
@@ -149,7 +199,9 @@ reporting rules and existing authorization boundaries.
 ## Deliver verified state
 Return customer and repo identity, review-artifact links, exact folder and
 distinct booking/WBS mappings, canonical rule and contract refs, actual config
-and client consumption, registration and test evidence. State whether real
-receipt is verified and what merge, distribution, install, access, identity or
-mapping gaps remain. No secrets. Do not equate source changes or PR creation
-with deployed behavior, successful delivery or booked hours.
+and client consumption, registration and test evidence. Include Bob `/gitcust`
+POST confirmation for the customer (and first subfolder when created) before
+calling setup complete. State whether real receipt is verified and what merge,
+distribution, install, access, identity or mapping gaps remain. No secrets. Do
+not equate source changes or PR creation with deployed behavior, successful
+delivery or booked hours.
