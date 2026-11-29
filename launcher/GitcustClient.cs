@@ -64,7 +64,7 @@ public static class GitcustRedaction
         var parts = new List<string>();
         foreach (var prop in el.EnumerateObject())
         {
-            if (SecretKeys.Any(k => prop.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            if (SecretKeys.Any(k => prop.Name.Equals(k, StringComparison.OrdinalIgnoreCase)))
                 parts.Add($"\"{prop.Name}\":\"***\"");
             else
                 parts.Add($"\"{prop.Name}\":{prop.Value.GetRawText()}");

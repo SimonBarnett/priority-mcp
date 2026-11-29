@@ -1513,10 +1513,16 @@ static class Program
         }
         break;
         }
-        string payload = NewSubfolderPlan.BuildPayload(customerRepo, kind, title);
+        string repoFull = customerRepo.Trim();
+        string owner = repoFull.Contains('/') ? repoFull[..repoFull.IndexOf('/')] : Owner;
+        string key = repoFull.Contains('/') ? repoFull[(repoFull.LastIndexOf('/') + 1)..] : repoFull;
+        string folder = title.Trim();
+        using var taskDoc = GitcustContracts.BuildPostFirstSubfolder(key, kind.ToLowerInvariant(), folder, title.Trim());
+        string payload = taskDoc.RootElement.GetRawText();
         if (DryRun)
         {
             Info("dry-run: would POST " + NewSubfolderPlan.GitcustPath + " " + payload);
+            Info("dry-run: would add folder " + folder + " to " + repoFull);
             return 0;
         }
         NewSubfolderPlan.GitcustPostResult posted;
@@ -1537,6 +1543,15 @@ static class Program
             return 1;
         }
         Check(true, "POST " + NewSubfolderPlan.GitcustPath + " " + posted.Status);
+        int folderRc = CustomerRepoSeed.AddFolder(
+            new CustomerRepoSeed.Request(owner, key, Topic, folder, title.Trim(), "", ODataAllowlist.Company),
+            Info, Err);
+        if (folderRc != 0)
+        {
+            Err("subfolder was catalogued but not added to " + repoFull);
+            Pause();
+            return folderRc;
+        }
         return 0;
     }
 

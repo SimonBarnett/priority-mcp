@@ -2023,6 +2023,8 @@ static void TestFr812KindAndPayload()
     string window = src.Substring(method, Math.Min(900, src.Length - method));
     Assert(window.Contains("ConsolePick.PickListWithDismiss(NewSubfolderPlan.Kinds, \"Kind:\")", StringComparison.Ordinal),
         "kind is a PickList of SC, SO, and WBS");
+    Assert(src.Contains("CustomerRepoSeed.AddFolder", StringComparison.Ordinal),
+        "new subfolder is added to the customer repo");
     string json = NewSubfolderPlan.BuildPayload("SimonBarnett/rees", "SC", "Site survey");
     using var doc = JsonDocument.Parse(json);
     Assert(doc.RootElement.GetProperty("action").GetString() == "new_subfolder", "action");
@@ -2471,8 +2473,15 @@ static void TestFr813DualPostOrder()
             HasStoredMedatechPassword = true,
             PostAudit = audit,
             FetchODataCustomerJson = (_, _) => Task.FromResult(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"))),
+            CreateRepo = req =>
+            {
+                Assert(req.CustomerKey == "acme" && req.Folder == "SC263999" && req.Owner == "SimonBarnett", "repo request");
+                return 0;
+            },
         });
         Assert(rc == 0, "flow exit 0");
+        Assert(posts[1].Contains("\"task\"", StringComparison.Ordinal) && posts[1].Contains("acme/SC263999", StringComparison.Ordinal),
+            "subfolder POST is a nested task");
         Assert(audit.Count == 2, "two posts");
         Assert(audit[0].Order == 1 && audit[0].Label == "customer", "customer first");
         Assert(audit[1].Order == 2 && audit[1].Label == "subfolder", "subfolder second");
