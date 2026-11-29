@@ -45,18 +45,19 @@ public static class NewCustomerGitcustFlow
             return 2;
         }
 
+        string boundUser = (ctx.LastMedatechUsername ?? "").Trim();
+        if (boundUser.Length == 0)
+        {
+            ctx.Err("Medatech username is missing. Log in once before creating a customer.");
+            return 2;
+        }
         string custNo = "";
-        bool promptPassword = false;
-        bool passwordCollected = false;
-        string? typedPassword = null;
-        string boundUser = "";
-        bool odataChecked = false;
         string company = ODataAllowlist.Company;
         string customerKey = "";
         string firstFolder = "";
         string folderTitle = "";
         int step = 0;
-        while (step < 6)
+        while (step < 4)
         {
             if (step == 0)
             {
@@ -73,67 +74,10 @@ public static class NewCustomerGitcustFlow
             }
             else if (step == 1)
             {
-                string? usernamePrompt = MedatechCredManSession.FormatUsernamePrompt(ctx.LastMedatechUsername);
-                string? typedUser = ctx.Ask(usernamePrompt)?.Trim();
-                if (ConsoleQuestions.IsBack(typedUser))
-                {
-                    step = 0;
-                    continue;
-                }
-                bool emptyEnter = string.IsNullOrEmpty(typedUser);
-                var cred = MedatechCredManSession.Resolve(ctx.LastMedatechUsername, typedUser, emptyEnter, ctx.HasStoredMedatechPassword);
-                if (!cred.Ok || string.IsNullOrWhiteSpace(cred.Username))
-                {
-                    ctx.Err(cred.Detail ?? "CredMan username unresolved.");
-                    return 2;
-                }
-                boundUser = cred.Username!;
-                promptPassword = cred.ShouldPromptPassword;
-                step = promptPassword ? 2 : 3;
-            }
-            else if (step == 2)
-            {
-                string? secret = ctx.Ask(MedatechCredManSession.PasswordPromptMasked());
-                if (ConsoleQuestions.IsBack(secret))
-                {
-                    step = 1;
-                    continue;
-                }
-                typedPassword = secret;
-                passwordCollected = true;
-                step = 3;
-            }
-            else if (step == 3 && !odataChecked)
-            {
-                string? odataPassword = passwordCollected ? typedPassword : CredManStore.ReadPassword();
-                if (string.IsNullOrEmpty(odataPassword))
-                {
-                    ctx.Err("Medatech password is required for the OData check.");
-                    return 2;
-                }
-                ctx.Info("OData " + ODataAllowlist.WebUrl);
-                ctx.Info("Priority company " + company);
-                try
-                {
-                    if (ctx.CheckOData is not null)
-                        ctx.CheckOData(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
-                    else if (ctx.FetchODataCustomerJson is null)
-                        new ODataCustomerFetcher().CheckAsync(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
-                }
-                catch (Exception ex)
-                {
-                    ctx.Err("OData connection failed: " + ex.Message);
-                    return 2;
-                }
-                odataChecked = true;
-            }
-            else if (step == 3)
-            {
                 string? keyRaw = ctx.Ask("Customer repo key (lowercase, e.g. rees): ");
                 if (ConsoleQuestions.IsBack(keyRaw))
                 {
-                    odataChecked = false;
-                    step = promptPassword ? 2 : 1;
+                    step = 0;
                     continue;
                 }
                 customerKey = keyRaw?.Trim().ToLowerInvariant() ?? "";
@@ -142,14 +86,14 @@ public static class NewCustomerGitcustFlow
                     ctx.Err("Customer key required.");
                     return 2;
                 }
-                step = 4;
+                step = 2;
             }
-            else if (step == 4)
+            else if (step == 2)
             {
                 string? folderRaw = ctx.Ask("First subfolder (SC/SO id, e.g. SC263999): ");
                 if (ConsoleQuestions.IsBack(folderRaw))
                 {
-                    step = 3;
+                    step = 1;
                     continue;
                 }
                 firstFolder = folderRaw?.Trim() ?? "";
@@ -158,29 +102,26 @@ public static class NewCustomerGitcustFlow
                     ctx.Err("First subfolder required for dual POST.");
                     return 2;
                 }
-                step = 5;
+                step = 3;
             }
             else
             {
                 string? titleRaw = ctx.Ask("Subfolder title (free text): ");
                 if (ConsoleQuestions.IsBack(titleRaw))
                 {
-                    step = 4;
+                    step = 2;
                     continue;
                 }
                 folderTitle = string.IsNullOrWhiteSpace(titleRaw) ? firstFolder : titleRaw.Trim();
-                step = 6;
+                step = 4;
             }
         }
-        if (passwordCollected)
-            ctx.Info("Medatech password collected (not logged).");
-        else if (!promptPassword)
-            ctx.Info("Medatech CredMan: reusing stored password.");
+        ctx.Info("Medatech CredMan: reusing the login from the start of this launch.");
 
         JsonElement payload;
         try
         {
-            string? odataPassword = passwordCollected ? typedPassword : CredManStore.ReadPassword();
+            string? odataPassword = CredManStore.ReadPassword();
             string json = ctx.FetchODataCustomerJson is not null
                 ? ctx.FetchODataCustomerJson(odataBase, custNo).GetAwaiter().GetResult()
                 : new ODataCustomerFetcher().FetchCustomerJsonAsync(odataBase, company, custNo, boundUser, odataPassword).GetAwaiter().GetResult();

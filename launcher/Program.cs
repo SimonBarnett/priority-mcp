@@ -320,6 +320,37 @@ static class Program
             Pause();
             return 2;
         }
+        if (!Console.IsInputRedirected && string.IsNullOrWhiteSpace(HoursUserArg))
+        {
+            string? odataBase = ODataAllowlist.ResolveBase();
+            string? odataPassword = CredManStore.ReadPassword();
+            if (odataBase is null)
+            {
+                Err("OData base is missing or not allowlisted.");
+                Pause();
+                return 2;
+            }
+            if (string.IsNullOrEmpty(odataPassword))
+            {
+                Err("Medatech password is required for the OData check.");
+                Pause();
+                return 2;
+            }
+            Info("OData " + ODataAllowlist.WebUrl);
+            Info("Priority company " + ODataAllowlist.Company);
+            try
+            {
+                var loginFetcher = new ODataCustomerFetcher();
+                ConsoleWait.WithWait("odata " + ODataAllowlist.WebUrl + " " + ODataAllowlist.Company, () =>
+                    loginFetcher.CheckAsync(odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult());
+            }
+            catch (Exception ex)
+            {
+                Err("OData connection failed: " + ex.Message);
+                Pause();
+                return 2;
+            }
+        }
 
         // ---- 2. customers from GitHub topic ------------------------------------------
         // FR #793: --general skips the gh topic scan; otherwise prefer short-TTL disk cache.
@@ -404,7 +435,6 @@ static class Program
             {
                 // FR #813: Plan + CredMan + OData connections + dual POST /gitcust (replaces clipboard Haitch handoff).
                 Header("New customer (Bob /gitcust)");
-                var fetcher = new ODataCustomerFetcher();
                 int gitcustRc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
                 {
                     PasswordsDir = PasswordsDir,
@@ -413,15 +443,9 @@ static class Program
                     Ask = Ask,
                     Info = Info,
                     Err = Err,
-                    LastMedatechUsername = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId),
-                    HasStoredMedatechPassword = CredManStore.HasPassword(),
+                    LastMedatechUsername = medatechBind.UserLogin,
+                    HasStoredMedatechPassword = true,
                     PlanMode = true,
-                    CheckOData = (baseUrl, company, user, password) =>
-                    {
-                        ConsoleWait.WithWait("odata " + ODataAllowlist.WebUrl + " " + company, () =>
-                            fetcher.CheckAsync(baseUrl, company, user, password).GetAwaiter().GetResult());
-                        return Task.CompletedTask;
-                    },
                 });
                 if (gitcustRc == 4)
                     goto pickCustomer;
