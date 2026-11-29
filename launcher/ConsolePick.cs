@@ -102,6 +102,15 @@ public sealed class SystemConsolePickIO : IConsolePickIO
 
 public enum PickDismiss { None, Back }
 
+/// <summary>Shared Escape handling for every launcher question.</summary>
+public static class ConsoleQuestions
+{
+    public const string EscSentinel = "\u001b";
+    public const string EscBackNote = "ESC - Back";
+
+    public static bool IsBack(string? value) => value == EscSentinel;
+}
+
 public readonly record struct PickListResult(int? Index, PickDismiss Dismiss);
 
 public static class ConsolePick
@@ -132,7 +141,7 @@ public static class ConsolePick
         // FR #687: clear between questions on interactive TTY so prior answers do not scroll.
         if (!io.IsInputRedirected)
             io.ClearScreen();
-        if (io.IsInputRedirected || !io.TryBeginMenu(items.Count + 1, out int top, out int width))
+        if (io.IsInputRedirected || !io.TryBeginMenu(items.Count + 2, out int top, out int width))
             return PickRedirected(items, prompt, io);
 
         int index = Math.Clamp(initialIndex, 0, items.Count - 1);
@@ -141,6 +150,8 @@ public static class ConsolePick
             io.WriteRow(FitRow(prompt, width), false);
             for (int i = 0; i < items.Count; i++)
                 DrawRow(i, i == index);
+            io.SetCursorPosition(0, top + items.Count + 1);
+            io.WriteRow(FitRow(ConsoleQuestions.EscBackNote, width), false);
             while (true)
             {
                 ConsoleKeyInfo key = io.ReadKey(intercept: true);
@@ -166,7 +177,7 @@ public static class ConsolePick
         }
         finally
         {
-            io.SetCursorPosition(0, top + items.Count + 1);
+            io.SetCursorPosition(0, top + items.Count + 2);
         }
 
         void DrawRow(int row, bool highlighted)
@@ -181,8 +192,11 @@ public static class ConsolePick
         io.WriteLine(prompt);
         for (int i = 0; i < items.Count; i++)
             io.WriteLine($"  {i + 1,2}. {items[i]}");
+        io.WriteLine(ConsoleQuestions.EscBackNote);
         io.Write($"Pick [1-{items.Count}]: ");
         string raw = (io.ReadLine() ?? "").Trim();
+        if (ConsoleQuestions.IsBack(raw))
+            return new PickListResult(null, PickDismiss.Back);
         if (raw.Length == 0)
             return new PickListResult(null, PickDismiss.None);
         if (!int.TryParse(raw, out int oneBased))

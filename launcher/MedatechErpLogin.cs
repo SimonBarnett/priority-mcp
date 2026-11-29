@@ -10,7 +10,11 @@ public static class MedatechErpLogin
         string UserLogin,
         string Source,
         string CredmanUserLogin,
-        string Detail);
+        string Detail)
+    {
+        public bool PromptedUser { get; init; }
+        public bool PromptedPassword { get; init; }
+    }
 
     /// <summary>
     /// Resolves the Priority USERLOGIN for this agent session from Medatech CredMan UX.
@@ -49,18 +53,31 @@ public static class MedatechErpLogin
             return new(true, bound, SessionLoginMeta.SourceCredman, credUser ?? bound, "redirected CredMan session user");
         }
 
+        bool askUser = ShouldAsk(hoursUserArg, lastUsed, hasStored, inputRedirected);
+        while (true)
+        {
         string? typed = null;
-        if (ShouldAsk(hoursUserArg, lastUsed, hasStored, inputRedirected))
+        if (askUser)
             typed = ask(MedatechCredManSession.FormatUsernamePrompt(lastUsed))?.Trim();
+        if (ConsoleQuestions.IsBack(typed))
+            return new(false, "", "", "", "esc-back") { PromptedUser = true };
 
         bool emptyEnter = string.IsNullOrEmpty(typed);
         var decision = MedatechCredManSession.Resolve(lastUsed, typed, emptyEnter, hasStored);
         if (!decision.Ok || string.IsNullOrWhiteSpace(decision.Username))
-            return new(false, "", "", "", decision.Detail ?? "Medatech username required.");
+            return new(false, "", "", "", decision.Detail ?? "Medatech username required.") { PromptedUser = askUser };
 
+        bool promptedPassword = false;
         if (decision.ShouldPromptPassword)
         {
-            string? _ = ask(MedatechCredManSession.PasswordPromptMasked());
+            string? secret = ask(MedatechCredManSession.PasswordPromptMasked());
+            if (ConsoleQuestions.IsBack(secret))
+            {
+                if (askUser)
+                    continue;
+                return new(false, "", "", "", "esc-back") { PromptedPassword = true };
+            }
+            promptedPassword = true;
         }
 
         string? credmanLogin = CredManStore.ReadUsername(target);
@@ -72,7 +89,12 @@ public static class MedatechErpLogin
         if (emptyEnter && lastUsed != null && string.Equals(sessionUser, lastUsed, StringComparison.Ordinal))
             source = SessionLoginMeta.SourceSaved;
 
-        return new(true, sessionUser, source, credmanLogin ?? sessionUser, "Medatech ERP session bound");
+        return new(true, sessionUser, source, credmanLogin ?? sessionUser, "Medatech ERP session bound")
+        {
+            PromptedUser = askUser,
+            PromptedPassword = promptedPassword,
+        };
+        }
     }
 
     public static bool ShouldAsk(string? hoursUserArg, string? lastUsed, bool hasStoredPassword, bool inputRedirected)

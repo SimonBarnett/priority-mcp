@@ -303,7 +303,17 @@ static class Program
             Pause();
             return flagWhoami.ExitCode;
         }
-        var medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        string escTarget = "quit";
+        MedatechErpLogin.BindResult medatechBind;
+        askLogin:
+        medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        if (medatechBind.Detail == "esc-back")
+        {
+            Pause();
+            return 0;
+        }
+        if (medatechBind.PromptedUser || medatechBind.PromptedPassword)
+            escTarget = "login";
         if (!medatechBind.Ok || string.IsNullOrEmpty(medatechBind.UserLogin))
         {
             Err(medatechBind.Detail + " Pass --hours-user for this launch. No default login is used.");
@@ -350,6 +360,8 @@ static class Program
 
         Customer? cust = null;
         int customerPickInitial = 0;
+        List<string>? folders = null;
+        int projectPickInitial = 0;
         string? custDir = null, project = null, projectDir = null;
         bool planMode = false;
         string? planKind = null;
@@ -366,12 +378,17 @@ static class Program
         {
             cust = null;
             // FR #610: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
-            // FR #821: Esc goes back; on the first question Esc quits (return 0 below).
+            // Esc returns to the login question when that question was shown. Otherwise it quits.
             var names = customers.Select(c => c.Name).ToList();
             var pickItems = CustomerPick.BuildItems(names);
             var customerPick = ConsolePick.PickListWithDismiss(pickItems, "Pick customer:", initialIndex: customerPickInitial);
             if (customerPick.Dismiss == PickDismiss.Back)
             {
+                if (escTarget == "login")
+                {
+                    cust = null;
+                    goto askLogin;
+                }
                 Pause();
                 return 0;
             }
@@ -405,19 +422,22 @@ static class Program
                         return await fetcher.FetchCustomerJsonAsync(baseUrl, company, cust, null, null).ConfigureAwait(false);
                     },
                 });
+                if (gitcustRc == 4)
+                    goto pickCustomer;
                 Pause();
                 return gitcustRc == 0 ? 0 : gitcustRc;
             }
+            escTarget = "customer";
             if (customerIndex >= 0)
                 cust = customers[customerIndex];
         }
         if (ListOnly && cust == null) { Summary(); Pause(); return Fails == 0 ? 0 : 1; }
 
         // ---- 3. project / service-call folder ----------------------------------------
+        pickProject:
         if (cust != null)
         {
             Header($"[3] Customer {cust.FullName}: project / service-call folders");
-            List<string>? folders = null;
             if (GitcustSnap != null)
             {
                 folders = GitcustCatalog.Folders(GitcustSnap, cust.Name);
@@ -440,6 +460,17 @@ static class Program
                 {
                     Err($"No folder '{ProjectArg}' in {cust.Name}.");
                     int planRc = BeginNewSubfolder(cust.FullName, ProjectArg, out planKind, out planTitle);
+                    if (planRc == 4)
+                    {
+                        project = null;
+                        planMode = false;
+                        planKind = null;
+                        planTitle = null;
+                        if (escTarget == "customer") goto pickCustomer;
+                        if (escTarget == "login") goto askLogin;
+                        Pause();
+                        return 0;
+                    }
                     if (planRc != 0) return planRc;
                     planMode = true;
                 }
@@ -448,8 +479,6 @@ static class Program
             {
                 // FR #611: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
                 // FR #821: Esc returns to customer pick with prior row still highlighted.
-                int projectPickInitial = 0;
-                pickProject:
                 var pickItems = ProjectFolderPick.BuildItems(folders);
                 var projectPick = ConsolePick.PickListWithDismiss(pickItems, "Pick project:", initialIndex: projectPickInitial);
                 if (projectPick.Dismiss == PickDismiss.Back)
@@ -474,9 +503,12 @@ static class Program
                 {
                     // FR #812: new subfolder starts Plan mode, not a Haitch clipboard handoff.
                     int planRc = BeginNewSubfolder(cust.FullName, null, out planKind, out planTitle);
+                    if (planRc == 4)
+                        goto pickProject;
                     if (planRc != 0) return planRc;
                     planMode = true;
                 }
+                escTarget = "project";
             }
             // Folder names came from /gitcust. Clone only when this launch needs the tree.
             if (project != null && custDir == null && !ListOnly)
@@ -529,10 +561,19 @@ static class Program
         Log($"wcf instances: {wcfConfig.Instances.Count} from {wcfConfig.SourcePath ?? "(none)"}");
 
         // ---- 4. agent CLI chooser (issue #569) or explicit --cli, then launch ----------
+        cliPick:
         if (!CliExplicit)
         {
             Header("[4] Agent CLI");
             var chosen = ChooseAgentCli(DiscoveredClis);
+            if (chosen.ExitCode == 4)
+            {
+                if (escTarget == "project") goto pickProject;
+                if (escTarget == "customer") goto pickCustomer;
+                if (escTarget == "login") goto askLogin;
+                Pause();
+                return 0;
+            }
             if (chosen.Action == CliChooserAction.Refuse || chosen.Launch == null)
             {
                 Err(chosen.Message);
@@ -564,7 +605,15 @@ static class Program
             swPhase.Restart();
             EnsureGrokSkillsPath(skillsDir);
             Phase("skills_path", swPhase.ElapsedMilliseconds, path: skillsDir);
-            if (!NoFuel) FuelCheck();
+            if (!NoFuel)
+            {
+                try { FuelCheck(); }
+                catch (Exception ex) when (ex.Message == "esc-back")
+                {
+                    if (CliExplicit) { Pause(); return 0; }
+                    goto cliPick;
+                }
+            }
         }
         else
         {
@@ -731,6 +780,7 @@ static class Program
             try { Console.Beep(); } catch { }
             if (Console.IsInputRedirected) { Fails++; Err("non-interactive: cannot relaunch for hours."); break; }
             string ans = Ask($"Relaunching the agent to report hours (attempt {attempt}). Press Enter to continue (type SKIP to override, it gets logged): ");
+            if (ConsoleQuestions.IsBack(ans)) { Err("hours relaunch cancelled."); Fails++; break; }
             if (ans == "SKIP") { Log($"HOURS OVERRIDE: session {sessionId} closed without hours by user"); Warn("hours skipped by override; logged."); Fails++; break; }
             // FR #570: hours loop relaunches the chosen CLI, never a hardcoded grok.exe.
             code = RunChosenCli(ChosenExe!, workDir, resumeArgs);
@@ -1367,8 +1417,14 @@ static class Program
             }
         }
         else Warn("fuel: Bob report unavailable (" + fetched.Detail + ")");
-        if (!DryRun && !Smoke && !Console.IsInputRedirected && !Ask("Continue anyway? [y/N]: ").StartsWith("y", StringComparison.OrdinalIgnoreCase))
-            throw new Exception("stopped: no grok fuel");
+        if (!DryRun && !Smoke && !Console.IsInputRedirected)
+        {
+            string fuelAns = Ask("Continue anyway? [y/N]: ");
+            if (ConsoleQuestions.IsBack(fuelAns))
+                throw new Exception("esc-back");
+            if (!fuelAns.StartsWith("y", StringComparison.OrdinalIgnoreCase))
+                throw new Exception("stopped: no grok fuel");
+        }
     }
 
     static FuelFetchResult FetchFuelReportOnce()
@@ -1414,8 +1470,12 @@ static class Program
         title = "";
         Header("[3b] New subfolder — Plan mode");
         Info("Plan MCP " + NewSubfolderPlan.PlanMcpUrl + " (Plan skill DAG, not a worker seat)");
-        int? kindIndex = ConsolePick.PickList(NewSubfolderPlan.Kinds, "Kind:");
-        if (kindIndex is not int pickedKind
+        while (true)
+        {
+        var kindPick = ConsolePick.PickListWithDismiss(NewSubfolderPlan.Kinds, "Kind:");
+        if (kindPick.Dismiss == PickDismiss.Back)
+            return 4;
+        if (kindPick.Index is not int pickedKind
             || !NewSubfolderPlan.TryParseKind(NewSubfolderPlan.Kinds[pickedKind], out kind))
         {
             Err("Kind must be SC, SO, or WBS.");
@@ -1423,11 +1483,15 @@ static class Program
             return 2;
         }
         title = string.IsNullOrWhiteSpace(presetTitle) ? Ask("Title: ") : presetTitle.Trim();
+        if (ConsoleQuestions.IsBack(title))
+            continue;
         if (string.IsNullOrWhiteSpace(title))
         {
             Err("Title is required.");
             Pause();
             return 2;
+        }
+        break;
         }
         string payload = NewSubfolderPlan.BuildPayload(customerRepo, kind, title);
         if (DryRun)
@@ -1575,15 +1639,27 @@ static class Program
                     return result;
                 case CliChooserAction.OfferZeroMenu:
                     Info(result.Message);
-                    pick = CliChooser.ParsePick(Ask("Grok / Cursor / OpenCode / refuse: "));
+                    string zero = Ask("Grok / Cursor / OpenCode / refuse: ");
+                    if (ConsoleQuestions.IsBack(zero))
+                        return new CliChooserResult(CliChooserAction.Refuse, null, null, "back", false, 4);
+                    pick = CliChooser.ParsePick(zero);
                     break;
                 case CliChooserAction.OfferWhich:
                     Info(result.Message);
-                    pick = CliChooser.ParsePick(Ask("Which CLI to launch? "));
+                    string which = Ask("Which CLI to launch? ");
+                    if (ConsoleQuestions.IsBack(which))
+                        return new CliChooserResult(CliChooserAction.Refuse, null, null, "back", false, 4);
+                    pick = CliChooser.ParsePick(which);
                     break;
                 case CliChooserAction.AskInstallNow:
                     Info(result.Message);
                     string ans = Ask(CliChooser.InstallNowPrompt + " [y/N]: ");
+                    if (ConsoleQuestions.IsBack(ans))
+                    {
+                        installNow = null;
+                        pick = null;
+                        break;
+                    }
                     installNow = ans.StartsWith("y", StringComparison.OrdinalIgnoreCase);
                     break;
             }
@@ -1606,24 +1682,28 @@ static class Program
             try { Console.Clear(); }
             catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException) { }
         }
-        Console.Write(prompt);
-        if (!Console.IsInputRedirected
-            && prompt.Contains("password", StringComparison.OrdinalIgnoreCase))
-            return ReadMaskedLine();
-        return (Console.ReadLine() ?? "").Trim();
+        Console.WriteLine(prompt);
+        Console.WriteLine(ConsoleQuestions.EscBackNote);
+        bool mask = prompt.Contains("password", StringComparison.OrdinalIgnoreCase);
+        if (Console.IsInputRedirected)
+            return (Console.ReadLine() ?? "").Trim();
+        return ReadKeyedLine(mask);
     }
 
-    /// <summary>Medatech password: each typed character prints as * and is not logged.</summary>
-    static string ReadMaskedLine()
+    /// <summary>Interactive line. Escape returns <see cref="ConsoleQuestions.EscSentinel"/> and is not logged.
+    /// Password characters print as *.</summary>
+    static string ReadKeyedLine(bool mask)
     {
         var sb = new StringBuilder();
         while (true)
         {
             ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Escape)
+                return ConsoleQuestions.EscSentinel;
             if (key.Key == ConsoleKey.Enter)
             {
                 Console.WriteLine();
-                return sb.ToString();
+                return mask ? sb.ToString() : sb.ToString().Trim();
             }
             if (key.Key == ConsoleKey.Backspace)
             {
@@ -1634,7 +1714,8 @@ static class Program
             }
             if (char.IsControl(key.KeyChar)) continue;
             sb.Append(key.KeyChar);
-            Console.Write('*');
+            if (mask) Console.Write('*');
+            else Console.Write(key.KeyChar);
         }
     }
 
