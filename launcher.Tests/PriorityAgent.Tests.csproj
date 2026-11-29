@@ -54,6 +54,7 @@
     <Compile Include="../launcher/CustomerRepoTool.cs" Link="CustomerRepoTool.cs" />
     <Compile Include="../launcher/CustomerRepoToolCli.cs" Link="CustomerRepoToolCli.cs" />
     <Compile Include="../launcher/ODataCustomerFetcher.cs" Link="ODataCustomerFetcher.cs" />
+    <Compile Include="../launcher/CredentialHandoffGuards.cs" Link="CredentialHandoffGuards.cs" />
     <None Include="fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../launcher/agent-rules.md" Link="fixtures/agent-rules.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../launcher/README.md" Link="fixtures/launcher-README.md" CopyToOutputDirectory="PreserveNewest" />
