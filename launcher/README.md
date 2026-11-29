@@ -45,27 +45,8 @@ PriorityAgent.exe --uninstall
 
 ## What it does on every start
 
-1. It **fast-forwards SimonBarnett/priority-mcp**.
-   - **AI root:** unless `--root` / `PRIORITY_AGENT_ROOT` is set, the launcher looks for `X:\AI` on ready
-     drives in order **C: → D: → E: … Z:**. If none exists, it **creates** `\AI` on the first ready drive
-     in that same order (so a machine with only `C:` gets `C:\AI`; a missing `D:` is never chosen).
-   - Preferred clone path is `<AI root>\priority-mcp`. Search roots after that: every existing `X:\AI`
-     and `X:\repos` on ready drives. A directory counts as a clone only when it has a `.git` folder and
-     `origin` matches `SimonBarnett/priority-mcp`.
-   - **Empty stub:** if the preferred path exists but is **not** a git clone (for example only a `.grok`
-     folder, no `.git`), the launcher skips it and uses another clean clone under a searched root.
-     Agents must use the resolved `{{FOMPREP_DIR}}` / session cwd for `git pull` --- never hardcode a drive letter.
-   - Operator choices when the preferred path is a stub: (1) rename/remove the stub and reclone into the
-     resolved AI root, or (2) set `PRIORITY_AGENT_ROOT` / `--root` to the folder that holds the real clone.
-   - It does `fetch --prune`, then `merge --ff-only`, but only when the clone is on `main` and clean.
-     **FR #791:** when a recent successful pull left `HEAD==origin/branch` (stamp
-     `.git/priority-agent-last-pull.json`, default TTL 45 minutes via
-     `PRIORITY_AGENT_CLONE_PULL_TTL_MIN`), warm starts **skip** the network fetch.
-     `--force-pull` always fetches. A valid clone with uncommitted changes is still usable: the
-     launcher warns and skips the pull (FR #240). It never resets local work and never aborts only
-     because the clone is dirty. An empty stub (no `.git`) is skipped when another real clone exists.
-     If no real clone exists, FATAL lists each candidate path and why it was rejected.
-2. It **loads the Priority MCP and skills** for every context. The registration is idempotent and user level:
+1. It does **not** clone or fast-forward SimonBarnett/priority-mcp. Priority skills come only from the hosted MCP.
+2. It **loads the Priority MCP** for every Grok context. The registration is idempotent and user level:
    - **Default (FR #669):** the **hosted** catalog at **`https://mcp.ntsa.uk/mcp`**.
      `grok mcp add --transport http priority-catalog https://mcp.ntsa.uk/mcp`.
      An existing hosted URL (including that one) is **left unchanged** when an interactive session starts.
@@ -79,23 +60,21 @@ PriorityAgent.exe --uninstall
      - If there's no suitable node, or `stdio.mjs` is missing, it falls back to the same server built into the exe
        (`PriorityAgent.exe --mcp-catalog`).
      Then it runs `grok mcp doctor priority-catalog`.
-   - It adds `<priority-mcp>/.grok/skills` to `[skills] paths` in `%USERPROFILE%\.grok\config.toml`.
-     A timestamped `.bak-priorityagent-*` backup is written before any change.
-   - This is needed because Grok only reads project skills from the cwd's own repo, and a
-     customer repo is a different repo. This makes the Priority skills visible to **all** Grok sessions on the machine.
-3. It **loads the customer repos** from Bob `GET /bob/v1/gitcust` (`https://bob.ntsa.uk/bob/v1/gitcust`,
-   override with `PRIORITY_AGENT_GITCUST_URL`). The response shape and the add body are in
-   [docs/gitcust.md](../docs/gitcust.md). Customers and their top-level folders (service call,
-   sales order, WBS — the same names the picker used to read from the clone) come from that catalog.
-   A launch that needs the working tree still clones. If the catalog is empty or unreachable, it falls
-   back to SimonBarnett repos tagged **`priority-customer`** via `gh api`. **FR #793:** that fallback
-   is cached under `%LOCALAPPDATA%\PriorityAgent\customers-topic-cache.json` (TTL default 30 minutes via
+   - It does **not** add a priority-mcp `.grok/skills` path to `%USERPROFILE%\.grok\config.toml`.
+     If that path is already there, startup removes it. Skills are the hosted MCP.
+3. It **loads customers** from Bob `GET /bob/v1/gitcust` (`https://bob.ntsa.uk/bob/v1/gitcust`,
+   override with `PRIORITY_AGENT_GITCUST_URL`). The response shape is in
+   [docs/gitcust.md](../docs/gitcust.md). There is no `gh` topic fallback.
+   A customer clone that already exists still uses `fetch` and `merge --ff-only` when clean.
+   **FR #791:** stamp `.git/priority-agent-last-pull.json` and `PRIORITY_AGENT_CLONE_PULL_TTL_MIN`
+   (default 45 minutes) skip that fetch; `--force-pull` always fetches. **FR #793:** lists are
+   cached under `%LOCALAPPDATA%\PriorityAgent\customers-topic-cache.json` (TTL default 30 minutes via
    `PRIORITY_AGENT_CUSTOMERS_TTL_MIN`; override path with `PRIORITY_AGENT_CUSTOMERS_CACHE`).
    `--general` skips the scan; a `--customer` miss on a warm cache refreshes once from gh before failing.
    `--list` prints the numbered table. Interactive mode skips that dump and goes straight to **Pick customer**
    (FR #675 — no duplicate list).
 4. You pick one of three contexts:
-   - **General Priority**: cwd is the priority-mcp clone.
+   - **General Priority**: cwd is `%LOCALAPPDATA%\PriorityAgent\general` (no priority-mcp clone).
    - **Customer**: cwd is the customer clone. A repo new to the machine is cloned into `<AI root>\<repo>`;
      an existing clone under any searched `X:\AI` or `X:\repos` is reused.
    - **Project / service call**: one of the customer repo's top-level folders, skipping dot-folders.

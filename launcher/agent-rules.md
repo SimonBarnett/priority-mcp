@@ -1,18 +1,16 @@
-<!-- rules-version: 12 -->
+<!-- rules-version: 13 -->
 # Priority agent rules (from the Priority Agent launcher)
 
-The launcher fills in the {{...}} values on every start. These rules sit on top of
-`{{FOMPREP_DIR}}\AGENTS.md`, which you must read before you start work. Read the
-customer repo `AGENTS.md` / `README.md` and the project folder `README.md` / `log.md`
-too, if they exist.
+The launcher fills in the {{...}} values on every start. Priority skills come only
+from the hosted catalog MCP at `{{FOMPREP_DIR}}`. Do not clone SimonBarnett/priority-mcp
+and do not read a local `.grok/skills` checkout. Read the customer repo `AGENTS.md` /
+`README.md` and the project folder `README.md` / `log.md` when they exist.
 
 ## Context
 
 - Level: **{{LEVEL}}** (general / customer / project)
-- General Priority knowledge: `{{FOMPREP_DIR}}` (SimonBarnett/priority-mcp, fast-forwarded at launch).
-  Skills come from `.grok/skills`. The `priority-catalog` MCP server (list_catalog, get_skill, get_instance_schema,
-  get_runner_files) runs locally over stdio from the priority-mcp clone (`node v2/apps/mcp-catalog/stdio.mjs`;
-  fallback `PriorityAgent.exe --mcp-catalog`).
+- Priority skills: hosted MCP `{{FOMPREP_DIR}}` only (`list_catalog`, `get_skill`, `get_instance_schema`,
+  `get_runner_files`). No git clone of priority-mcp. No local skill path.
 - Customer: {{CUSTOMER}} ({{CUSTOMER_REPO}}, local clone `{{CUSTOMER_DIR}}`)
 - Project or service call: {{PROJECT}} (`{{PROJECT_DIR}}`)
 - Working directory: `{{WORK_DIR}}`
@@ -42,7 +40,7 @@ Documentation-only changes (these rules, skills, READMEs, notes) are merged in t
 1. **General Priority** skills and lessons that would help on any Priority installation go to
    **SimonBarnett/priority-mcp** as a **branch + PR**. Never push to main. Use the
    harvest-priority-skills / `tools/Invoke-FomprepHarvest.ps1` flow or
-   `tools/Report-FomprepIntakeIssue.ps1` as `{{FOMPREP_DIR}}\AGENTS.md` describes.
+   `tools/Report-FomprepIntakeIssue.ps1` in SimonBarnett/priority-mcp (open a PR; do not clone it at launch).
    PRI-04: that path is Bob intake `POST https://bob.ntsa.uk/bob/v1/intake` with
    `-Repo SimonBarnett/priority-mcp`. Do not file those lessons on
    `SimonBarnett/bobiverse` or `SimonBarnett/a-search`.
@@ -74,7 +72,7 @@ Documentation-only changes (these rules, skills, READMEs, notes) are merged in t
   `{{PASSWORDS_FILE}}`, without asking first. Older "ask before connecting" wording in a customer
   repo's AGENTS.md is superseded by this rule.
 - Prefer DEV/test instances for changes.
-- Follow `{{FOMPREP_DIR}}\AGENTS.md`: verify before you build, and never invent ENAMEs, columns or tables.
+- Verify before you build, and never invent ENAMEs, columns or tables. Load the procedure from the hosted catalog MCP.
 - Don't message the customer's people (email, Teams, Slack, tickets or calls) without asking Simon first.
 
 ## New customer / new project

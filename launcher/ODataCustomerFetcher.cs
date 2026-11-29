@@ -8,7 +8,10 @@ public sealed class ODataCustomerFetcher
 {
     readonly HttpClient _http;
 
-    public ODataCustomerFetcher(HttpClient? http = null) => _http = http ?? new HttpClient();
+    public ODataCustomerFetcher(HttpClient? http = null)
+    {
+        _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    }
 
     /// <summary>Authenticated GET of the company service root. Does not log the password.</summary>
     public async Task CheckAsync(string odataBase, string company, string basicUser, string basicPassword, CancellationToken ct = default)
