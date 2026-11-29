@@ -2453,6 +2453,8 @@ static void TestFr813DualPostOrder()
     var handler = new Fr813GitcustHandler(posts);
     var client = new GitcustClient(new HttpClient(handler), endpoint: "https://bob.ntsa.uk/bob/v1/gitcust");
     string root = NewTemp();
+    string? passPrev = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD");
+    Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", "stored");
     try
     {
         var answers = new Queue<string>(new[] { "1001", "", "acme", "SC263999", "Initial SC" });
@@ -2478,7 +2480,11 @@ static void TestFr813DualPostOrder()
         Assert(audit[1].Order == 2 && audit[1].Label == "subfolder", "subfolder second");
         Assert(posts.Count == 2, "handler saw 2");
     }
-    finally { DeleteTempDirectory(root); }
+    finally
+    {
+        Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", passPrev);
+        DeleteTempDirectory(root);
+    }
 }
 
 static void TestFr813GitcustLogRedaction()
