@@ -287,4 +287,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - FR-P7: export PickDismiss from ConsolePick; reset cust=null on pickCustomer when Esc back from project
 <!-- harvest-tip:intake-in_aefd6e67a83a433f -->
 - priority-mcp: BeginNewSubfolder kind should use ConsolePick.PickList(NewSubfolderPlan.Kinds) not free-text Ask --- pin in FR-812 test.
+<!-- harvest-tip:intake-in_ens_74b16df291fb -->
+- Password prompts in launcher Ask(): TTY + prompt contains password -> ReadMaskedLine (intercept); gh pr comment --body-file for multiline MRB boards on WinPS.
 <!-- harvest-lessons-eof -->
