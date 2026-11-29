@@ -36,30 +36,6 @@ public static class NewCustomerGitcustFlow
         }
         ctx.Info("Plan MCP: " + planMcp + " skill: " + PlanSkillDagMcp.CustomerSetupSkillId);
 
-        string? custNo = ctx.Ask("Medatech customer number: ")?.Trim();
-        if (string.IsNullOrWhiteSpace(custNo))
-        {
-            ctx.Err("Medatech customer number is required.");
-            return 2;
-        }
-
-        string? usernamePrompt = MedatechCredManSession.FormatUsernamePrompt(ctx.LastMedatechUsername);
-        string? typedUser = ctx.Ask(usernamePrompt)?.Trim();
-        bool emptyEnter = string.IsNullOrEmpty(typedUser);
-        var cred = MedatechCredManSession.Resolve(ctx.LastMedatechUsername, typedUser, emptyEnter, ctx.HasStoredMedatechPassword);
-        if (!cred.Ok || string.IsNullOrWhiteSpace(cred.Username))
-        {
-            ctx.Err(cred.Detail ?? "CredMan username unresolved.");
-            return 2;
-        }
-        if (cred.ShouldPromptPassword)
-        {
-            string? _ = ctx.Ask(MedatechCredManSession.PasswordPromptMasked());
-            ctx.Info("Medatech password collected (not logged).");
-        }
-        else
-            ctx.Info("Medatech CredMan: reusing stored password.");
-
         string? odataBase = ODataAllowlist.ResolveBase();
         if (odataBase is null)
         {
@@ -67,19 +43,123 @@ public static class NewCustomerGitcustFlow
             return 2;
         }
 
-        string company = ctx.Ask("OData company code (Priority company): ")?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(company))
+        string custNo = "";
+        bool promptPassword = false;
+        bool passwordCollected = false;
+        string company = "";
+        string customerKey = "";
+        string firstFolder = "";
+        string folderTitle = "";
+        int step = 0;
+        while (step < 7)
         {
-            ctx.Err("Company code required for OData CUSTOMERS lookup.");
-            return 2;
+            if (step == 0)
+            {
+                string? raw = ctx.Ask("Medatech customer number: ");
+                if (ConsoleQuestions.IsBack(raw))
+                    return 4;
+                custNo = raw?.Trim() ?? "";
+                if (string.IsNullOrWhiteSpace(custNo))
+                {
+                    ctx.Err("Medatech customer number is required.");
+                    return 2;
+                }
+                step = 1;
+            }
+            else if (step == 1)
+            {
+                string? usernamePrompt = MedatechCredManSession.FormatUsernamePrompt(ctx.LastMedatechUsername);
+                string? typedUser = ctx.Ask(usernamePrompt)?.Trim();
+                if (ConsoleQuestions.IsBack(typedUser))
+                {
+                    step = 0;
+                    continue;
+                }
+                bool emptyEnter = string.IsNullOrEmpty(typedUser);
+                var cred = MedatechCredManSession.Resolve(ctx.LastMedatechUsername, typedUser, emptyEnter, ctx.HasStoredMedatechPassword);
+                if (!cred.Ok || string.IsNullOrWhiteSpace(cred.Username))
+                {
+                    ctx.Err(cred.Detail ?? "CredMan username unresolved.");
+                    return 2;
+                }
+                promptPassword = cred.ShouldPromptPassword;
+                step = promptPassword ? 2 : 3;
+            }
+            else if (step == 2)
+            {
+                string? secret = ctx.Ask(MedatechCredManSession.PasswordPromptMasked());
+                if (ConsoleQuestions.IsBack(secret))
+                {
+                    step = 1;
+                    continue;
+                }
+                passwordCollected = true;
+                step = 3;
+            }
+            else if (step == 3)
+            {
+                string? companyRaw = ctx.Ask("OData company code (Priority company): ");
+                if (ConsoleQuestions.IsBack(companyRaw))
+                {
+                    step = promptPassword ? 2 : 1;
+                    continue;
+                }
+                company = companyRaw?.Trim() ?? "";
+                if (string.IsNullOrWhiteSpace(company))
+                {
+                    ctx.Err("Company code required for OData CUSTOMERS lookup.");
+                    return 2;
+                }
+                step = 4;
+            }
+            else if (step == 4)
+            {
+                string? keyRaw = ctx.Ask("Customer repo key (lowercase, e.g. rees): ");
+                if (ConsoleQuestions.IsBack(keyRaw))
+                {
+                    step = 3;
+                    continue;
+                }
+                customerKey = keyRaw?.Trim().ToLowerInvariant() ?? "";
+                if (string.IsNullOrWhiteSpace(customerKey))
+                {
+                    ctx.Err("Customer key required.");
+                    return 2;
+                }
+                step = 5;
+            }
+            else if (step == 5)
+            {
+                string? folderRaw = ctx.Ask("First subfolder (SC/SO id, e.g. SC263999): ");
+                if (ConsoleQuestions.IsBack(folderRaw))
+                {
+                    step = 4;
+                    continue;
+                }
+                firstFolder = folderRaw?.Trim() ?? "";
+                if (string.IsNullOrWhiteSpace(firstFolder))
+                {
+                    ctx.Err("First subfolder required for dual POST.");
+                    return 2;
+                }
+                step = 6;
+            }
+            else
+            {
+                string? titleRaw = ctx.Ask("Subfolder title (free text): ");
+                if (ConsoleQuestions.IsBack(titleRaw))
+                {
+                    step = 5;
+                    continue;
+                }
+                folderTitle = string.IsNullOrWhiteSpace(titleRaw) ? firstFolder : titleRaw.Trim();
+                step = 7;
+            }
         }
-
-        string customerKey = ctx.Ask("Customer repo key (lowercase, e.g. rees): ")?.Trim().ToLowerInvariant() ?? "";
-        if (string.IsNullOrWhiteSpace(customerKey))
-        {
-            ctx.Err("Customer key required.");
-            return 2;
-        }
+        if (passwordCollected)
+            ctx.Info("Medatech password collected (not logged).");
+        else if (!promptPassword)
+            ctx.Info("Medatech CredMan: reusing stored password.");
 
         JsonElement payload;
         try
@@ -103,16 +183,9 @@ public static class NewCustomerGitcustFlow
         writer.AppendSessionRoute("airc", new Dictionary<string, string> { ["console"] = customerKey + "_console" });
 
         string repoFull = ctx.Owner + "/" + customerKey;
-        ctx.Info("customer-setup (Plan): create repo " + repoFull + " with topic " + ctx.Topic);
+        ctx.Info("customer-setup (Plan): create repo " + repoFull + " company " + company + " with topic " + ctx.Topic);
 
         var client = ctx.Gitcust ?? new GitcustClient(log: msg => ctx.Info(msg));
-        string firstFolder = ctx.Ask("First subfolder (SC/SO id, e.g. SC263999): ")?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(firstFolder))
-        {
-            ctx.Err("First subfolder required for dual POST.");
-            return 2;
-        }
-        string folderTitle = ctx.Ask("Subfolder title (free text): ")?.Trim() ?? firstFolder;
         string taskKind = firstFolder.StartsWith("SO", StringComparison.OrdinalIgnoreCase) ? "so" : "sc";
 
         async Task PostBothAsync()

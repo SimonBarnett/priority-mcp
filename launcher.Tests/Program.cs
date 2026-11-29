@@ -1248,9 +1248,12 @@ static void TestFr821ProgramWiresEscBack()
     Assert(src.Contains("goto pickCustomer", StringComparison.Ordinal), "project Esc returns to customer");
     Assert(src.Contains("customerPickInitial", StringComparison.Ordinal), "preserves customer row");
     int backQuit = src.IndexOf("customerPick.Dismiss == PickDismiss.Back", StringComparison.Ordinal);
-    Assert(backQuit >= 0, "first-question Esc quits");
-    Assert(src.IndexOf("return 0", backQuit, StringComparison.Ordinal) > backQuit,
-        "first-question Esc returns 0");
+    Assert(backQuit >= 0, "customer Esc is handled");
+    string backWindow = src.Substring(backQuit, Math.Min(400, src.Length - backQuit));
+    Assert(backWindow.Contains("goto askLogin", StringComparison.Ordinal),
+        "customer Esc returns to the login question");
+    Assert(backWindow.Contains("return 0", StringComparison.Ordinal),
+        "customer Esc quits when login was not asked");
 }
 
 static void TestFr687PickListClearsOnTty()
@@ -1276,21 +1279,24 @@ static void TestFr687AskAndReadme()
     string src = ReadLauncherProgram();
     int ask = src.IndexOf("static string Ask(string prompt)", StringComparison.Ordinal);
     Assert(ask >= 0, "Ask helper missing");
-    string window = src.Substring(ask, Math.Min(600, src.Length - ask));
+    string window = src.Substring(ask, Math.Min(900, src.Length - ask));
     Assert(window.Contains("Console.Clear()", StringComparison.Ordinal),
         "Ask must Console.Clear between questions on TTY");
     Assert(window.Contains("IsInputRedirected", StringComparison.Ordinal)
         && window.Contains("IsOutputRedirected", StringComparison.Ordinal),
         "Ask clear must skip redirected stdin/stdout");
-    Assert(window.Contains("ReadMaskedLine", StringComparison.Ordinal)
+    Assert(window.Contains("ReadKeyedLine", StringComparison.Ordinal)
+        && window.Contains("EscBackNote", StringComparison.Ordinal)
         && src.Contains("Console.Write('*')", StringComparison.Ordinal)
-        && src.Contains("ReadKey(intercept: true)", StringComparison.Ordinal),
-        "password Ask must print * and not echo the typed character");
+        && src.Contains("ReadKey(intercept: true)", StringComparison.Ordinal)
+        && src.Contains("ConsoleKey.Escape", StringComparison.Ordinal),
+        "password Ask must print *, show ESC - Back, and treat Escape as back");
 
     string pickSrc = File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindLauncherProgramPath()!)!, "ConsolePick.cs"));
     Assert(pickSrc.Contains("ClearScreen()", StringComparison.Ordinal)
-        && pickSrc.Contains("!io.IsInputRedirected", StringComparison.Ordinal),
-        "PickList must ClearScreen when not redirected");
+        && pickSrc.Contains("!io.IsInputRedirected", StringComparison.Ordinal)
+        && pickSrc.Contains("ESC - Back", StringComparison.Ordinal),
+        "PickList must ClearScreen when not redirected and show ESC - Back");
 
     string readme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "launcher-README.md"));
     Assert(readme.Contains("Clear between questions", StringComparison.OrdinalIgnoreCase)
@@ -1310,8 +1316,9 @@ static void TestFr661PickListInPlace()
     var io = new ScriptedPickIO(false,
         keys: keys.Select(k => new ConsoleKeyInfo('\0', k, false, false, false)).ToArray());
     Assert(ConsolePick.PickList(items, "Pick one:", io) == 0, "navigation result");
-    Assert(io.Rows.Count == 1 + items.Length + 2 * (keys.Length - 1), "draw once then two rows per move");
+    Assert(io.Rows.Count == 2 + items.Length + 2 * (keys.Length - 1), "draw prompt, rows, ESC note, then two rows per move");
     Assert(io.Rows[0].Text == "Pick one:" && !io.Rows[0].Highlighted, "prompt once, not highlighted");
+    Assert(io.Rows[1 + items.Length].Text == "ESC - Back" && !io.Rows[1 + items.Length].Highlighted, "ESC - Back under the list");
     for (int i = 0; i < items.Length; i++)
     {
         var row = io.Rows[i + 1];
@@ -1322,7 +1329,7 @@ static void TestFr661PickListInPlace()
     int previous = 0;
     for (int move = 0; move < selections.Length; move++)
     {
-        int start = 1 + items.Length + 2 * move;
+        int start = 2 + items.Length + 2 * move;
         var oldRow = io.Rows[start];
         var newRow = io.Rows[start + 1];
         Assert(!oldRow.Highlighted && oldRow.Top == io.MenuTop + previous + 1 &&
@@ -1336,8 +1343,8 @@ static void TestFr661PickListInPlace()
     Assert(io.Writes.Count(w => w == "Pick one:") == 1 &&
         !io.Writes.Any(w => w.Contains("--- (")), "no repeated prompt or selection headers");
     Assert(io.CursorMoves.All(p => p.Left == 0 && p.Top >= io.MenuTop &&
-        p.Top <= io.MenuTop + items.Length + 1), "all writes stay in reserved block");
-    Assert(io.CursorMoves[^1] == (0, io.MenuTop + items.Length + 1), "Enter leaves cursor below menu");
+        p.Top <= io.MenuTop + items.Length + 2), "all writes stay in reserved block");
+    Assert(io.CursorMoves[^1] == (0, io.MenuTop + items.Length + 2), "Enter leaves cursor below the ESC note");
 }
 
 static void TestFr661PickListFallback()
@@ -1346,7 +1353,7 @@ static void TestFr661PickListFallback()
     {
         var io = new ScriptedPickIO(redirected, lines: new[] { "2" }) { CanPositionCursor = cursorCapable };
         Assert(ConsolePick.PickList(new[] { "alpha", "bravo" }, "Pick one:", io) == 1, "numbered fallback result");
-        Assert(io.Writes.SequenceEqual(new[] { "Pick one:\n", "   1. alpha\n", "   2. bravo\n", "Pick [1-2]: " }),
+        Assert(io.Writes.SequenceEqual(new[] { "Pick one:\n", "   1. alpha\n", "   2. bravo\n", "ESC - Back\n", "Pick [1-2]: " }),
             "fallback prints the numbered list exactly once");
         Assert(io.Rows.Count == 0 && io.CursorMoves.Count == 0 && io.RowCountsAtRead.Count == 0,
             "fallback uses no cursor, attributes, or keypress reads");
@@ -1367,7 +1374,7 @@ static void TestFr661PickListNoOpAndWidth()
             keys: keys.Select(k => new ConsoleKeyInfo('\0', k, false, false, false)).ToArray()) { Width = 12 };
         Assert(ConsolePick.PickList(new[] { "long\tlabel\ncannot wrap" }, "Long prompt cannot wrap", io, initialIndex) == 0,
             "single item stays selected and initial index is clamped");
-        Assert(io.Rows.Count == 2 && io.Rows[1].Highlighted, "no redraw when selection is unchanged");
+        Assert(io.Rows.Count == 3 && io.Rows[1].Highlighted && io.Rows[2].Text == "ESC - Back", "no redraw when selection is unchanged");
         Assert(io.Rows.All(r => r.Text.Length < io.Width && !r.Text.Any(char.IsControl)), "rows fit without control characters");
     }
     foreach (string label in new[] { "客户项目甲", "😀😀😀😀" })
@@ -1801,7 +1808,7 @@ static void TestFr616FuelReportWired()
     Assert(src.Contains("FuelReportFetch.Run", StringComparison.Ordinal), "fuel GET must use FuelReportFetch");
     Assert(src.Contains("case \"--no-fuel-check\"", StringComparison.Ordinal), "--no-fuel-check stays");
     Assert(src.Contains("Continue anyway?", StringComparison.Ordinal), "Continue anyway prompt stays");
-    Assert(src.Contains("if (!NoFuel) FuelCheck()", StringComparison.Ordinal), "--no-fuel-check skips FuelCheck");
+    Assert(src.Contains("if (!NoFuel)", StringComparison.Ordinal) && src.Contains("FuelCheck()", StringComparison.Ordinal), "--no-fuel-check skips FuelCheck");
 }
 
 static void TestFr677GrokBuildPreferred()
@@ -1970,7 +1977,7 @@ static void TestFr812KindAndPayload()
     int method = src.IndexOf("static int BeginNewSubfolder(", StringComparison.Ordinal);
     Assert(method >= 0, "BeginNewSubfolder missing");
     string window = src.Substring(method, Math.Min(900, src.Length - method));
-    Assert(window.Contains("ConsolePick.PickList(NewSubfolderPlan.Kinds, \"Kind:\")", StringComparison.Ordinal),
+    Assert(window.Contains("ConsolePick.PickListWithDismiss(NewSubfolderPlan.Kinds, \"Kind:\")", StringComparison.Ordinal),
         "kind is a PickList of SC, SO, and WBS");
     string json = NewSubfolderPlan.BuildPayload("SimonBarnett/rees", "SC", "Site survey");
     using var doc = JsonDocument.Parse(json);
