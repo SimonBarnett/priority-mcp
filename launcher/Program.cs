@@ -1606,7 +1606,35 @@ static class Program
             catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException) { }
         }
         Console.Write(prompt);
+        if (!Console.IsInputRedirected
+            && prompt.Contains("password", StringComparison.OrdinalIgnoreCase))
+            return ReadMaskedLine();
         return (Console.ReadLine() ?? "").Trim();
+    }
+
+    /// <summary>Medatech password: each typed character prints as * and is not logged.</summary>
+    static string ReadMaskedLine()
+    {
+        var sb = new StringBuilder();
+        while (true)
+        {
+            ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter)
+            {
+                Console.WriteLine();
+                return sb.ToString();
+            }
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (sb.Length == 0) continue;
+                sb.Length--;
+                Console.Write("\b \b");
+                continue;
+            }
+            if (char.IsControl(key.KeyChar)) continue;
+            sb.Append(key.KeyChar);
+            Console.Write('*');
+        }
     }
 
     static void Pause()

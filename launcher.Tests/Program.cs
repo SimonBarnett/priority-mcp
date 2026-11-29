@@ -1282,6 +1282,10 @@ static void TestFr687AskAndReadme()
     Assert(window.Contains("IsInputRedirected", StringComparison.Ordinal)
         && window.Contains("IsOutputRedirected", StringComparison.Ordinal),
         "Ask clear must skip redirected stdin/stdout");
+    Assert(window.Contains("ReadMaskedLine", StringComparison.Ordinal)
+        && src.Contains("Console.Write('*')", StringComparison.Ordinal)
+        && src.Contains("ReadKey(intercept: true)", StringComparison.Ordinal),
+        "password Ask must print * and not echo the typed character");
 
     string pickSrc = File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindLauncherProgramPath()!)!, "ConsolePick.cs"));
     Assert(pickSrc.Contains("ClearScreen()", StringComparison.Ordinal)
