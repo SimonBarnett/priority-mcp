@@ -18,6 +18,8 @@ public static class NewCustomerGitcustFlow
         public required LogLine Err { get; init; }
         public GitcustClient? Gitcust { get; init; }
         public Func<string, string, Task<string>>? FetchODataCustomerJson { get; init; }
+        /// <summary>base, company, username, password. Password must not be logged.</summary>
+        public Func<string, string, string, string, Task>? CheckOData { get; init; }
         public string? LastMedatechUsername { get; init; }
         public bool HasStoredMedatechPassword { get; init; }
         public string? PlanMcpUrl { get; init; }
@@ -46,12 +48,15 @@ public static class NewCustomerGitcustFlow
         string custNo = "";
         bool promptPassword = false;
         bool passwordCollected = false;
-        string company = "";
+        string? typedPassword = null;
+        string boundUser = "";
+        bool odataChecked = false;
+        string company = ODataAllowlist.Company;
         string customerKey = "";
         string firstFolder = "";
         string folderTitle = "";
         int step = 0;
-        while (step < 7)
+        while (step < 6)
         {
             if (step == 0)
             {
@@ -82,6 +87,7 @@ public static class NewCustomerGitcustFlow
                     ctx.Err(cred.Detail ?? "CredMan username unresolved.");
                     return 2;
                 }
+                boundUser = cred.Username!;
                 promptPassword = cred.ShouldPromptPassword;
                 step = promptPassword ? 2 : 3;
             }
@@ -93,31 +99,41 @@ public static class NewCustomerGitcustFlow
                     step = 1;
                     continue;
                 }
+                typedPassword = secret;
                 passwordCollected = true;
                 step = 3;
             }
-            else if (step == 3)
+            else if (step == 3 && !odataChecked)
             {
-                string? companyRaw = ctx.Ask("OData company code (Priority company): ");
-                if (ConsoleQuestions.IsBack(companyRaw))
+                string? odataPassword = passwordCollected ? typedPassword : CredManStore.ReadPassword();
+                if (string.IsNullOrEmpty(odataPassword))
                 {
-                    step = promptPassword ? 2 : 1;
-                    continue;
-                }
-                company = companyRaw?.Trim() ?? "";
-                if (string.IsNullOrWhiteSpace(company))
-                {
-                    ctx.Err("Company code required for OData CUSTOMERS lookup.");
+                    ctx.Err("Medatech password is required for the OData check.");
                     return 2;
                 }
-                step = 4;
+                ctx.Info("OData " + ODataAllowlist.WebUrl);
+                ctx.Info("Priority company " + company);
+                try
+                {
+                    if (ctx.CheckOData is not null)
+                        ctx.CheckOData(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
+                    else if (ctx.FetchODataCustomerJson is null)
+                        new ODataCustomerFetcher().CheckAsync(odataBase, company, boundUser, odataPassword).GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    ctx.Err("OData connection failed: " + ex.Message);
+                    return 2;
+                }
+                odataChecked = true;
             }
-            else if (step == 4)
+            else if (step == 3)
             {
                 string? keyRaw = ctx.Ask("Customer repo key (lowercase, e.g. rees): ");
                 if (ConsoleQuestions.IsBack(keyRaw))
                 {
-                    step = 3;
+                    odataChecked = false;
+                    step = promptPassword ? 2 : 1;
                     continue;
                 }
                 customerKey = keyRaw?.Trim().ToLowerInvariant() ?? "";
@@ -126,14 +142,14 @@ public static class NewCustomerGitcustFlow
                     ctx.Err("Customer key required.");
                     return 2;
                 }
-                step = 5;
+                step = 4;
             }
-            else if (step == 5)
+            else if (step == 4)
             {
                 string? folderRaw = ctx.Ask("First subfolder (SC/SO id, e.g. SC263999): ");
                 if (ConsoleQuestions.IsBack(folderRaw))
                 {
-                    step = 4;
+                    step = 3;
                     continue;
                 }
                 firstFolder = folderRaw?.Trim() ?? "";
@@ -142,18 +158,18 @@ public static class NewCustomerGitcustFlow
                     ctx.Err("First subfolder required for dual POST.");
                     return 2;
                 }
-                step = 6;
+                step = 5;
             }
             else
             {
                 string? titleRaw = ctx.Ask("Subfolder title (free text): ");
                 if (ConsoleQuestions.IsBack(titleRaw))
                 {
-                    step = 5;
+                    step = 4;
                     continue;
                 }
                 folderTitle = string.IsNullOrWhiteSpace(titleRaw) ? firstFolder : titleRaw.Trim();
-                step = 7;
+                step = 6;
             }
         }
         if (passwordCollected)
@@ -164,9 +180,10 @@ public static class NewCustomerGitcustFlow
         JsonElement payload;
         try
         {
+            string? odataPassword = passwordCollected ? typedPassword : CredManStore.ReadPassword();
             string json = ctx.FetchODataCustomerJson is not null
                 ? ctx.FetchODataCustomerJson(odataBase, custNo).GetAwaiter().GetResult()
-                : """{"CUSTNAME":"demo","ZEMG_CUSTCONECT_SUBFORM":[]}""";
+                : new ODataCustomerFetcher().FetchCustomerJsonAsync(odataBase, company, custNo, boundUser, odataPassword).GetAwaiter().GetResult();
             using var doc = JsonDocument.Parse(json);
             payload = doc.RootElement.Clone();
         }

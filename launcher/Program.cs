@@ -416,10 +416,11 @@ static class Program
                     LastMedatechUsername = LastUserFile.ReadUserLogin(MedatechErpLogin.InstanceId),
                     HasStoredMedatechPassword = CredManStore.HasPassword(),
                     PlanMode = true,
-                    FetchODataCustomerJson = async (baseUrl, cust) =>
+                    CheckOData = (baseUrl, company, user, password) =>
                     {
-                        string company = Environment.GetEnvironmentVariable("PRIORITY_AGENT_ODATA_COMPANY") ?? "demo";
-                        return await fetcher.FetchCustomerJsonAsync(baseUrl, company, cust, null, null).ConfigureAwait(false);
+                        ConsoleWait.WithWait("odata " + ODataAllowlist.WebUrl + " " + company, () =>
+                            fetcher.CheckAsync(baseUrl, company, user, password).GetAwaiter().GetResult());
+                        return Task.CompletedTask;
                     },
                 });
                 if (gitcustRc == 4)

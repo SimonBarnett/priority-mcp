@@ -650,6 +650,7 @@ static void TestMedatechOffersSavedAndSavesOnRetype()
     string? previous = Environment.GetEnvironmentVariable(LastUserFile.EnvPath);
     string? sinkPrev = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_CREDMAN_SINK");
     string? passPrev = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD");
+    string? userPrev = Environment.GetEnvironmentVariable(CredManStore.TestUsernameEnv);
     try
     {
         string path = Path.Combine(root, "last-user.json");
@@ -659,6 +660,7 @@ static void TestMedatechOffersSavedAndSavesOnRetype()
         Environment.SetEnvironmentVariable(LastUserFile.EnvPath, path);
         Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_CREDMAN_SINK", sink);
         Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", "stored");
+        Environment.SetEnvironmentVariable(CredManStore.TestUsernameEnv, "MEDATECH");
         var kept = MedatechErpLogin.Bind(null, false, prompt =>
         {
             Assert(prompt.StartsWith("Medatech username [MEDATECH]", StringComparison.Ordinal), prompt);
@@ -678,6 +680,7 @@ static void TestMedatechOffersSavedAndSavesOnRetype()
         Environment.SetEnvironmentVariable(LastUserFile.EnvPath, previous);
         Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_CREDMAN_SINK", sinkPrev);
         Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", passPrev);
+        Environment.SetEnvironmentVariable(CredManStore.TestUsernameEnv, userPrev);
         DeleteTempDirectory(root);
     }
 }
@@ -2452,7 +2455,7 @@ static void TestFr813DualPostOrder()
     string root = NewTemp();
     try
     {
-        var answers = new Queue<string>(new[] { "1001", "", "DEMO", "acme", "SC263999", "Initial SC" });
+        var answers = new Queue<string>(new[] { "1001", "", "acme", "SC263999", "Initial SC" });
         int rc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
         {
             PasswordsDir = Path.Combine(root, "pw"),
@@ -2493,6 +2496,13 @@ static void TestFr813ProgramWiresGitcust()
     string haitchWindow = src.Substring(haitch, Math.Min(1200, src.Length - haitch));
     Assert(haitchWindow.Contains("PlanMode = true", StringComparison.Ordinal),
         "picking New customer is Plan mode");
+    Assert(ODataAllowlist.WebUrl == "https://priority.medatecherp.co.uk", ODataAllowlist.WebUrl);
+    Assert(ODataAllowlist.Company == "live", ODataAllowlist.Company);
+    string? flowPath = FindRepoFilePath("launcher", "NewCustomerGitcustFlow.cs");
+    Assert(flowPath is not null, "flow source");
+    string flow = File.ReadAllText(flowPath!);
+    Assert(!flow.Contains("OData company code", StringComparison.Ordinal), "company is config");
+    Assert(flow.Contains("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal), "shows the url");
     Assert(src.Contains("FR #813", StringComparison.Ordinal), "Program cites FR #813");
 }
 
