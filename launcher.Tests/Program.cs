@@ -2241,7 +2241,7 @@ static void TestFr675NoDuplicateCustomerList()
     // FR #675: Si — do not print the numbered topic dump then Pick customer again.
     // Keep the dump for --list only; interactive path goes straight to PickList.
     string src = ReadLauncherProgramSrc();
-    int section = src.IndexOf("Customer repos (GitHub topic", StringComparison.Ordinal);
+    int section = src.IndexOf("Customers from /bob/v1/gitcust", StringComparison.Ordinal);
     Assert(section >= 0, "customer section missing");
     int pick = src.IndexOf("Pick customer:", section, StringComparison.Ordinal);
     Assert(pick > section, "Pick customer missing after topic header");
@@ -2260,9 +2260,9 @@ static void TestFr615ListCustomersUsesWithWait()
     Assert(method >= 0, "ListCustomers method missing");
     string window = src.Substring(method, Math.Min(4500, src.Length - method));
     int wait = window.IndexOf("ConsoleWait.WithWait", StringComparison.Ordinal);
-    int capture = window.IndexOf("Capture(Gh", StringComparison.Ordinal);
-    Assert(wait >= 0, "ListCustomers must wrap with ConsoleWait.WithWait (S3 spinner on gh api)");
-    Assert(capture > wait, "Capture(Gh api) must run inside WithWait");
+    int capture = window.IndexOf("GitcustCatalog.TryLoad", StringComparison.Ordinal);
+    Assert(wait >= 0, "ListCustomers must wrap with ConsoleWait.WithWait");
+    Assert(capture > wait, "gitcust GET must run inside WithWait");
     Assert(window.Contains("customers", StringComparison.OrdinalIgnoreCase) || window.Contains("\"customer", StringComparison.OrdinalIgnoreCase),
         "WithWait label should mention customers");
 }
@@ -2273,7 +2273,7 @@ static void TestFr615ListCustomersFailurePathPin()
     int method = src.IndexOf("static List<Customer> ListCustomers(", StringComparison.Ordinal);
     Assert(method >= 0, "ListCustomers method missing");
     string window = src.Substring(method, Math.Min(4500, src.Length - method));
-    Assert(window.Contains("gh api failed", StringComparison.Ordinal), "failure must Err with gh api failed");
+    Assert(window.Contains("gitcust failed", StringComparison.Ordinal), "failure must Err with gitcust failed");
     Assert(window.Contains("return new()", StringComparison.Ordinal) || window.Contains("return new List", StringComparison.Ordinal),
         "failure must return empty list");
     Assert(src.Contains("ListCustomers(", StringComparison.Ordinal), "--list / interactive still call ListCustomers");
@@ -2286,7 +2286,7 @@ static void TestFr642ListCustomersFailThrowsForSettle()
     Assert(method >= 0, "ListCustomers method missing");
     string window = src.Substring(method, Math.Min(4500, src.Length - method));
     int wait = window.IndexOf("ConsoleWait.WithWait", StringComparison.Ordinal);
-    int err = window.IndexOf("Err(\"gh api failed", StringComparison.Ordinal);
+    int err = window.IndexOf("Err(\"gitcust failed", StringComparison.Ordinal);
     int thr = window.IndexOf("throw new InvalidOperationException", StringComparison.Ordinal);
     Assert(wait >= 0 && err > wait && thr > err, "Err then throw must run inside WithWait so settle skips done");
     Assert(window.Contains("catch (InvalidOperationException)", StringComparison.Ordinal), "catch outside WithWait returns empty");
@@ -2331,8 +2331,7 @@ static void TestFr810GitcustParse()
     Assert(method >= 0, "ListCustomers present");
     string window = src.Substring(method, Math.Min(1800, src.Length - method));
     int git = window.IndexOf("GitcustCatalog.TryLoad", StringComparison.Ordinal);
-    int gh = window.IndexOf("gh api", StringComparison.Ordinal);
-    Assert(git >= 0 && gh > git, "gitcust before gh api fallback");
+    Assert(git >= 0 && !window.Contains("gh api", StringComparison.Ordinal), "gitcust only, no gh api fallback");
 }
 
 static void TestFr793DeferAndRefreshWired()
@@ -2341,10 +2340,9 @@ static void TestFr793DeferAndRefreshWired()
     Assert(src.Contains("skip ListCustomers (--general)", StringComparison.Ordinal), "--general skips scan");
     Assert(src.Contains("case \"--refresh-customers\": RefreshCustomers = true;", StringComparison.Ordinal),
         "--refresh-customers flag");
-    Assert(src.Contains("CustomerListCache.TryLoad", StringComparison.Ordinal), "cache load before gh");
-    Assert(src.Contains("TryWriteCustomerCache", StringComparison.Ordinal), "cache write after live");
-    Assert(src.Contains("not in customer cache; refreshing from gh", StringComparison.Ordinal),
-        "--customer miss refreshes once");
+    Assert(src.Contains("GitcustCatalog.TryLoad", StringComparison.Ordinal), "live list is /gitcust");
+    Assert(!src.Contains("not in customer cache; refreshing from gh", StringComparison.Ordinal),
+        "customer miss does not refresh from gh");
     int method = src.IndexOf("static List<Customer> ListCustomers(bool forceRefresh", StringComparison.Ordinal);
     Assert(method >= 0, "ListCustomers(forceRefresh) signature");
     string readme = File.ReadAllText(Path.Combine(Path.GetDirectoryName(ReadLauncherProgramPath())!, "README.md"));
@@ -2511,7 +2509,7 @@ static void TestFr813ProgramWiresGitcust()
     Assert(!flow.Contains("FormatUsernamePrompt", StringComparison.Ordinal), "new customer does not ask for login again");
     Assert(src.Contains("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal)
         && src.IndexOf("askLogin:", StringComparison.Ordinal) < src.IndexOf("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal)
-        && src.IndexOf("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal) < src.IndexOf("Customer repos", StringComparison.Ordinal),
+        && src.IndexOf("OData \" + ODataAllowlist.WebUrl", StringComparison.Ordinal) < src.IndexOf("Customers from /bob/v1/gitcust", StringComparison.Ordinal),
         "OData check is after the first login and before customers");
     Assert(src.Contains("FR #813", StringComparison.Ordinal), "Program cites FR #813");
 }

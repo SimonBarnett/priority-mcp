@@ -278,17 +278,12 @@ static class Program
             Check(ok, det); Summary(); Pause(); return ok ? 0 : 1;
         }
 
-        // ---- 1. priority-mcp: always fast-forward --------------------------------
-        Header("[1] General Priority skills: SimonBarnett/priority-mcp");
-        // Prefer <AI>\priority-mcp; fall back to legacy <AI>\agentic_fomprep (FR #597).
-        string fomprep = EnsureClone(FomprepRepo, FomprepFullName, "main", alwaysPull: true, preferClean: false)
-                         ?? EnsureClone(FomprepRepoAlias, FomprepFullName, "main", alwaysPull: true, preferClean: false)
-                         ?? throw new Exception("priority-mcp clone unavailable");
-        string skillsDir = Path.Combine(fomprep, ".grok", "skills");
+        // ---- 1. skills: hosted MCP only (no priority-mcp git clone) --------------
+        Header("[1] Priority skills: " + LauncherSupport.HostedMcpUrl);
         swPhase.Restart();
-        int skillCount = Directory.Exists(skillsDir) ? Directory.GetDirectories(skillsDir).Count(d => File.Exists(Path.Combine(d, "SKILL.md"))) : 0;
-        Phase("skills_count", swPhase.ElapsedMilliseconds, path: skillsDir, extra: $"count={skillCount}");
-        Check(skillCount > 0, $"skills in {skillsDir}: {skillCount}");
+        Phase("skills_count", swPhase.ElapsedMilliseconds, extra: "source=mcp.ntsa.uk");
+        Check(true, "skills from hosted MCP " + LauncherSupport.HostedMcpUrl + " (no priority-mcp git clone)");
+        string? fomprep = null;
 
         // FR #810: Medatech ERP login is the first interactive question. Bind it before
         // Pick customer, including when --hours-user or redirected stdin skip the prompt.
@@ -354,7 +349,7 @@ static class Program
 
         // ---- 2. customers from GitHub topic ------------------------------------------
         // FR #793: --general skips the gh topic scan; otherwise prefer short-TTL disk cache.
-        Header($"[2] Customer repos (GitHub topic '{Topic}')");
+        Header("[2] Customers from /bob/v1/gitcust");
         swPhase.Restart();
         List<Customer> customers;
         if (General && !ListOnly)
@@ -365,17 +360,8 @@ static class Program
         }
         else
         {
-            bool forceRefresh = ListOnly || RefreshCustomers;
-            customers = ListCustomers(forceRefresh);
-            // --customer miss on a warm cache: one live refresh before failing.
-            if (CustomerArg != null && !forceRefresh
-                && !customers.Any(c => c.Name.Equals(CustomerArg, StringComparison.OrdinalIgnoreCase)
-                    || c.FullName.Equals(CustomerArg, StringComparison.OrdinalIgnoreCase)))
-            {
-                Info($"'{CustomerArg}' not in customer cache; refreshing from gh");
-                customers = ListCustomers(forceRefresh: true);
-            }
-            Check(customers.Count > 0, $"{customers.Count} customer repo(s) tagged {Topic}");
+            customers = ListCustomers(ListOnly || RefreshCustomers);
+            Check(customers.Count > 0, $"{customers.Count} customer(s) from /gitcust");
         }
         Phase("list_customers", swPhase.ElapsedMilliseconds, extra: $"count={customers.Count}");
         // FR #675: do not dump the numbered list then show Pick customer again.
@@ -625,11 +611,11 @@ static class Program
         if (ChosenCli == CliKind.Grok)
         {
             swPhase.Restart();
-            EnsureGrokMcp(ChosenExe, fomprep);
+            EnsureGrokMcp(ChosenExe, localClone: null);
             Phase("mcp_register", swPhase.ElapsedMilliseconds);
             swPhase.Restart();
-            EnsureGrokSkillsPath(skillsDir);
-            Phase("skills_path", swPhase.ElapsedMilliseconds, path: skillsDir);
+            RemoveCloneSkillPaths();
+            Phase("skills_path", swPhase.ElapsedMilliseconds, extra: "source=mcp.ntsa.uk");
             if (!NoFuel)
             {
                 try { FuelCheck(); }
@@ -655,7 +641,8 @@ static class Program
             Info("Plan mode MCP " + NewSubfolderPlan.PlanMcpName + " " + NewSubfolderPlan.PlanMcpUrl + " (Plan skill DAG, not a worker seat)");
 
         string level = projectDir != null ? "project" : cust != null ? "customer" : "general";
-        string workDir = projectDir ?? custDir ?? fomprep;
+        string workDir = projectDir ?? custDir ?? Path.Combine(localAppData, "PriorityAgent", "general");
+        if (projectDir == null && custDir == null) Directory.CreateDirectory(workDir);
         string sessionId = Guid.NewGuid().ToString();
         string sessShort = Short(sessionId);
         DateTime launchedAt = DateTime.Now;
@@ -666,14 +653,14 @@ static class Program
         string hoursEntryFile = Path.Combine(sessionDirEarly, "hours-entry.json");
         var vars = new Dictionary<string, string>
         {
-            ["LEVEL"] = level, ["FOMPREP_DIR"] = fomprep, ["WORK_DIR"] = workDir,
+            ["LEVEL"] = level, ["FOMPREP_DIR"] = LauncherSupport.HostedMcpUrl, ["WORK_DIR"] = workDir,
             ["CUSTOMER"] = cust?.Name ?? "(none - general Priority)", ["CUSTOMER_REPO"] = cust?.FullName ?? "(none)",
             ["CUSTOMER_DIR"] = custDir ?? "(none)", ["PROJECT"] = project ?? "(none)", ["PROJECT_DIR"] = projectDir ?? "(none - ask Simon)",
             ["PASSWORDS_FILE"] = pwFile, ["SESSION"] = sessionId, ["SESSION_SHORT"] = sessShort,
-            ["HOURS_REPO"] = hoursRepo, ["HOURS_REPO_DIR"] = custDir ?? fomprep, ["HOURS_ENTRY_FILE"] = hoursEntryFile,
+            ["HOURS_REPO"] = hoursRepo, ["HOURS_REPO_DIR"] = custDir ?? workDir, ["HOURS_ENTRY_FILE"] = hoursEntryFile,
             ["TODAY"] = launchedAt.ToString("yyyy-MM-dd"),
         };
-        string rules = LoadRules(fomprep, out string rulesSrc);
+        string rules = LoadRules(out string rulesSrc);
         string sessionDir = sessionDirEarly;
         Directory.CreateDirectory(sessionDir);
         // FR #814: session file uses the Medatech login bound before Pick customer (FR #810).
@@ -710,7 +697,7 @@ static class Program
         var brief = new StringBuilder();
         brief.AppendLine($"Priority agent session {sessionId} (launched {DateTime.Now:yyyy-MM-dd HH:mm} on {Environment.MachineName}).");
         brief.AppendLine($"Context level: {level}. Working directory: {workDir}.");
-        brief.AppendLine($"General Priority repo: {fomprep} (SimonBarnett/priority-mcp @ {GitOut(fomprep, "rev-parse", "--short", "HEAD")}); MCP server '{McpName}' and its .grok/skills are loaded.");
+        brief.AppendLine($"Priority skills come only from MCP {LauncherSupport.HostedMcpUrl} (list_catalog, get_skill). Do not clone SimonBarnett/priority-mcp and do not read a local .grok/skills checkout.");
         if (wcfConfig.Instances.Count > 0)
         {
             brief.AppendLine("Priority WCF client (fom-prep priority-wcf.mjs / priority-saas-wcf): use allowlist instances; never airc shell, WINRUN, raw web SDK, OData, or bobiverse priority_wcf.py (#6026).");
@@ -723,7 +710,7 @@ static class Program
             brief.Clear().Append(NewSubfolderPlan.BuildPlanBrief(cust!.FullName, planKind!, planTitle!));
         else
         {
-        var readFirst = new List<string> { Path.Combine(fomprep, "AGENTS.md") };
+        var readFirst = new List<string>();
         if (custDir != null) readFirst.AddRange(new[] { Path.Combine(custDir, "AGENTS.md"), Path.Combine(custDir, "README.md") });
         if (projectDir != null) readFirst.AddRange(new[] { Path.Combine(projectDir, "README.md"), Path.Combine(projectDir, "log.md") });
         brief.AppendLine("Read first (those that exist): " + string.Join("; ", readFirst));
@@ -1190,54 +1177,28 @@ static class Program
 
     static List<Customer> ListCustomers(bool forceRefresh = false)
     {
-        GitcustCatalog.Snapshot? snap = GitcustCatalog.TryLoad();
-        if (snap != null && snap.Customers.Count > 0)
-        {
-            GitcustSnap = snap;
-            Info($"customers from /gitcust ({snap.Customers.Count}, tasks {snap.Tasks.Count})");
-            return snap.Customers.ToList();
-        }
-
-        // FR #793: short-TTL disk cache; --list / --refresh-customers force a live gh scan.
-        TimeSpan ttl = CustomerListCache.ResolveTtl(Environment.GetEnvironmentVariable("PRIORITY_AGENT_CUSTOMERS_TTL_MIN"));
-        string cachePath = Environment.GetEnvironmentVariable("PRIORITY_AGENT_CUSTOMERS_CACHE")
-            ?? CustomerListCache.DefaultCachePath();
-        if (!forceRefresh
-            && CustomerListCache.TryLoad(cachePath, Topic, DateTime.UtcNow, ttl, out var cached, out TimeSpan age))
-        {
-            Info($"customers from cache ({cached.Count}, age {(int)age.TotalMinutes}m, ttl {(int)ttl.TotalMinutes}m)");
-            return cached.Select(r => new Customer(r.Name, r.FullName, r.DefaultBranch, r.Description)).ToList();
-        }
-
-        // REST listing filtered on topics: no search-index lag (gh repo list --topic uses search).
-        // FR #615 / S3: spinner while gh api lists priority-customer repos (Quiet/redirected = no writes).
-        string jq = ".[] | select((.topics // []) | index(\"" + Topic + "\")) | [.name, .full_name, .default_branch, (.description // \"\")] | @tsv";
-        // FR #642: failed gh api must throw inside WithWait so the spinner does not settle to "customers done".
-        List<Customer> live;
+        _ = forceRefresh;
+        GitcustCatalog.Snapshot? snap;
         try
         {
-            live = ConsoleWait.WithWait("customers", () =>
+            snap = ConsoleWait.WithWait("customers", () =>
             {
-                var (rc, outp, err) = Capture(Gh, null, "api", "--paginate", "user/repos?affiliation=owner&per_page=100", "--jq", jq);
-                if (rc != 0)
+                GitcustCatalog.Snapshot? loaded = GitcustCatalog.TryLoad();
+                if (loaded == null)
                 {
-                    Err("gh api failed: " + err.Trim());
-                    throw new InvalidOperationException("gh api failed");
+                    Err("gitcust failed");
+                    throw new InvalidOperationException("gitcust failed");
                 }
-                return outp.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(l => l.TrimEnd('\r').Split('\t'))
-                    .Where(f => f.Length >= 3)
-                    .Select(f => new Customer(f[0], f[1], f[2], f.Length > 3 ? f[3] : ""))
-                    .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+                return loaded;
             });
         }
         catch (InvalidOperationException)
         {
             return new();
         }
-        if (live.Count > 0)
-            TryWriteCustomerCache(cachePath, live);
-        return live;
+        GitcustSnap = snap;
+        Info($"customers from /gitcust ({snap!.Customers.Count}, tasks {snap.Tasks.Count})");
+        return snap.Customers.ToList();
     }
 
     static void TryWriteCustomerCache(string path, List<Customer> customers)
@@ -1261,9 +1222,9 @@ static class Program
     // FR #669: default MCP is the hosted catalog at https://mcp.ntsa.uk/mcp. An existing
     // hosted URL must stay. Local stdio (node stdio.mjs / PriorityAgent.exe --mcp-catalog)
     // is only registered when --mcp-local or PRIORITY_AGENT_MCP_LOCAL opts in.
-    static void EnsureGrokMcp(string grok, string fomprep)
+    static void EnsureGrokMcp(string grok, string? localClone)
     {
-        string script = Path.Combine(fomprep, "v2", "apps", "mcp-catalog", "stdio.mjs");
+        string script = string.IsNullOrEmpty(localClone) ? "" : Path.Combine(localClone, "v2", "apps", "mcp-catalog", "stdio.mjs");
         string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PriorityAgent.exe");
         string seen = "";
         string? node = File.Exists(script) ? FindNode(out seen) : null;
@@ -1368,6 +1329,32 @@ static class Program
             }
         }
         return Path.Combine(CloneRoot, FomprepRepo, "v2", "apps", "mcp-catalog", "catalog");
+    }
+
+    /// <summary>Drop a cloned priority-mcp / agentic_fomprep skill path. Skills are the hosted MCP only.</summary>
+    static void RemoveCloneSkillPaths()
+    {
+        string cfg = Path.Combine(Home, ".grok", "config.toml");
+        if (!File.Exists(cfg)) { Check(true, "no grok config.toml skill path to remove"); return; }
+        string text = File.ReadAllText(cfg);
+        string nl = text.Contains("\r\n") ? "\r\n" : "\n";
+        var kept = new List<string>();
+        bool changed = false;
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            bool drop = line.Contains("priority-mcp/.grok/skills", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("priority-mcp\\.grok\\skills", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("agentic_fomprep/.grok/skills", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("agentic_fomprep\\.grok\\skills", StringComparison.OrdinalIgnoreCase);
+            if (drop) { changed = true; continue; }
+            kept.Add(line);
+        }
+        if (!changed) { Check(true, "grok skills paths do not point at a priority-mcp clone"); return; }
+        if (DryRun) { Info("would remove priority-mcp clone skill paths from " + cfg); return; }
+        File.Copy(cfg, cfg + $".bak-priorityagent-{DateTime.Now:yyyyMMddHHmmss}");
+        File.WriteAllText(cfg, string.Join(nl, kept) + (text.EndsWith('\n') ? nl : ""));
+        Check(true, "removed priority-mcp clone skill paths from " + cfg);
     }
 
     static void EnsureGrokSkillsPath(string skillsDir)
@@ -1487,18 +1474,11 @@ static class Program
         return m.Success ? int.Parse(m.Groups[1].Value) : 1;
     }
 
-    // Use launcher/agent-rules.md from the clone when it is at least as new as the embedded copy.
-    static string LoadRules(string fomprep, out string src)
+    // Embedded rules only. Do not read launcher/agent-rules.md from a git clone.
+    static string LoadRules(out string src)
     {
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("agent-rules.md")!;
         string embedded = new StreamReader(s).ReadToEnd();
-        string f = Path.Combine(fomprep, "launcher", "agent-rules.md");
-        if (File.Exists(f))
-        {
-            string clone = File.ReadAllText(f);
-            if (RulesVersion(clone) >= RulesVersion(embedded)) { src = $"{f} (v{RulesVersion(clone)})"; return clone; }
-            Warn($"{f} is v{RulesVersion(clone)}, older than the embedded v{RulesVersion(embedded)}; using embedded rules.");
-        }
         src = $"embedded agent-rules.md (v{RulesVersion(embedded)})";
         return embedded;
     }
