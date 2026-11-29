@@ -112,6 +112,8 @@ static class Program
             string tool = args[1];
             if (tool.Equals("new-customer-repo", StringComparison.OrdinalIgnoreCase))
                 return CustomerRepoToolCli.Run(args[2..]);
+            if (tool.Equals("read-sales-order", StringComparison.OrdinalIgnoreCase))
+                return MedatechWorkToolCli.Run(args[2..]);
             Err("unknown --tool " + tool);
             return 2;
         }

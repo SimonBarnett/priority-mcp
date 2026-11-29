@@ -75,6 +75,18 @@ Documentation-only changes (these rules, skills, READMEs, notes) are merged in t
 - Verify before you build, and never invent ENAMEs, columns or tables. Load the procedure from the hosted catalog MCP.
 - Don't message the customer's people (email, Teams, Slack, tickets or calls) without asking Simon first.
 
+## Sales order read (FR #931)
+
+For one sales order, run from the priority-mcp clone (CredMan `CE/Priority/Medatech` only), or call
+`PriorityAgent.exe --tool read-sales-order --id SO<digits>`. WBS is `ZEMG_WBS` on that ORDERS row only.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id SO<digits>
+```
+
+Use the stdout JSON only on exit 0. The id prefix is `SO`. A missing order (script exit 3) is not success.
+Do not open a second OData client in the launcher.
+
 ## Service call read (FR #932)
 
 For one service call row, run from the priority-mcp clone (CredMan `CE/Priority/Medatech` only):
