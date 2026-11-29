@@ -2023,6 +2023,8 @@ static void TestFr812KindAndPayload()
     string window = src.Substring(method, Math.Min(900, src.Length - method));
     Assert(window.Contains("ConsolePick.PickListWithDismiss(NewSubfolderPlan.Kinds, \"Kind:\")", StringComparison.Ordinal),
         "kind is a PickList of SC, SO, and WBS");
+    Assert(src.Contains("CustomerRepoSeed.AddFolder", StringComparison.Ordinal),
+        "new subfolder is added to the customer repo");
     string json = NewSubfolderPlan.BuildPayload("SimonBarnett/rees", "SC", "Site survey");
     using var doc = JsonDocument.Parse(json);
     Assert(doc.RootElement.GetProperty("action").GetString() == "new_subfolder", "action");

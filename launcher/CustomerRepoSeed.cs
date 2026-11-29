@@ -28,7 +28,7 @@ public static class CustomerRepoSeed
         if (Run(gh, "repo", "view", full, "--json", "name") == 0)
         {
             info("repo already exists: https://github.com/" + full);
-            return 0;
+            return AddFolder(request, info, err);
         }
 
         string root = Path.Combine(Path.GetTempPath(), "priority-agent-repo-" + request.CustomerKey + "-" + Guid.NewGuid().ToString("N"));
@@ -60,6 +60,54 @@ public static class CustomerRepoSeed
             }
             Run(gh, "repo", "edit", full, "--add-topic", request.Topic);
             info("created repo https://github.com/" + full + " with " + request.Folder);
+            return 0;
+        }
+        finally
+        {
+            try { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>Add the work folder to an existing customer repo and push it.</summary>
+    public static int AddFolder(Request request, Action<string> info, Action<string> err)
+    {
+        string folder = (request.Folder ?? "").Trim();
+        if (folder.Length == 0 || folder.IndexOfAny(new[] { '/', '\\' }) >= 0)
+        {
+            err("subfolder name is missing or has a slash");
+            return 2;
+        }
+        string full = request.Owner + "/" + request.CustomerKey;
+        string root = Path.Combine(Path.GetTempPath(), "priority-agent-folder-" + request.CustomerKey + "-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            if (Run("gh", "repo", "clone", full, root) != 0)
+            {
+                err("could not clone " + full + " to add " + folder);
+                return 2;
+            }
+            string dir = Path.Combine(root, folder);
+            if (Directory.Exists(dir))
+            {
+                info("folder already in repo: " + folder);
+                return 0;
+            }
+            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "project.md"),
+                "# Mapping for this folder. The folder name is the authoritative SC or SO id.\n\npriority_project:\nwbs:\n", utf8);
+            File.WriteAllText(Path.Combine(dir, "log.md"),
+                "# Work log\n\nTitle: " + request.Title + "\n\nNarrative only. Hours go to https://bob.ntsa.uk/bob/v1/hours.\n", utf8);
+            Run("git", "-C", root, "config", "user.email", "priority-agent@localhost");
+            Run("git", "-C", root, "config", "user.name", "Priority Agent");
+            if (Run("git", "-C", root, "add", folder) != 0
+                || Run("git", "-C", root, "commit", "-m", "Add " + folder) != 0
+                || Run("git", "-C", root, "push") != 0)
+            {
+                err("could not push folder " + folder + " to " + full);
+                return 2;
+            }
+            info("added folder " + folder + " to https://github.com/" + full);
             return 0;
         }
         finally
