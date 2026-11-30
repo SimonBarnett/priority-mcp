@@ -344,6 +344,16 @@ public static class WcfSupport
         sb.AppendLine("- Destinations: generic Priority -> `repo=SimonBarnett/priority-mcp`;");
         sb.AppendLine("  customer-specific -> that customer's repo root; SO/SC facts -> that folder under the");
         sb.AppendLine("  customer repo (path in the body).");
+        sb.AppendLine();
+        sb.AppendLine("## Thin CLI failure (FR #858)");
+        sb.AppendLine();
+        sb.AppendLine("- When `priority-wcf.mjs` stdout JSON has **`ok: false`**, treat `reason`, `errors[]`, and the");
+        sb.AppendLine("  exit code as final for that attempt.");
+        sb.AppendLine("- **Do not hand-walk SOAP** or invent WCF envelopes (no manual SOAPAction, raw service.svc");
+        sb.AppendLine("  bodies, WINRUN, or bobiverse `priority_wcf.py`).");
+        sb.AppendLine("- **File an FR or issue on SimonBarnett/priority-mcp** via `tools\\Report-FomprepIntakeIssue.ps1`");
+        sb.AppendLine("  with verb, instance id, and redacted JSON. Extend `v2/apps/priority-saas-wcf/` in a PR");
+        sb.AppendLine("  when a verb is missing.");
         string section = sb.ToString();
         return template
             .Replace("{{WCF_SECTION}}", section, StringComparison.Ordinal)

@@ -50,8 +50,8 @@ test('help alone keeps top-level summary with five object kinds', () => {
   }
 });
 
-test('help prepare|proc|table|interface|report: exit 0 and topic-scoped', () => {
-  for (const topic of ['prepare', 'proc', 'table', 'interface', 'report']) {
+test('help prepare|proc|table|interface|report|stub: exit 0 and topic-scoped', () => {
+  for (const topic of ['prepare', 'proc', 'table', 'interface', 'report', 'stub']) {
     const r = runHelp('help', topic);
     assert.equal(r.status, 0, topic + ': ' + (r.stderr || r.stdout));
     const out = String(r.stdout || '');

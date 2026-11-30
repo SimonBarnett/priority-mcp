@@ -33,7 +33,7 @@ Vision: [feature-request-priority-wcf-verbs-2026-11-26.md](./feature-request-pri
 | D3 | #853 | create form/procedure/report/interface stubs |
 | D3 | #854 | edit+prepare only named entity |
 | D4 | #855 | dev-cycle helper create-prepare-smoke-shell |
-| D4 | #856 | document TAKE into Version Revision |
+| D4 | #856 | document TAKE into Version Revision → [dev TAKE rules](./dictionary-take-version-revision-dev.md) |
 | D5 | bobiverse#10026 | vendor pin CLI into airc/priority-worker |
 | D5 | bobiverse#10027 | PRIORITY verbs call vendored CLI |
 | D5 | bobiverse#10028 | INSTALL live HR Smith tabula prepare via relay |

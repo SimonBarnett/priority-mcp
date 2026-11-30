@@ -22,6 +22,11 @@
       "name": "priority-odata-dev",
       "description": "OData get/query, EPROG dump, FORMLIMITED/RESTFLAG audit on user-allowlisted instances.",
       "source": { "type": "local", "path": "./v2/plugins/priority-odata-dev" }
+    },
+    {
+      "name": "priority-saas-wcf",
+      "description": "Thin WCF CLI via MCP: prepare/form/proc/table/interface (priority-wcf.mjs JSON).",
+      "source": { "type": "local", "path": "./v2/plugins/priority-saas-wcf" }
     }
   ]
 }

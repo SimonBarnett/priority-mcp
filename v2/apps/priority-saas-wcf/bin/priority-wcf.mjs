@@ -31,6 +31,7 @@ import {
 import { runPrepare, prepareFailExtra, resolveScopedPrepareName } from '../lib/prepare.mjs';
 import { editNamedEntity } from '../lib/entity-edit.mjs';
 import { runProcStart, runProcContinue } from '../lib/proc.mjs';
+import { procSmokeReply, runProcStartSmoke } from '../lib/proc-smoke.mjs';
 import { loadProcTextFile, writeProcTextViaExecForm, readProcText } from '../lib/proc-text.mjs';
 import { loadInputsFile } from '../lib/inputs-file.mjs';
 import {
@@ -55,6 +56,7 @@ import { emit, fail, ok, redact } from '../lib/json-out.mjs';
 import { planDryRun } from '../lib/dry-run.mjs';
 import { validateBatchRequest } from '../lib/batch.mjs';
 import { loadFieldsFile } from '../lib/fields-file.mjs';
+import { createEntityStub, resolveStubType, stubRowFields } from '../lib/entity-stub.mjs';
 import {
   loadRequestFile,
   fieldsFromRequestOrFlag,
@@ -110,11 +112,12 @@ Object kinds: table, form, report, procedure, interface.
   interface (see: help interface)
   report run --instance <id> --name <ENAME>  (see: help report)
   batch --request <file> --instance <id>  (see: help batch)
+  stub create --instance <id> --type <form|procedure|report|interface> --name <ZENAME>  (see: help stub)
   Any verb: --request <path>  UTF-8 JSON; keys fields|filter|inputs|name|form|subform override flags
   --dry-run               resolve instance + verb; print instanceId, verb, write; no login
   --confirm-errors        auto-dismiss SDK error dialogs (default: leave them for the agent)
   help
-  help <verb>   form|entity|prepare|proc|table|interface|report|companies|batch
+  help <verb>   form|entity|prepare|proc|table|interface|report|stub|companies|batch
 
 Env:
   PRIORITY_SAAS_WCF_INSTANCES  allowlist JSON (default %USERPROFILE%\\.priority-saas-wcf\\instances.json)
@@ -160,7 +163,7 @@ Form verbs (one screen):
   form new     --instance <id> --form <ENAME> --fields '{...}' [--fields-file <path>]
   form delete  --instance <id> --form <ENAME> --filter ... --confirm
   form action  --instance <id> --form <ENAME> --name <ACT> [--filter ...]
-  form start   --instance <id> --form <ENAME>
+  form start   --instance <id> --form <ENAME> | --name <ENAME> [--filter ...]
   form set     --instance <id> --form <ENAME> --fields '{...}' [--fields-file <path>] [--filter ...]
   form save    --instance <id> --form <ENAME> --fields '{...}' [--filter ...]
   form subform --instance <id> --form <PARENT> --subform <CHILD> [--rows] [--filter JSON | --request filter.json]
@@ -206,7 +209,9 @@ proc text set writes --file through the EXEC form (allowLive). Does not prepare.
   table column add --instance <id> --name <TNAME> --column <COL> --type <T> --title <title>
   table create --instance <id> --name <TNAME> --request <file>
 
-Column add and table create need allowLive and sqlProfile. No sqlProfile is table_ddl_needs_sql before login.
+Column add needs allowLive and sqlProfile (no sqlProfile -> table_ddl_needs_sql before login).
+Table create needs allowLive: sqlProfile (SQL DDL) or instance.dictionaryForms.tableCreate (Web SDK dictionary walk; FR #852).
+No sqlProfile and no dictionaryForms.tableCreate -> table_ddl_needs_sql before login.
 Request JSON lists columns (name/type/title). Never a raw CREATE. Title longer than 20 is title_too_long before login.
 Never invent host/tenant.
 `,
@@ -229,6 +234,15 @@ Prepare-interface refuses until config/interface-prep.json pins a proc name.
   prepare report --instance <id> --name <ENAME>
 
 Empty report output is empty, not a failure. See also: help proc, help prepare.
+`,
+  stub: `help stub
+
+  stub create --instance <id> --type form|procedure|report|interface --name <ZENAME> [--title <title>]
+    [--fields '{...}' | request.fields]
+
+Creates one generator row (EFORM, EPROG, EREP, EINTER) via newRow + save.
+ENAME must be Z-prefixed on allowLive DEV. Optional --fields merges extra column updates (not ENAME).
+Writes need allowLive: true.
 `,
 };
 
@@ -660,8 +674,10 @@ function fieldsForFormWrite() {
 }
 
 async function cmdForm(sub) {
-  const formName = reqString('form', '--form');
-  if (!formName) return fail('form_required', { need: '--form <ENAME> or request.form' });
+  const formName = reqString('name', '--name') || reqString('form', '--form');
+  if (!formName) {
+    return fail('form_required', { need: '--form <ENAME> or --name <ENAME> or request.form|name' });
+  }
   if (sub === 'delete' && !hasFlag('--confirm')) {
     return fail('confirm_required', { need: '--confirm' }, 2);
   }
@@ -849,6 +865,34 @@ async function cmdForm(sub) {
           });
         }
 
+        // FR #850: smoke open after prepare — rows + messages JSON.
+        if (sub === 'start') {
+          const filterRaw = reqRawJson('filter', '--filter');
+          const filter = parseFilter(filterRaw);
+          const smoke = await runFormStartSmoke(session, instance, formName, { filter });
+          if (!smoke.ok) {
+            return fail(smoke.reason || 'form_start_failed', {
+              action: 'form.start',
+              instanceId: instance.id,
+              form: formName,
+              message: smoke.message,
+              messages: smoke.messages,
+              errors: smoke.errors,
+            });
+          }
+          dump('form-start.json', { ...smoke, instanceId: instance.id, messages: smoke.messages });
+          return ok({
+            action: 'form.start',
+            instanceId: instance.id,
+            form: smoke.form,
+            columns: smoke.columns,
+            count: smoke.count,
+            rows: smoke.rows,
+            messages: smoke.messages,
+            errors: smoke.errors,
+          });
+        }
+
         const filterRaw = reqRawJson('filter', '--filter');
 
         if (sub === 'delete') {
@@ -889,13 +933,6 @@ async function cmdForm(sub) {
         }
 
         form = await openFilteredForm(session, instance, formName, filterRaw, messages);
-
-        if (sub === 'start') {
-          const cols = form.columns ? Object.keys(form.columns) : [];
-          dump('form-start.json', { form: formName, columns: cols, messages });
-          await safeEnd(form);
-          return ok({ action: 'form.start', instanceId: instance.id, form: formName, columns: cols, messages });
-        }
 
         if (sub === 'set' || sub === 'save') {
           const fields =
@@ -1301,34 +1338,34 @@ async function cmdProc(sub) {
   if (!name) return fail('name_required', { need: '--name <ENAME> or request.name' });
   return withSession(
     async ({ instance, session, dump, tokenSource }) => {
-      const result = await runProcStart(session, instance, name, {
+      const result = await runProcStartSmoke(session, instance, name, {
         ptype: arg('--ptype', 'P'),
         nameHint: arg('--hint', ''),
         inputValues: procInputValues,
         onNeedsInput: (snap) => dump('needs-input.json', snap),
       });
       dump('proc.json', result);
+      const smoke = procSmokeReply(result, 'proc.start');
       if (result.reason === 'needs_input') {
         dump('needs-input.json', result.snapshot || { options: result.options });
         return fail('needs_input', {
-          action: 'proc.start',
           instanceId: instance.id,
-          options: result.options,
+          tokenSource,
+          ...smoke,
         });
       }
       if (!result.ok) {
         return fail(result.reason || 'proc_failed', {
-          action: 'proc.start',
           instanceId: instance.id,
           tokenSource,
-          ...result,
+          ...smoke,
+          message: result.message,
         });
       }
       return ok({
-        action: 'proc.start',
         instanceId: instance.id,
         tokenSource,
-        ...result,
+        ...smoke,
       });
     },
     { write: hasFlag('--write') },
@@ -1343,36 +1380,84 @@ async function cmdReport(sub) {
   if (!name) return fail('name_required', { need: '--name <ENAME> or request.name' });
   return withSession(
     async ({ instance, session, dump, tokenSource }) => {
-      const result = await runProcStart(session, instance, name, {
+      const result = await runProcStartSmoke(session, instance, name, {
         ptype: 'R',
         nameHint: arg('--hint', ''),
         inputValues: procInputValues,
         onNeedsInput: (snap) => dump('needs-input.json', snap),
       });
       dump('report.json', result);
+      const smoke = procSmokeReply(result, 'report.run');
       if (result.reason === 'needs_input') {
         dump('needs-input.json', result.snapshot || { options: result.options });
         return fail('needs_input', {
-          action: 'report.run',
           instanceId: instance.id,
-          options: result.options,
-          urls: result.urls || [],
+          tokenSource,
+          ...smoke,
         });
       }
       if (!result.ok) {
         return fail(result.reason || 'report_failed', {
-          action: 'report.run',
           instanceId: instance.id,
           tokenSource,
-          ...result,
+          ...smoke,
+          message: result.message,
         });
       }
       return ok({
         instanceId: instance.id,
         tokenSource,
-        ...result,
-        action: 'report.run',
-        ptype: 'R',
+        ...smoke,
+      });
+    },
+    { write: true },
+  );
+}
+
+async function cmdStubCreate() {
+  const typeRaw = reqString('type', '--type');
+  if (!typeRaw) {
+    return fail('stub_type_required', {
+      need: '--type form|procedure|report|interface or request.type',
+    });
+  }
+  const typeSpec = resolveStubType(typeRaw);
+  if (!typeSpec.ok) return fail(typeSpec.reason, typeSpec, 2);
+  const name = reqString('name', '--name');
+  const title = reqString('title', '--title');
+  let extra = {};
+  const fieldsRaw = reqRawJson('fields', '--fields');
+  if (fieldsRaw && typeof fieldsRaw === 'object' && !Array.isArray(fieldsRaw)) {
+    extra = fieldsRaw;
+  }
+  const pre = stubRowFields({ name, title, extra });
+  if (!pre.ok) return fail(pre.reason, pre, 2);
+  const picked = await resolveInstance();
+  if (!picked.ok) return fail(picked.reason, picked);
+  if (picked.instance.allowLive !== true) {
+    return fail('live_refused', { instanceId: picked.instance.id }, 2);
+  }
+  return withSession(
+    async ({ instance, session, dump }) => {
+      const messages = [];
+      const result = await createEntityStub(session, instance, typeSpec, {
+        name,
+        title,
+        extra,
+        messages,
+      });
+      dump('stub-create.json', { type: typeSpec.kind, catalogForm: typeSpec.catalogForm, result, messages });
+      if (!result.ok) return fail(result.reason, result);
+      return ok({
+        action: 'stub.create',
+        instanceId: instance.id,
+        type: typeSpec.kind,
+        catalogForm: typeSpec.catalogForm,
+        name: result.name,
+        title: result.title,
+        saved: result.saved,
+        via: result.via,
+        messages,
       });
     },
     { write: true },
@@ -1408,7 +1493,10 @@ async function cmdTable(sub) {
     }
     const picked = await resolveInstance();
     if (!picked.ok) return fail(picked.reason, picked);
-    if (!instanceHasSqlProfile(picked.instance)) {
+    if (
+      !instanceHasSqlProfile(picked.instance) &&
+      !(picked.instance.dictionaryForms && picked.instance.dictionaryForms.tableCreate)
+    ) {
       return fail('table_ddl_needs_sql', { instanceId: picked.instance.id, need: 'sqlProfile' }, 2);
     }
     return withSession(
@@ -1588,6 +1676,13 @@ async function main() {
     if (!sub) return fail('table_sub_required', { need: 'exists|columns|column|create' });
     return cmdTable(sub);
   }
+  if (verb === 'stub') {
+    const sub = (process.argv[3] || '').toLowerCase();
+    if (sub !== 'create') {
+      return fail('stub_sub_required', { need: 'create', got: sub || '' });
+    }
+    return cmdStubCreate();
+  }
   if (verb === 'interface') {
     const sub = (process.argv[3] || '').toLowerCase();
     if (!sub) return fail('interface_sub_required', { need: 'list|run|map' });
@@ -1595,7 +1690,7 @@ async function main() {
   }
   return fail('unknown_verb', {
     verb,
-    hint: 'probe|session|whoami|companies|form|entity|prepare|proc|report|table|interface|batch|help',
+    hint: 'probe|session|whoami|companies|form|entity|prepare|proc|report|table|interface|stub|batch|help',
   });
 }
 
