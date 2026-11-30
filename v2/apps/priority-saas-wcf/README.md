@@ -199,6 +199,17 @@ node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name 
 - OIDC user needs **API License** for WCF login. If login returns API License, tick REST on the user (approved env) or use PAT + OData/MCP for dictionary work.
 - For FORMTRIG/EFORM inventory on Cloud, prefer PAT OData / MCP over this client.
 
+## DEV cycle helper (FR #855)
+
+`scripts/priority-dev-cycle.mjs` chains **create → prepare → smoke → shell-compile** with deterministic JSON per step and stops on the first `ok: false`. The shell step reads `PrepareUpgradeEname` / `InstallUpgradeEname` from `v2/plugins/priority-shell-compile/pin.json` (never invented ENAMEs). Pin generator forms under `dictionaryForms.entityCreate` on the allowlist row for stub create; table create uses `dictionaryForms.tableCreate` (FR #852).
+
+```powershell
+# Dry-run (CI): no WCF login
+node scripts\priority-dev-cycle.mjs run --dry-run --request C:\temp\dev-cycle.json --instance customer-saas-dev
+```
+
+Request JSON: `{ "entityKind": "procedure", "name": "Z_MYPROC", "skipCreate": true }` (kinds: `form`, `procedure`, `report`, `interface`, `table`). Omit `skipCreate` when `dictionaryForms.entityCreate.<kind>` pins the generator form.
+
 ## Tests
 
 ```powershell
