@@ -75,7 +75,11 @@ function runCreate(h) {
     {
       encoding: 'utf8',
       cwd: ROOT,
-      env: { ...process.env, PRIORITY_SAAS_TOKEN: 'FAKE_access_token_table_create' },
+      env: {
+        ...process.env,
+        PRIORITY_PASSWORDS_ROOT: h.dir,
+        PRIORITY_SAAS_TOKEN: 'FAKE_access_token_table_create',
+      },
     },
   );
 }
@@ -186,7 +190,11 @@ test('MRB 500: 21-char column title on create is title_too_long before login', (
     {
       encoding: 'utf8',
       cwd: ROOT,
-      env: { ...process.env, PRIORITY_SAAS_TOKEN: 'FAKE_access_token_table_create' },
+      env: {
+        ...process.env,
+        PRIORITY_PASSWORDS_ROOT: dir,
+        PRIORITY_SAAS_TOKEN: 'FAKE_access_token_table_create',
+      },
     },
   );
   const elapsed = Date.now() - started;

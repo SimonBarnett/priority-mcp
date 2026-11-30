@@ -92,7 +92,11 @@ test('allowLive false with --set: login never runs (writes_require_allowLive)', 
       '--fields-file',
       fieldsFile,
     ],
-    { encoding: 'utf8', cwd: ROOT, env: { ...process.env } },
+    {
+      encoding: 'utf8',
+      cwd: ROOT,
+      env: { ...process.env, PRIORITY_PASSWORDS_ROOT: dir },
+    },
   );
   const body = JSON.parse(String(run.stdout || '').trim().split('\n').pop());
   assert.equal(body.ok, false);

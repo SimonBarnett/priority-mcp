@@ -129,7 +129,7 @@ test('Fake 400: exit 3 and the old file body is unchanged', async () => {
   });
   const h = writeHarness(expiredDoc({ tokenUrl: `http://127.0.0.1:${port}/token` }));
   try {
-    const env = { ...process.env };
+    const env = { ...process.env, PRIORITY_PASSWORDS_ROOT: h.dir };
     delete env.PRIORITY_SAAS_TOKEN;
     const run = spawnSync(
       process.execPath,
