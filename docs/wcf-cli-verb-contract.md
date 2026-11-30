@@ -58,7 +58,12 @@ Connection / ODBC / tabula password files use the same off-git rule: only `C:\pa
 Golden fixtures: `v2/apps/priority-saas-wcf/fixtures/reply-*.json`  
 Hostile tests: `v2/apps/priority-saas-wcf/tests/fr-836-contract-schema.test.mjs`, `allowlist.test.mjs`
 
+## Airc default switch gate (FR #849)
+
+Bobiverse must **vendor-bump** the git pin of this app into `airc/priority-worker` (**tag → vendor → then flip default**). Do not merge bobiverse work that retires SOAP/WINRUN prepare defaults (#10029) until the vendor pin (#10026) matches a released priority-mcp tag. Checklist: [airc-vendor-bump-before-prepare-default-checklist.md](./airc-vendor-bump-before-prepare-default-checklist.md).
+
 ## Related
 
 - Vision: `docs/feature-request-priority-wcf-verbs-2026-11-26.md`
 - Parent digest: #834 / #835
+- FR #849 checklist: `docs/airc-vendor-bump-before-prepare-default-checklist.md`

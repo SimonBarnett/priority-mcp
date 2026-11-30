@@ -26,7 +26,7 @@ Vision: [feature-request-priority-wcf-verbs-2026-11-26.md](./feature-request-pri
 | D0 | #846 | --dry-run and allowlist refuse parity |
 | D1 | #847 | prepare form|procedure|report|interface JSON + gates |
 | D1 | #848 | INSTALL live prepare tabula + SaaS Bearer |
-| D1 | #849 | document airc vendor-bump before default switch |
+| D1 | #849 | document airc vendor-bump before default switch → [checklist](./airc-vendor-bump-before-prepare-default-checklist.md) |
 | D2 | #850 | form start smoke verb |
 | D2 | #851 | proc start / report run smoke |
 | D3 | #852 | table create via Web SDK without sqlProfile |
