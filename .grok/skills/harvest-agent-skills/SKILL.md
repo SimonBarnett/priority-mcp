@@ -325,4 +325,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - procSmokeReply whitelist keeps walkSteps off agent stdout; dump files hold full walk
 <!-- harvest-tip:intake-in_852b19fcbee04b5a -->
 - Pin priority-web-sdk exact semver in package.json; bobiverse vendors from tagged priority-mcp SHA per docs/wcf-cli-vendor-bobiverse.md
+<!-- harvest-tip:intake-in_f0488e4435b04221 -->
+- Conflict-fix MRB when PR already merged: re-verify origin/main, hostile-run scoped-prepare pins, board cites fix-head SHA plus parent merge on main, DONE PASS without merge gate
 <!-- harvest-lessons-eof -->
