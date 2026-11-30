@@ -1557,7 +1557,7 @@ async function main() {
   }
   if (verb === 'entity') {
     const sub = (process.argv[3] || '').toLowerCase();
-  if (!sub || sub !== 'edit') {
+    if (!sub || sub !== 'edit') {
       return fail('entity_sub_required', { need: 'edit form|procedure|report|interface' });
     }
     const kind = (process.argv[4] || '').toLowerCase();

@@ -321,10 +321,7 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
   const procName = procOverride || defaults.proc;
   const form = await formStart(priority, catalog, instance.company, { messages });
   const field = defaults.searchField || 'ENAME';
-  await form.setSearchFilter({
-    or: 0,
-    QueryValues: [{ field, fromval: name, toval: '', op: '=', sort: 0, isdesc: 0 }],
-  });
+  await form.setSearchFilter(enameSearchFilter(field, name));
   const got = await formGetRows(form, 1);
   if (got.count < 1) {
     await safeEnd(form);
