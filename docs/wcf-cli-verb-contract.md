@@ -5,7 +5,7 @@
 **Prepare:** `v2/apps/priority-saas-wcf/lib/prepare.mjs` — the only in-repo prepare client for this CLI  
 **Reply schema:** `schemas/wcf-cli-reply.schema.json`
 
-**priority-mcp is the source of truth.** Bobiverse vendors a git pin of this app into `airc/priority-worker` (see bobiverse FR #10026). Do not ship a second prepare client beside `priority-wcf.mjs`. Guard test: `v2/apps/priority-saas-wcf/tests/test_fr844_shared-thin-cli-contract.test.mjs`.
+**priority-mcp is the source of truth.** Bobiverse vendors a git pin of this app into `airc/priority-worker` (see bobiverse FR #10026; pin + tag procedure FR #845 / `docs/wcf-cli-vendor-bobiverse.md`). Do not ship a second prepare client beside `priority-wcf.mjs`. Guard test: `v2/apps/priority-saas-wcf/tests/test_fr844_shared-thin-cli-contract.test.mjs`.
 
 ## Verbs (summary)
 
