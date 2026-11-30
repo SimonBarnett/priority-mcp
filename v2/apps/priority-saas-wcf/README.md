@@ -209,6 +209,7 @@ npm test
 - OIDC: `priority-saas-oidc-login`, `docs/skill-sources/programming/SAAS_OIDC_LOGIN.md`
 - On-prem password formprep: `src/Prepare-NamedForm.ps1` (unchanged)
 - airc Priority verbs: bobiverse `airc/priority-worker` (fleet console; CredMan on-prem)
+- Vendor pin procedure (tag/SHA → airc): `docs/wcf-cli-vendor-bobiverse.md` (FR #845)
 
 ### proc text (FR #409 / FR #696)
 
