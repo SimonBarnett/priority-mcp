@@ -1,10 +1,11 @@
-# Thin WCF CLI verb contract (FR #836)
+# Thin WCF CLI verb contract (FR #836, promoted FR #844)
 
-**Implementation:** `v2/apps/priority-saas-wcf/bin/priority-wcf.mjs`  
+**Implementation:** `v2/apps/priority-saas-wcf/bin/priority-wcf.mjs` (npm package folder name `priority-saas-wcf`; CLI binary `priority-wcf`)  
 **JSON helpers:** `v2/apps/priority-saas-wcf/lib/json-out.mjs`  
+**Prepare:** `v2/apps/priority-saas-wcf/lib/prepare.mjs` — the only in-repo prepare client for this CLI  
 **Reply schema:** `schemas/wcf-cli-reply.schema.json`
 
-Bobiverse vendors this CLI via `airc/priority-worker`; priority-mcp remains the source of truth.
+**priority-mcp is the source of truth.** Bobiverse vendors a git pin of this app into `airc/priority-worker` (see bobiverse FR #10026). Do not ship a second prepare client beside `priority-wcf.mjs`. Guard test: `v2/apps/priority-saas-wcf/tests/test_fr844_shared-thin-cli-contract.test.mjs`.
 
 ## Verbs (summary)
 

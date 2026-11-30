@@ -1,7 +1,8 @@
-# Priority SaaS WCF client
+# Thin WCF CLI (`priority-saas-wcf` package)
 
-Allowlist-gated **priority-web-sdk** client for **Priority Cloud / SaaS**.
-Used by PriorityAgent after an OIDC Bearer token exists (`priority-saas-oidc-login`).
+**Source of truth:** [SimonBarnett/priority-mcp](https://github.com/SimonBarnett/priority-mcp) — this app (`bin/priority-wcf.mjs`) is the only supported prepare/form/proc verb client. **Bobiverse** vendors a git pin of this folder into `airc/priority-worker`; do not add a second prepare implementation there or in this repo (see `tests/test_fr844_shared-thin-cli-contract.test.mjs`). Verb contract: [`docs/wcf-cli-verb-contract.md`](../../../docs/wcf-cli-verb-contract.md).
+
+Allowlist-gated **priority-web-sdk** client for **Priority Cloud / SaaS** (Bearer) and **tabula / on-prem** (password). Used by PriorityAgent after OIDC (`priority-saas-oidc-login`) or password allowlist rows.
 
 ## Auth
 
