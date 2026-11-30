@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "priority-saas-wcf-local": {
+      "command": "node",
+      "args": ["mcp/server.mjs"]
+    }
+  }
+}

@@ -11,6 +11,7 @@ This folder is the next version:
 | `v2/plugins/priority-shell-compile/` | Grok plugin: local `compile_shell`. Separate from install. WCF walker uses pinned Prepare Upgrade ENAME. |
 | `v2/plugins/priority-shell-install/` | Grok plugin: local `install_shell`. Parse, path allowlist, DBI refuse before WCF. SQL gate + `formsUnprepared[]` handoff (no auto-prep). |
 | `v2/plugins/priority-odata-dev/` | Grok plugin: local `odata_get` / `odata_query` / `odata_dump_procedure` / `formlimited_audit`. CredMan Basic auth. |
+| `v2/plugins/priority-saas-wcf/` | Grok plugin: local `wcf_prepare` / `wcf_form` / `wcf_proc` / `wcf_table` / `wcf_interface` → `bin/priority-wcf.mjs`. |
 | `v2/lib/` | Shared kernel (allowlist, sql, cred, parse-sh). Do not extract v1. |
 | `v2/tools/Test-WP0.ps1` | Shell compile/install WP0 fail-fast. Red before WCF. |
 | `v2/tools/Test-PriorityCatalog.ps1` | Catalog A-D presence + OData fixture tests. No live ERP. |
