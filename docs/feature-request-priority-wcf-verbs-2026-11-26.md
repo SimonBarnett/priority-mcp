@@ -85,12 +85,16 @@ LOCKED — **service** (thin CLI + transports). No product web UI.
         both paths -> Priority WCF Service.svc
 ```
 
+## Airc vendor-bump before default switch (FR #849)
+
+Operator order for D1→D5 handoff: **tag** the thin CLI on priority-mcp → **vendor** that SHA into bobiverse `airc/priority-worker` (#10026) → **then** flip airc prepare defaults to the vendored CLI (#10029). Never merge the default-switch work before the vendor pin matches the tag. Full steps: [airc-vendor-bump-before-prepare-default-checklist.md](./airc-vendor-bump-before-prepare-default-checklist.md).
+
 ## Gap vs current tree
 
 | Area | Today | Gap |
 |---|---|---|
 | CLI verbs | `priority-wcf.mjs` has prepare/form/proc/table/interface | Promote to dual-transport contract; password/tabula auth |
-| airc | Python `priority_wcf.py` SOAP + WINRUN history | Vendor CLI; retire SOAP/WINRUN prepare default (D5, after #9128) |
+| airc | Python `priority_wcf.py` SOAP + WINRUN history | Vendor CLI; retire SOAP/WINRUN prepare default (D5, after #9128) — gated by FR #849 checklist |
 | SaaS table create | `sqlProfile` / MSSQL gate | Web-SDK dictionary path (D3) |
 | Shell in loop | compile/install skills exist | Wire create→prepare→smoke→shell (D4) |
 | MCP bind | partial | Tools wrap CLI; agent FR only on tooling fail (D6) |
