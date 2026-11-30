@@ -313,4 +313,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Intake PRs saying Closes nothing need MRB body edit to Closes owner/repo#N when queue id matches the tracking issue.
 <!-- harvest-tip:intake-in_4be756e71e7646f8 -->
 - Upstream scripts/ in vendor tree: relocate CredMan PS1 and patch credentials.mjs before PIN hashes.
+<!-- harvest-tip:intake-in_ens_37a191f07194 -->
+- PriorityAgent OData: PRIORITY_AGENT_ODATA_TIMEOUT_SEC + IsTimeoutFailure + odataPrecheck retry loop
 <!-- harvest-lessons-eof -->
