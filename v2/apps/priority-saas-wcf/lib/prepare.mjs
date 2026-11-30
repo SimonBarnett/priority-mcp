@@ -7,6 +7,81 @@ import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
 
+/**
+ * FR #847: deterministic prepare stdout — failures never ship with errors: [].
+ * @param {unknown} errors
+ * @param {{ reason?: string, gate?: object, message?: string, stage?: string, name?: string, kind?: string }} ctx
+ */
+export function ensurePrepareErrors(errors, ctx = {}) {
+  const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
+  if (list.length > 0) return list;
+
+  const gate = ctx.gate && typeof ctx.gate === 'object' ? ctx.gate : null;
+  const parts = [];
+  if (ctx.reason) parts.push(String(ctx.reason));
+  if (ctx.stage && ctx.stage !== ctx.reason) parts.push(`stage=${ctx.stage}`);
+  if (ctx.kind) parts.push(`kind=${ctx.kind}`);
+  if (ctx.name) parts.push(`name=${ctx.name}`);
+  if (gate?.status) parts.push(`gate.status=${gate.status}`);
+  const gateText = [gate?.message, gate?.hint].find((v) => v && String(v).trim() !== '');
+  if (gateText) parts.push(String(gateText).trim());
+  if (ctx.message && !gateText) parts.push(String(ctx.message));
+
+  const text =
+    parts.filter(Boolean).join('; ') ||
+    'prepare failed with no structured errors (FORMPREPERRS / walk / gate)';
+
+  let source = 'prepare';
+  if (ctx.stage === 'FORMPREPERRS' || String(ctx.reason || '').includes('formprep')) {
+    source = 'FORMPREPERRS';
+  } else if (gate?.source) {
+    source = String(gate.source);
+  } else if (gate?.status) {
+    source = 'gate';
+  } else if (ctx.stage) {
+    source = String(ctx.stage);
+  }
+
+  return [{ source, severity: 'Blocker', text }];
+}
+
+/** @param {object} result */
+export function sealPrepareResult(result) {
+  if (!result || typeof result !== 'object') return result;
+  if (result.ok === true) {
+    if (!Array.isArray(result.errors)) result.errors = [];
+    return result;
+  }
+  result.errors = ensurePrepareErrors(result.errors, {
+    reason: result.reason,
+    gate: result.gate,
+    message: result.message,
+    stage: result.stage,
+    name: result.name,
+    kind: result.kind,
+  });
+  return result;
+}
+
+/**
+ * Merge CLI fail() extra with prepare fields; enforce errors[] when ok:false.
+ * @param {string} reason
+ * @param {object} extra
+ */
+export function prepareFailExtra(reason, extra = {}) {
+  const out = { ...extra };
+  if (out.ok === true) return out;
+  out.errors = ensurePrepareErrors(out.errors, {
+    reason,
+    gate: out.gate,
+    message: out.message,
+    stage: out.stage,
+    name: out.name,
+    kind: out.kind,
+  });
+  return out;
+}
+
 export function prepareKindDefaults(kind) {
   const k = String(kind || '')
     .trim()
@@ -203,7 +278,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
 
   // FR #411: interface prepare must not invent a proc (CLI gates before login; this is the belt).
   if (defaults.kind === 'interface' && !String(defaults.proc || '').trim()) {
-    return {
+    return sealPrepareResult({
       ok: false,
       walkOk: false,
       preparedClaim: false,
@@ -213,7 +288,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
       name,
       messages,
       errors,
-    };
+    });
   }
 
   let beforeGate = null;
@@ -228,7 +303,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     procOverride: opts.proc,
   });
   if (!started.ok) {
-    return {
+    return sealPrepareResult({
       ok: false,
       walkOk: false,
       preparedClaim: false,
@@ -238,7 +313,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
       ...started,
       messages,
       errors,
-    };
+    });
   }
 
   const walk = await walkProcSteps(started.step, {
@@ -249,7 +324,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     onNeedsInput: opts.onNeedsInput,
   });
   if (walk.reason === 'needs_input') {
-    return {
+    return sealPrepareResult({
       ok: false,
       walkOk: false,
       preparedClaim: false,
@@ -267,7 +342,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
       errors,
       messages,
       urls: walk.urls || [],
-    };
+    });
   }
   errors.push(...walk.errors);
 
@@ -321,7 +396,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
   } else if (walkOk && !preparedClaim && gateStatus === 'skipped') {
     reason = 'prepare_gate_skipped';
   }
-  return {
+  return sealPrepareResult({
     ok: walkOk && preparedClaim,
     walkOk,
     preparedClaim,
@@ -339,5 +414,5 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     gate,
     messages,
     urls: walk.urls || [],
-  };
+  });
 }

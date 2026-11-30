@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "reason": "prepare_gate_failed",
+  "kind": "procedure",
+  "name": "Z_PROC_STUB",
+  "walkOk": true,
+  "preparedClaim": false,
+  "gate": { "status": "lastprep_unchanged", "preparedClaim": false },
+  "errors": [
+    {
+      "source": "gate",
+      "severity": "Blocker",
+      "text": "EXAMPLE stub — OData gate did not advance LASTPREPDATE"
+    }
+  ],
+  "retryable": false
+}

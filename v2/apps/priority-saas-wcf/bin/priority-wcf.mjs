@@ -28,7 +28,7 @@ import {
   formDeletePositionedRow,
   parseFormRowsLimit,
 } from '../lib/form.mjs';
-import { runPrepare } from '../lib/prepare.mjs';
+import { runPrepare, prepareFailExtra } from '../lib/prepare.mjs';
 import { runProcStart, runProcContinue } from '../lib/proc.mjs';
 import { loadProcTextFile, writeProcTextViaExecForm, readProcText } from '../lib/proc-text.mjs';
 import { loadInputsFile } from '../lib/inputs-file.mjs';
@@ -944,13 +944,24 @@ async function cmdForm(sub) {
 async function cmdPrepare(kind) {
   const name =
     reqString('name', '--name') || reqString('form', '--form') || arg('--form');
-  if (!name) return fail('name_required', { need: '--name <ENAME> or request.name' });
+  if (!name) {
+    return fail(
+      'name_required',
+      prepareFailExtra('name_required', {
+        need: '--name <ENAME> or request.name',
+        action: 'prepare.' + String(kind || '').toLowerCase(),
+      }),
+    );
+  }
   const k = String(kind || '').toLowerCase();
   if (!['form', 'procedure', 'report', 'interface'].includes(k)) {
-    return fail('prepare_kind_required', {
-      need: 'prepare form|procedure|report|interface',
-      got: kind,
-    });
+    return fail(
+      'prepare_kind_required',
+      prepareFailExtra('prepare_kind_required', {
+        need: 'prepare form|procedure|report|interface',
+        got: kind,
+      }),
+    );
   }
 
   // FR #411 / FR-029: pin interface prep proc from config before any login.
@@ -960,12 +971,19 @@ async function cmdPrepare(kind) {
       arg('--interface-prep', '') || defaultInterfacePrepPath(ROOT);
     const pinned = loadInterfacePrepConfig(prepPath);
     if (!pinned.ok) {
-      return fail(pinned.reason || 'interface_prep_unknown', {
-        action: 'prepare.interface',
-        path: pinned.path,
-        detail: pinned.detail,
-        name,
-      }, 2);
+      const reason = pinned.reason || 'interface_prep_unknown';
+      return fail(
+        reason,
+        prepareFailExtra(reason, {
+          action: 'prepare.interface',
+          path: pinned.path,
+          detail: pinned.detail,
+          name,
+          kind: 'interface',
+          stage: reason,
+        }),
+        2,
+      );
     }
     interfaceProc = pinned.proc;
   }
@@ -983,34 +1001,48 @@ async function cmdPrepare(kind) {
       dump('prepare.json', result);
       if (result.reason === 'needs_input') {
         dump('needs-input.json', result.snapshot || { options: result.options });
-        return fail('needs_input', {
-          action: 'prepare.' + k,
-          instanceId: instance.id,
-          options: result.options,
-        });
+        return fail(
+          'needs_input',
+          prepareFailExtra('needs_input', {
+            action: 'prepare.' + k,
+            instanceId: instance.id,
+            options: result.options,
+            ...result,
+          }),
+        );
       }
       if (result.reason === 'interface_prep_unknown') {
-        return fail('interface_prep_unknown', {
-          action: 'prepare.' + k,
-          instanceId: instance.id,
-          ...result,
-        }, 2);
+        return fail(
+          'interface_prep_unknown',
+          prepareFailExtra('interface_prep_unknown', {
+            action: 'prepare.' + k,
+            instanceId: instance.id,
+            ...result,
+          }),
+          2,
+        );
       }
       if (!result.walkOk) {
-        return fail('prepare_walk_failed', {
-          action: 'prepare.' + k,
-          instanceId: instance.id,
-          tokenSource,
-          ...result,
-        });
+        return fail(
+          'prepare_walk_failed',
+          prepareFailExtra('prepare_walk_failed', {
+            action: 'prepare.' + k,
+            instanceId: instance.id,
+            tokenSource,
+            ...result,
+          }),
+        );
       }
       if (!result.preparedClaim && !hasFlag('--no-gate')) {
-        return fail('prepare_gate_failed', {
-          action: 'prepare.' + k,
-          instanceId: instance.id,
-          tokenSource,
-          ...result,
-        });
+        return fail(
+          'prepare_gate_failed',
+          prepareFailExtra('prepare_gate_failed', {
+            action: 'prepare.' + k,
+            instanceId: instance.id,
+            tokenSource,
+            ...result,
+          }),
+        );
       }
       return ok({
         action: 'prepare.' + k,
