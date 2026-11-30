@@ -28,7 +28,8 @@ import {
   formDeletePositionedRow,
   parseFormRowsLimit,
 } from '../lib/form.mjs';
-import { runPrepare, prepareFailExtra } from '../lib/prepare.mjs';
+import { runPrepare, prepareFailExtra, resolveScopedPrepareName } from '../lib/prepare.mjs';
+import { editNamedEntity } from '../lib/entity-edit.mjs';
 import { runProcStart, runProcContinue } from '../lib/proc.mjs';
 import { loadProcTextFile, writeProcTextViaExecForm, readProcText } from '../lib/proc-text.mjs';
 import { loadInputsFile } from '../lib/inputs-file.mjs';
@@ -100,6 +101,7 @@ Object kinds: table, form, report, procedure, interface.
   whoami  --instance <id>
   companies --instance <id>  (see: help companies)
   form start|rows|set|save|subform|columns|new|delete|action  (see: help form)
+  entity edit form|procedure|report|interface --instance <id> --name <ENAME>  (see: help entity)
   prepare form|procedure|report|interface --instance <id> --name <ENAME>  (see: help prepare)
   proc start|continue --instance <id>  (see: help proc)
   table exists --instance <id> --name <TNAME>  (see: help table)
@@ -112,7 +114,7 @@ Object kinds: table, form, report, procedure, interface.
   --dry-run               resolve instance + verb; print instanceId, verb, write; no login
   --confirm-errors        auto-dismiss SDK error dialogs (default: leave them for the agent)
   help
-  help <verb>   form|prepare|proc|table|interface|report|companies|batch
+  help <verb>   form|entity|prepare|proc|table|interface|report|companies|batch
 
 Env:
   PRIORITY_SAAS_WCF_INSTANCES  allowlist JSON (default %USERPROFILE%\\.priority-saas-wcf\\instances.json)
@@ -166,6 +168,14 @@ Form verbs (one screen):
   Parent --filter / request.filter is applied before startSubForm (FR #697; same as form rows).
 
 Writes need allowLive: true. Never invent ENAME. Never log tokens.
+`,
+  entity: `help entity
+
+  entity edit form|procedure|report|interface --instance <id> --name <ENAME> --fields '{...}' [--prepare]
+
+Opens the dictionary catalog (EFORM / EXEC / FORMINTERFACES) with an ENAME filter only.
+Writes need allowLive: true. Optional --prepare runs named prepare for the same ENAME after save.
+Never --names, --all, or bulk pending prep (FR #854).
 `,
   prepare: `help prepare
 
@@ -942,18 +952,25 @@ async function cmdForm(sub) {
 }
 
 async function cmdPrepare(kind) {
-  const name =
-    reqString('name', '--name') || reqString('form', '--form') || arg('--form');
-  if (!name) {
+  const k = String(kind || '').toLowerCase();
+  const scoped = resolveScopedPrepareName({
+    argv: process.argv,
+    requestDoc,
+    nameFromRequest: reqString('name', '--name'),
+    nameFromFlag: arg('--name'),
+    nameFromFormFlag: reqString('form', '--form') || arg('--form'),
+  });
+  if (!scoped.ok) {
     return fail(
-      'name_required',
-      prepareFailExtra('name_required', {
-        need: '--name <ENAME> or request.name',
-        action: 'prepare.' + String(kind || '').toLowerCase(),
+      scoped.reason || 'name_required',
+      prepareFailExtra(scoped.reason || 'name_required', {
+        ...scoped,
+        action: 'prepare.' + k,
       }),
+      2,
     );
   }
-  const k = String(kind || '').toLowerCase();
+  const name = scoped.name;
   if (!['form', 'procedure', 'report', 'interface'].includes(k)) {
     return fail(
       'prepare_kind_required',
@@ -1049,6 +1066,78 @@ async function cmdPrepare(kind) {
         instanceId: instance.id,
         tokenSource,
         ...result,
+      });
+    },
+    { write: true },
+  );
+}
+
+async function cmdEntityEdit(kind) {
+  const scoped = resolveScopedPrepareName({
+    argv: process.argv,
+    requestDoc,
+    nameFromRequest: reqString('name', '--name'),
+    nameFromFlag: arg('--name'),
+  });
+  if (!scoped.ok) {
+    return fail(scoped.reason || 'name_required', scoped, 2);
+  }
+  const name = scoped.name;
+  const k = String(kind || '').toLowerCase();
+  if (!['form', 'procedure', 'report', 'interface'].includes(k)) {
+    return fail('entity_kind_required', {
+      need: 'entity edit form|procedure|report|interface',
+      got: kind,
+    });
+  }
+  const fields = fieldsFromRequestOrFlag(requestDoc, arg('--fields', '{}'));
+  if (Object.keys(fields).length < 1) {
+    return fail('fields_required', { need: '--fields JSON or request.fields' }, 2);
+  }
+  const chainPrepare = hasFlag('--prepare');
+  return withSession(
+    async ({ instance, session, dump, tokenSource, accessToken }) => {
+      const messages = [];
+      const edited = await editNamedEntity(session, instance, k, name, fields, { messages });
+      dump('entity-edit.json', edited);
+      if (!edited.ok) {
+        return fail(edited.reason || 'entity_edit_failed', {
+          action: 'entity.edit.' + k,
+          instanceId: instance.id,
+          ...edited,
+        });
+      }
+      let prepareResult = null;
+      if (chainPrepare) {
+        let interfaceProc;
+        if (k === 'interface') {
+          const prepPath = arg('--interface-prep', '') || defaultInterfacePrepPath(ROOT);
+          const pinned = loadInterfacePrepConfig(prepPath);
+          if (!pinned.ok) {
+            return fail(pinned.reason || 'interface_prep_unknown', {
+              action: 'entity.edit.' + k,
+              instanceId: instance.id,
+              name,
+              ...pinned,
+            }, 2);
+          }
+          interfaceProc = pinned.proc;
+        }
+        prepareResult = await runPrepare(session, instance, k, name, {
+          proc: k === 'interface' ? interfaceProc : arg('--proc') || undefined,
+          gate: !hasFlag('--no-gate'),
+          accessToken: accessToken || '',
+          messages,
+        });
+        dump('prepare.json', prepareResult);
+      }
+      return ok({
+        action: 'entity.edit.' + k,
+        instanceId: instance.id,
+        tokenSource,
+        ...edited,
+        ...(chainPrepare ? { prepare: prepareResult } : {}),
+        messages,
       });
     },
     { write: true },
@@ -1466,6 +1555,17 @@ async function main() {
       });
     return cmdForm(sub);
   }
+  if (verb === 'entity') {
+    const sub = (process.argv[3] || '').toLowerCase();
+  if (!sub || sub !== 'edit') {
+      return fail('entity_sub_required', { need: 'edit form|procedure|report|interface' });
+    }
+    const kind = (process.argv[4] || '').toLowerCase();
+    if (!kind) {
+      return fail('entity_kind_required', { need: 'form|procedure|report|interface' });
+    }
+    return cmdEntityEdit(kind);
+  }
   if (verb === 'prepare') {
     const kind = (process.argv[3] || '').toLowerCase();
     if (!kind) {
@@ -1495,7 +1595,7 @@ async function main() {
   }
   return fail('unknown_verb', {
     verb,
-    hint: 'probe|session|whoami|companies|form|prepare|proc|report|table|interface|batch|help',
+    hint: 'probe|session|whoami|companies|form|entity|prepare|proc|report|table|interface|batch|help',
   });
 }
 

@@ -3,9 +3,73 @@
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
  */
 import { formStart, formGetRows } from './form.mjs';
+import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
+
+/**
+ * FR #854: prepare and post-edit flows accept exactly one ENAME — never bulk pending.
+ */
+export function resolveScopedPrepareName({
+  argv = [],
+  requestDoc = null,
+  nameFromRequest = '',
+  nameFromFlag = '',
+  nameFromFormFlag = '',
+} = {}) {
+  if (argv.includes('--names') || argv.includes('--all') || argv.includes('--pending')) {
+    return {
+      ok: false,
+      reason: 'unscoped_prepare_names',
+      need: 'single --name <ENAME> (never --names, --all, or --pending)',
+    };
+  }
+  if (requestDoc && Object.prototype.hasOwnProperty.call(requestDoc, 'names')) {
+    const names = requestDoc.names;
+    if (Array.isArray(names)) {
+      if (names.length !== 1) {
+        return {
+          ok: false,
+          reason: 'unscoped_prepare_names',
+          detail: 'request.names_must_be_one',
+          need: 'request.name or a single-element request.names',
+        };
+      }
+      const only = String(names[0] || '').trim();
+      if (!only) {
+        return { ok: false, reason: 'name_required', need: '--name <ENAME> or request.name' };
+      }
+      return resolveSinglePrepareName(only);
+    }
+    return {
+      ok: false,
+      reason: 'unscoped_prepare_names',
+      detail: 'request.names_not_array',
+    };
+  }
+  const name = String(nameFromRequest || nameFromFlag || nameFromFormFlag || '').trim();
+  if (!name) {
+    return { ok: false, reason: 'name_required', need: '--name <ENAME> or request.name' };
+  }
+  return resolveSinglePrepareName(name);
+}
+
+function resolveSinglePrepareName(name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) {
+    return { ok: false, reason: 'name_required', need: '--name <ENAME> or request.name' };
+  }
+  if (trimmed === '*' || trimmed.includes(',') || trimmed.includes(';')) {
+    return {
+      ok: false,
+      reason: 'unscoped_prepare_names',
+      need: 'one ENAME literal (no wildcards or lists)',
+      name: trimmed,
+    };
+  }
+  return { ok: true, name: trimmed };
+}
 
 /**
  * FR #847: deterministic prepare stdout — failures never ship with errors: [].
@@ -163,11 +227,30 @@ export function rowToPrepError(row, wantedName) {
   };
 }
 
-export function collectFormPrepErrsFromRows(rows, wantedName) {
+/** FR #854: keep only errors for the named entity (reply budget). */
+export function rowMatchesPrepareScope(row, wantedName) {
+  if (!wantedName) return true;
+  const want = String(wantedName).trim().toUpperCase();
+  const en = String(row.ENAME || row.FORMNAME || row.NAME || '').trim().toUpperCase();
+  if (en && en === want) return true;
+  const item = rowToPrepError(row, wantedName);
+  if (!item) return false;
+  return Boolean(item.formHint);
+}
+
+export function collectFormPrepErrsFromRows(rows, wantedName, { scoped = true } = {}) {
   const out = [];
+  let omitted = 0;
   for (const row of rows || []) {
+    if (scoped && wantedName && !rowMatchesPrepareScope(row, wantedName)) {
+      omitted += 1;
+      continue;
+    }
     const item = rowToPrepError(row, wantedName);
     if (item) out.push(item);
+  }
+  if (scoped && omitted > 0) {
+    out.omittedUnscoped = omitted;
   }
   return out;
 }
@@ -203,17 +286,23 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
   try {
     errForm = await priority.formStart('FORMPREPERRS', onMsg, null, { company }, 1);
     ref.f = errForm;
+    if (wantedName && typeof errForm.setSearchFilter === 'function') {
+      await errForm.setSearchFilter(enameSearchFilter('ENAME', wantedName));
+    }
   } catch (e) {
     errors.push({
       source: 'FORMPREPERRS',
       severity: 'Info',
       text: 'FORMPREPERRS open failed: ' + String(e.message || e),
     });
-    return errors;
+    return { errors, formprepErrsOmitted: 0 };
   }
   try {
     const rows = await collectAllRows(errForm);
-    errors.push(...collectFormPrepErrsFromRows(rows, wantedName));
+    const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, { scoped: true });
+    const omitted = scopedErrs.omittedUnscoped || 0;
+    errors.push(...scopedErrs.filter((e) => e && e.source));
+    if (omitted > 0) errors._formprepOmitted = omitted;
   } catch (e) {
     errors.push({
       source: 'FORMPREPERRS',
@@ -222,7 +311,9 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
     });
   }
   await safeEnd(errForm);
-  return errors;
+  const omitted = errors._formprepOmitted || 0;
+  delete errors._formprepOmitted;
+  return { errors, formprepErrsOmitted: omitted };
 }
 
 async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
@@ -346,10 +437,12 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
   }
   errors.push(...walk.errors);
 
+  let formprepErrsOmitted = 0;
   if (defaults.errorForm === 'FORMPREPERRS') {
     const scraped = await scrapeFormPrepErrs(priority, instance.company, name, messages);
-    errors.push(...scraped);
-    if (!walk.ended && scraped.length === 0) {
+    formprepErrsOmitted = scraped.formprepErrsOmitted || 0;
+    errors.push(...scraped.errors);
+    if (!walk.ended && scraped.errors.length === 0) {
       errors.push({
         source: 'FORMPREPERRS',
         severity: 'Info',
@@ -410,6 +503,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     lastType: walk.lastType,
     ended: walk.ended,
     formprepErrs: errors.filter((e) => e.source === 'FORMPREPERRS').length,
+    ...(formprepErrsOmitted > 0 ? { formprepErrsOmitted } : {}),
     errors,
     gate,
     messages,

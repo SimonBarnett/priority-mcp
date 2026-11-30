@@ -13,7 +13,8 @@
 |--------|--------|
 | Session | `probe`, `session`, `whoami`, `companies` |
 | Form | `form start`, `form rows`, `form set`, `form save`, `form subform`, `form columns`, `form new`, `form delete`, `form action` |
-| Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` |
+| Entity | `entity edit form|procedure|report|interface` (ENAME-scoped dictionary edit; optional `--prepare`) |
+| Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` (exactly one `--name`; refuses `--names` / bulk) |
 | Procedure | `proc start`, `proc continue` |
 | Table | `table exists`, `table columns`, `table column add`, `table create` |
 | Interface | `interface list`, `interface run`, `interface map set` |
