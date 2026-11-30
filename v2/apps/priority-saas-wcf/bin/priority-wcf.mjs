@@ -196,7 +196,9 @@ proc text set writes --file through the EXEC form (allowLive). Does not prepare.
   table column add --instance <id> --name <TNAME> --column <COL> --type <T> --title <title>
   table create --instance <id> --name <TNAME> --request <file>
 
-Column add and table create need allowLive and sqlProfile. No sqlProfile is table_ddl_needs_sql before login.
+Column add needs allowLive and sqlProfile (no sqlProfile -> table_ddl_needs_sql before login).
+Table create needs allowLive: sqlProfile (SQL DDL) or instance.dictionaryForms.tableCreate (Web SDK dictionary walk; FR #852).
+No sqlProfile and no dictionaryForms.tableCreate -> table_ddl_needs_sql before login.
 Request JSON lists columns (name/type/title). Never a raw CREATE. Title longer than 20 is title_too_long before login.
 Never invent host/tenant.
 `,
@@ -1287,7 +1289,10 @@ async function cmdTable(sub) {
     }
     const picked = await resolveInstance();
     if (!picked.ok) return fail(picked.reason, picked);
-    if (!instanceHasSqlProfile(picked.instance)) {
+    if (
+      !instanceHasSqlProfile(picked.instance) &&
+      !(picked.instance.dictionaryForms && picked.instance.dictionaryForms.tableCreate)
+    ) {
       return fail('table_ddl_needs_sql', { instanceId: picked.instance.id, need: 'sqlProfile' }, 2);
     }
     return withSession(
