@@ -158,7 +158,7 @@ Form verbs (one screen):
   form new     --instance <id> --form <ENAME> --fields '{...}' [--fields-file <path>]
   form delete  --instance <id> --form <ENAME> --filter ... --confirm
   form action  --instance <id> --form <ENAME> --name <ACT> [--filter ...]
-  form start   --instance <id> --form <ENAME>
+  form start   --instance <id> --form <ENAME> | --name <ENAME> [--filter ...]
   form set     --instance <id> --form <ENAME> --fields '{...}' [--fields-file <path>] [--filter ...]
   form save    --instance <id> --form <ENAME> --fields '{...}' [--filter ...]
   form subform --instance <id> --form <PARENT> --subform <CHILD> [--rows] [--filter JSON | --request filter.json]
@@ -652,8 +652,10 @@ function fieldsForFormWrite() {
 }
 
 async function cmdForm(sub) {
-  const formName = reqString('form', '--form');
-  if (!formName) return fail('form_required', { need: '--form <ENAME> or request.form' });
+  const formName = reqString('name', '--name') || reqString('form', '--form');
+  if (!formName) {
+    return fail('form_required', { need: '--form <ENAME> or --name <ENAME> or request.form|name' });
+  }
   if (sub === 'delete' && !hasFlag('--confirm')) {
     return fail('confirm_required', { need: '--confirm' }, 2);
   }
@@ -841,6 +843,34 @@ async function cmdForm(sub) {
           });
         }
 
+        // FR #850: smoke open after prepare — rows + messages JSON.
+        if (sub === 'start') {
+          const filterRaw = reqRawJson('filter', '--filter');
+          const filter = parseFilter(filterRaw);
+          const smoke = await runFormStartSmoke(session, instance, formName, { filter });
+          if (!smoke.ok) {
+            return fail(smoke.reason || 'form_start_failed', {
+              action: 'form.start',
+              instanceId: instance.id,
+              form: formName,
+              message: smoke.message,
+              messages: smoke.messages,
+              errors: smoke.errors,
+            });
+          }
+          dump('form-start.json', { ...smoke, instanceId: instance.id, messages: smoke.messages });
+          return ok({
+            action: 'form.start',
+            instanceId: instance.id,
+            form: smoke.form,
+            columns: smoke.columns,
+            count: smoke.count,
+            rows: smoke.rows,
+            messages: smoke.messages,
+            errors: smoke.errors,
+          });
+        }
+
         const filterRaw = reqRawJson('filter', '--filter');
 
         if (sub === 'delete') {
@@ -881,13 +911,6 @@ async function cmdForm(sub) {
         }
 
         form = await openFilteredForm(session, instance, formName, filterRaw, messages);
-
-        if (sub === 'start') {
-          const cols = form.columns ? Object.keys(form.columns) : [];
-          dump('form-start.json', { form: formName, columns: cols, messages });
-          await safeEnd(form);
-          return ok({ action: 'form.start', instanceId: instance.id, form: formName, columns: cols, messages });
-        }
 
         if (sub === 'set' || sub === 'save') {
           const fields =

@@ -29,6 +29,74 @@ export async function formStart(priority, ename, company, { messages = [] } = {}
   return form;
 }
 
+/** Map SDK messageHandler bag to contract errors[]. */
+export function sdkMessagesToErrors(messages, { reason, message } = {}) {
+  const out = [];
+  for (const m of messages || []) {
+    const type = String(m?.type || 'error').toLowerCase();
+    let severity = 'Info';
+    if (type === 'error') severity = 'Blocker';
+    else if (type === 'warning') severity = 'Warning';
+    out.push({
+      source: 'sdk',
+      severity,
+      text: String(m?.message || ''),
+    });
+  }
+  if (out.length === 0 && message) {
+    out.push({ source: 'cli', severity: 'Blocker', text: String(message) });
+  } else if (out.length === 0 && reason) {
+    out.push({ source: 'cli', severity: 'Blocker', text: String(reason) });
+  }
+  return out;
+}
+
+/**
+ * FR #850: smoke open after prepare — structured rows + messages (read-only).
+ * @param {object} session
+ * @param {object} instance
+ * @param {string} ename
+ * @param {object} [opts]
+ * @param {object|null} [opts.filter] parsed search filter
+ * @param {number} [opts.fromRow=1]
+ */
+export async function runFormStartSmoke(session, instance, ename, opts = {}) {
+  const formName = String(ename || '').trim();
+  if (!formName) return { ok: false, reason: 'form_required' };
+  const messages = [];
+  const fromRow = Number(opts.fromRow) > 0 ? Number(opts.fromRow) : 1;
+  try {
+    const form = await formStart(session.priority, formName, instance.company, { messages });
+    if (opts.filter) {
+      await form.setSearchFilter(opts.filter);
+    }
+    const columns = formColumnsMeta(form);
+    const got = await formGetRows(form, fromRow);
+    await safeEnd(form);
+    return {
+      ok: true,
+      form: formName,
+      columns,
+      count: got.count,
+      rows: got.rows,
+      messages,
+      errors: sdkMessagesToErrors(messages),
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      reason: 'form_start_failed',
+      form: formName,
+      message: String(e.message || e),
+      messages,
+      errors: sdkMessagesToErrors(messages, {
+        reason: 'form_start_failed',
+        message: String(e.message || e),
+      }),
+    };
+  }
+}
+
 /**
  * FR #395 / FR-013: field names + types from form.columns only (never getRows).
  * @returns {{ name: string, type: string }[]}
