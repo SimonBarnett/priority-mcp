@@ -139,6 +139,11 @@ function validateRow(row) {
     const n = String(row.sqlProfile.name || row.sqlProfile.id || '').trim();
     sqlProfile = n ? { name: n } : { present: true };
   }
+  // FR #852: dictionary generator form pins (paths/names only — never secrets).
+  let dictionaryForms = null;
+  if (row.dictionaryForms && typeof row.dictionaryForms === 'object' && !Array.isArray(row.dictionaryForms)) {
+    dictionaryForms = row.dictionaryForms;
+  }
   return {
     ok: true,
     instance: {
@@ -159,6 +164,7 @@ function validateRow(row) {
       ...(odataBase ? { odataBase } : {}),
       ...(odataPrepPath ? { odataPrepPath } : {}),
       ...(sqlProfile ? { sqlProfile } : {}),
+      ...(dictionaryForms ? { dictionaryForms } : {}),
       url: `https://${host}`,
       webuiUrl: `https://${host}/webui/${tenant}`,
     },

@@ -15,7 +15,7 @@
 | Form | `form start`, `form rows`, `form set`, `form save`, `form subform`, `form columns`, `form new`, `form delete`, `form action` |
 | Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` |
 | Procedure | `proc start`, `proc continue` |
-| Table | `table exists`, `table columns`, `table column add`, `table create` |
+| Table | `table exists`, `table columns`, `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852) |
 | Interface | `interface list`, `interface run`, `interface map set` |
 | Report | `report run` |
 | Batch | `batch` (reads `request.json`) |
