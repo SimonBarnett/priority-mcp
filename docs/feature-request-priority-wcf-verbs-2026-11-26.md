@@ -89,6 +89,10 @@ LOCKED — **service** (thin CLI + transports). No product web UI.
 
 Operator order for D1→D5 handoff: **tag** the thin CLI on priority-mcp → **vendor** that SHA into bobiverse `airc/priority-worker` (#10026) → **then** flip airc prepare defaults to the vendored CLI (#10029). Never merge the default-switch work before the vendor pin matches the tag. Full steps: [airc-vendor-bump-before-prepare-default-checklist.md](./airc-vendor-bump-before-prepare-default-checklist.md).
 
+## Dictionary TAKE before shell (FR #856)
+
+After CLI create/prepare/smoke on DEV, link the right **TAKE\*** / **DBI** rows on Revision Steps before `priority-shell-compile`. Entity-kind matrix and shell-compile cross-links: [dictionary-take-version-revision-dev.md](./dictionary-take-version-revision-dev.md).
+
 ## Gap vs current tree
 
 | Area | Today | Gap |
