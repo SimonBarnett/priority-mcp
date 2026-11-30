@@ -203,6 +203,14 @@ node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name 
 - OIDC user needs **API License** for WCF login. If login returns API License, tick REST on the user (approved env) or use PAT + OData/MCP for dictionary work.
 - For FORMTRIG/EFORM inventory on Cloud, prefer PAT OData / MCP over this client.
 
+## Live prepare proof (FR #848)
+
+`scripts/priority-live-prepare-proof.mjs` runs **prepare form** on two pinned transports: tabula password (DEV) and SaaS Bearer. Secrets only from `C:\passwords` / CredMan via the allowlist. Evidence JSON is written under `v2/tests/live-prepare-proof-fr848/` (redacted). CI: `npm test` dry-runs the harness and fails when committed `evidence*.json` files contain JWTs or raw secret keys. Machine-local only — set `allowLive: true` on both rows. See `v2/tests/live-prepare-proof-fr848/README.md`.
+
+```powershell
+node scripts\priority-live-prepare-proof.mjs run --dry-run --instances <allowlist.json>
+```
+
 ## DEV cycle helper (FR #855)
 
 `scripts/priority-dev-cycle.mjs` chains **create → prepare → smoke → shell-compile** with deterministic JSON per step and stops on the first `ok: false`. The shell step reads `PrepareUpgradeEname` / `InstallUpgradeEname` from `v2/plugins/priority-shell-compile/pin.json` (never invented ENAMEs). Pin generator forms under `dictionaryForms.entityCreate` on the allowlist row for stub create; table create uses `dictionaryForms.tableCreate` (FR #852).

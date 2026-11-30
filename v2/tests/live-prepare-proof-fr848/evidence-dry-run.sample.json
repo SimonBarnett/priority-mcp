@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "fr": 848,
+  "action": "live-prepare-proof",
+  "dryRun": true,
+  "machine": "redqueen",
+  "at": "2026-11-30T12:14:22.564Z",
+  "formName": "WWWSHOWCUST",
+  "instancesPath": "C:\\Windows\\TEMP\\fr848-TUhdIg\\instances.json",
+  "pinsPath": "C:\\ai\\worktrees\\priority-mcp\\fr-848\\v2\\apps\\priority-saas-wcf\\fixtures\\live-prepare-proof-fr848.pins.json",
+  "proofs": [
+    {
+      "key": "tabula-dev",
+      "instanceId": "ce-priority-dev",
+      "authMode": "password",
+      "ok": true,
+      "exitCode": 0,
+      "prepare": {
+        "ok": true,
+        "instanceId": "ce-priority-dev",
+        "verb": "prepare.form",
+        "write": true,
+        "action": "prepare.form",
+        "dryRun": true,
+        "formName": "WWWSHOWCUST"
+      }
+    },
+    {
+      "key": "saas-bearer",
+      "instanceId": "saas-dev",
+      "authMode": "bearer",
+      "ok": true,
+      "exitCode": 0,
+      "prepare": {
+        "ok": true,
+        "instanceId": "saas-dev",
+        "verb": "prepare.form",
+        "write": true,
+        "action": "prepare.form",
+        "dryRun": true,
+        "formName": "WWWSHOWCUST"
+      }
+    }
+  ]
+}
