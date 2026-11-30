@@ -313,4 +313,16 @@ books use `harvest-agent-skills` pointing at their home.)
 - Intake PRs saying Closes nothing need MRB body edit to Closes owner/repo#N when queue id matches the tracking issue.
 <!-- harvest-tip:intake-in_4be756e71e7646f8 -->
 - Upstream scripts/ in vendor tree: relocate CredMan PS1 and patch credentials.mjs before PIN hashes.
+<!-- harvest-tip:intake-in_ens_37a191f07194 -->
+- PriorityAgent OData: PRIORITY_AGENT_ODATA_TIMEOUT_SEC + IsTimeoutFailure + odataPrecheck retry loop
+<!-- harvest-tip:intake-in_ens_a2a4fe71dc96 -->
+- FR-844 guard test_fr844_shared-thin-cli-contract.test.mjs is the fail-when for a second prepare client beside priority-wcf.mjs
+<!-- harvest-tip:intake-in_3878d929076b46a2 -->
+- Pin resolve must reject traversal in PIN entry; wcf-cli needs --from-airc not ambient AIRC_PRIORITY_OWNED alone
+<!-- harvest-tip:intake-in_537e245ac0d747bc -->
+- Dictionary stub create = stub create --type form|procedure|report|interface on generator catalog form via formInsertRow; Z-prefix enforced before login
+<!-- harvest-tip:intake-in_5c4c43867377476f -->
+- procSmokeReply whitelist keeps walkSteps off agent stdout; dump files hold full walk
+<!-- harvest-tip:intake-in_852b19fcbee04b5a -->
+- Pin priority-web-sdk exact semver in package.json; bobiverse vendors from tagged priority-mcp SHA per docs/wcf-cli-vendor-bobiverse.md
 <!-- harvest-lessons-eof -->
