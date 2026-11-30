@@ -311,4 +311,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Docs-only priority-mcp FRs still hit launcher.Tests in validate CI; MRB PASS when pytest FR tests green and failure is pre-existing TestFr815.
 <!-- harvest-tip:intake-in_ens_9fe9dcff0835 -->
 - Intake PRs saying Closes nothing need MRB body edit to Closes owner/repo#N when queue id matches the tracking issue.
+<!-- harvest-tip:intake-in_4be756e71e7646f8 -->
+- Upstream scripts/ in vendor tree: relocate CredMan PS1 and patch credentials.mjs before PIN hashes.
 <!-- harvest-lessons-eof -->
