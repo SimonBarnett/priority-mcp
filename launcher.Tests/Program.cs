@@ -155,6 +155,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-931: sales-order tool rejects non-SO id", TestFr931SalesOrderRequiresSoPrefix),
     ("FR-931: missing order is not exit zero", TestFr931MissingOrderNotSuccess),
     ("FR-931: read-sales-order tool wired in Program", TestFr931ProgramExposesReadSalesOrderTool),
+    ("FR-953: OData HttpClient default timeout is 60s", TestFr953ODataDefaultTimeout),
+    ("FR-953: IsTimeoutFailure detects HttpClient.Timeout cancel", TestFr953ODataTimeoutDetection),
+    ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2589,6 +2592,35 @@ static void TestFr928CredentialHandoffGuards()
     Assert(CredentialHandoffGuards.SkipODataLoginPrecheck(true) == true, "handoff skips OData");
     Assert(CredentialHandoffGuards.AllowNewCustomerGitcust(false), "normal path allows gitcust");
     Assert(!CredentialHandoffGuards.AllowNewCustomerGitcust(true), "handoff blocks gitcust");
+}
+
+static void TestFr953ODataDefaultTimeout()
+{
+    Assert(ODataCustomerFetcher.DefaultTimeoutSeconds == 60, "default OData timeout");
+    string? fetcherPath = FindRepoFilePath("launcher", "ODataCustomerFetcher.cs");
+    Assert(fetcherPath is not null, "ODataCustomerFetcher.cs");
+    string text = File.ReadAllText(fetcherPath!);
+    Assert(text.Contains("PRIORITY_AGENT_ODATA_TIMEOUT_SEC", StringComparison.Ordinal), "documents env");
+    Assert(!text.Contains("FromSeconds(20)", StringComparison.Ordinal), "removed 20s default");
+}
+
+static void TestFr953ODataTimeoutDetection()
+{
+    var ex = new TaskCanceledException(
+        "The request was canceled due to the configured HttpClient.Timeout of 20 seconds elapsing.");
+    Assert(ODataCustomerFetcher.IsTimeoutFailure(ex), "HttpClient timeout message");
+    Assert(!ODataCustomerFetcher.IsTimeoutFailure(new InvalidOperationException("not allowed")),
+        "other errors are not timeouts");
+}
+
+static void TestFr953ProgramODataRetryPick()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("odataPrecheck:", StringComparison.Ordinal), "retry loop label");
+    Assert(src.Contains("OData timed out:", StringComparison.Ordinal), "timeout prompt");
+    Assert(src.Contains("\"Retry\", \"Cancel\"", StringComparison.Ordinal), "retry/cancel choices");
+    Assert(src.Contains("ODataCustomerFetcher.IsTimeoutFailure", StringComparison.Ordinal), "timeout gate");
+    Assert(src.Contains("FR #953", StringComparison.Ordinal), "cites FR #953");
 }
 
 static void TestFr928ProgramWiresCredentialHandoff()

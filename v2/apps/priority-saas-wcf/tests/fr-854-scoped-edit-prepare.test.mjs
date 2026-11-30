@@ -53,6 +53,23 @@ test('resolveScopedPrepareName refuses --names', () => {
   assert.equal(r.reason, 'unscoped_prepare_names');
 });
 
+test('resolveScopedPrepareName refuses --all and --pending', () => {
+  for (const flag of ['--all', '--pending']) {
+    const r = resolveScopedPrepareName({ argv: ['node', 'x', 'prepare', 'form', flag] });
+    assert.equal(r.ok, false, flag);
+    assert.equal(r.reason, 'unscoped_prepare_names', flag);
+  }
+});
+
+test('resolveScopedPrepareName refuses comma-separated name literals', () => {
+  const r = resolveScopedPrepareName({
+    argv: ['node', 'x'],
+    nameFromFlag: 'A,B',
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'unscoped_prepare_names');
+});
+
 test('resolveScopedPrepareName refuses request.names list', () => {
   const r = resolveScopedPrepareName({
     argv: ['node', 'x'],

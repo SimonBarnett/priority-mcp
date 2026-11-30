@@ -16,7 +16,8 @@
 | Entity | `entity edit form|procedure|report|interface` (ENAME-scoped dictionary edit; optional `--prepare`) |
 | Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` (exactly one `--name`; refuses `--names`, `--all`, `--pending`, and bulk) |
 | Procedure | `proc start`, `proc continue` |
-| Table | `table exists`, `table columns`, `table column add`, `table create` |
+| Table | `table exists`, `table columns`, `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852) |
+| Stub | `stub create` (generator forms EFORM / EPROG / EREP / EINTER; FR #853) |
 | Interface | `interface list`, `interface run`, `interface map set` |
 | Report | `report run` |
 | Batch | `batch` (reads `request.json`) |
@@ -48,6 +49,13 @@ Verbs: `prepare form`, `prepare procedure`, `prepare report`, `prepare interface
 
 Golden shapes: `v2/apps/priority-saas-wcf/fixtures/reply-prepare-*.json` (one success or fail exemplar per kind). Tests: `fr-847-prepare-deterministic.test.mjs`.
 
+### Proc start / report run smoke (FR #851)
+
+`proc start --instance <id> --name <ENAME>` and `report run --instance <id> --name <ENAME>` (alias `proc start --ptype R`) return agent smoke JSON with **`urls[]`** (from SDK `displayUrl` steps; may be empty) and **`errors[]`** (walk messages with `source`, `severity`, `text`). An ended walk with no URLs and no walk errors is **`ok: true`** with **`empty: true`** (exit 0). Blocker severity in `errors[]` yields **`ok: false`**. Stdout omits internal `walkSteps`; use dumps `proc.json` / `report.json` for full walk detail (`lib/proc-smoke.mjs`).
+
+Golden: `v2/apps/priority-saas-wcf/fixtures/reply-proc-start-smoke-empty.json`, `reply-report-run-smoke-blocker.json`  
+Tests: `v2/apps/priority-saas-wcf/tests/fr-851-proc-report-smoke.test.mjs`, `report-run.test.mjs`
+
 ## Process exit codes (FR #836 / FR-011)
 
 | Code | Meaning |
@@ -76,6 +84,14 @@ Hostile tests: `v2/apps/priority-saas-wcf/tests/fr-836-contract-schema.test.mjs`
 ## Airc default switch gate (FR #849)
 
 Bobiverse must **vendor-bump** the git pin of this app into `airc/priority-worker` (**tag → vendor → then flip default**). Do not merge bobiverse work that retires SOAP/WINRUN prepare defaults (#10029) until the vendor pin (#10026) matches a released priority-mcp tag. Checklist: [airc-vendor-bump-before-prepare-default-checklist.md](./airc-vendor-bump-before-prepare-default-checklist.md).
+
+## Agent playbook on CLI failure (FR #858) — CAST IRON
+
+When stdout JSON has **`"ok": false`** (any verb, including prepare):
+
+1. Treat `reason`, `errors[]`, and the process exit code as final for this attempt — do not improvise a second transport path.
+2. **Do not hand-walk SOAP** or invent WCF envelopes (no manual `SOAPAction`, raw `service.svc` bodies, WINRUN, or parallel clients). Use only `priority-wcf.mjs` / MCP tools bound to it (#842).
+3. **File an FR or issue on `SimonBarnett/priority-mcp`** via `tools\Report-FomprepIntakeIssue.ps1` with verb, instance id, redacted JSON, and intent. Missing capability → extend this package in a PR, not a one-off SOAP script.
 
 ## Related
 

@@ -354,6 +354,7 @@ static class Program
             }
             Info("OData " + ODataAllowlist.WebUrl);
             Info("Priority company " + ODataAllowlist.Company);
+            odataPrecheck:
             try
             {
                 var loginFetcher = new ODataCustomerFetcher();
@@ -363,8 +364,19 @@ static class Program
             catch (Exception ex)
             {
                 Err("OData connection failed: " + ex.Message);
-                Pause();
-                return 2;
+                if (!ODataCustomerFetcher.IsTimeoutFailure(ex))
+                {
+                    Pause();
+                    return 2;
+                }
+                // FR #953: slow OData — offer retry instead of quitting on the first timeout.
+                var retryPick = ConsolePick.PickListWithDismiss(new[] { "Retry", "Cancel" }, "OData timed out:");
+                if (retryPick.Dismiss == PickDismiss.Back || retryPick.Index is null or 1)
+                {
+                    Pause();
+                    return 0;
+                }
+                goto odataPrecheck;
             }
         }
 

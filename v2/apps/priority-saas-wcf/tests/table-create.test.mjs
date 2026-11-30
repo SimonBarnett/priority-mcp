@@ -1,5 +1,5 @@
 /**
- * FR #416 / FR-034: table create uses the same SQL gate as column add.
+ * FR #416 / FR-034 + FR #852: table create SQL gate or Web SDK dictionary forms.
  * Offline fakes only — no live SaaS / no secrets. Never emit raw CREATE.
  */
 import test from 'node:test';
@@ -10,6 +10,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTable } from '../lib/table.mjs';
+import {
+  createTableViaDictionaryForms,
+  resolveTableCreateDictionary,
+} from '../lib/table-dictionary.mjs';
 import { verbIsWrite } from '../lib/dry-run.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +88,105 @@ function runCreate(h) {
   );
 }
 
+test('FR #852: dictionaryForms without sqlProfile walks catalog + columns forms', async () => {
+  const steps = [];
+  const session = { priority: {} };
+  const instance = { company: 'co', dictionaryForms: { tableCreate: true } };
+  const r = await createTable(
+    session,
+    instance,
+    {
+      table: 'ZT1',
+      columns: [{ name: 'C1', type: 'CHAR', title: 'Cust' }],
+    },
+    {
+      formStart: async (_p, form) => {
+        steps.push(['formStart', form]);
+        return { name: form };
+      },
+      formInsertRow: async () => {
+        steps.push(['insertTable']);
+        return { set: 1, saved: true, via: 'saveRow' };
+      },
+      formSubformSetFields: async (_parent, child, fields) => {
+        steps.push(['subform', child, fields.CNAME]);
+        return { child: {}, set: { set: Object.keys(fields).length } };
+      },
+      safeEnd: async () => {},
+    },
+  );
+  assert.equal(r.ok, true);
+  assert.equal(r.via, 'dictionary_forms');
+  assert.deepEqual(
+    steps.map((s) => s[0]),
+    ['formStart', 'insertTable', 'subform'],
+  );
+});
+
+test('FR #852: missing dictionaryForms refuses dictionary_forms_unavailable', () => {
+  const r = resolveTableCreateDictionary({ id: 'saas' });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'dictionary_forms_unavailable');
+});
+
+test('MRB 958: empty tableCreate object refuses catalogForm_required', () => {
+  const r = resolveTableCreateDictionary({ dictionaryForms: { tableCreate: {} } });
+  assert.equal(r.ok, false);
+  assert.equal(r.detail, 'catalogForm_required');
+});
+
+test('MRB 958: sqlProfile wins when both sqlProfile and dictionaryForms are pinned', async () => {
+  let dictionaryWalk = 0;
+  const session = {
+    priority: {
+      createTable: async () => {},
+    },
+  };
+  const r = await createTable(
+    session,
+    {
+      sqlProfile: { name: 'dev-sql' },
+      dictionaryForms: { tableCreate: true },
+      allowLive: true,
+    },
+    { table: 'T1', columns: [{ name: 'C1', type: 'CHAR' }] },
+    {
+      formStart: async () => {
+        dictionaryWalk += 1;
+        return {};
+      },
+    },
+  );
+  assert.equal(r.ok, true);
+  assert.equal(r.via, 'sqlProfile');
+  assert.equal(dictionaryWalk, 0);
+});
+
+test('FR #852: SaaS allowlist row needs no sqlProfile when dictionaryForms pins forms', async () => {
+  const calls = { start: 0, insert: 0 };
+  const r = await createTableViaDictionaryForms(
+    { priority: {} },
+    { company: 'DEMO', dictionaryForms: { tableCreate: { catalogForm: 'CAT1', columnsForm: 'COLS1' } } },
+    { table: 'T2', columns: [{ name: 'X', type: 'INT' }] },
+    {
+      formStart: async () => {
+        calls.start += 1;
+        return {};
+      },
+      formInsertRow: async () => {
+        calls.insert += 1;
+        return { set: 1, saved: true };
+      },
+      formSubformSetFields: async () => ({ child: {}, set: { set: 2 } }),
+      safeEnd: async () => {},
+    },
+  );
+  assert.equal(r.ok, true);
+  assert.equal(calls.start, 1);
+  assert.equal(calls.insert, 1);
+  assert.equal(r.catalogForm, 'CAT1');
+});
+
 test('sqlProfile plus allowLive: one create call on the fake (no raw CREATE)', async () => {
   const calls = [];
   const session = {
@@ -106,6 +209,7 @@ test('sqlProfile plus allowLive: one create call on the fake (no raw CREATE)', a
   assert.equal(calls[0].table, 'T1');
   assert.equal(calls[0].columns[0].name, 'C1');
   assert.equal(JSON.stringify(calls[0]).includes('CREATE'), false);
+  assert.equal(r.via, 'sqlProfile');
 });
 
 test('No sqlProfile: login count 0 and reason table_ddl_needs_sql', () => {

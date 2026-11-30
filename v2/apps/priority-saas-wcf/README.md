@@ -95,6 +95,7 @@ node bin\priority-wcf.mjs companies --instance customer-saas-dev
 node bin\priority-wcf.mjs form start --instance customer-saas-dev --dry-run
 node bin\priority-wcf.mjs session --instance customer-saas-dev --form CUSTOMERS
 node bin\priority-wcf.mjs form start --instance customer-saas-dev --form CUSTOMERS
+node bin\priority-wcf.mjs form start --instance customer-saas-dev --name CUSTOMERS
 node bin\priority-wcf.mjs form columns --instance customer-saas-dev --form CUSTOMERS
 node bin\priority-wcf.mjs form rows  --instance customer-saas-dev --form CUSTOMERS
 node bin\priority-wcf.mjs form rows  --instance customer-saas-dev --form CUSTOMERS --filter "{\"field\":\"CUSTNAME\",\"fromval\":\"X\"}"
@@ -162,6 +163,8 @@ node bin\priority-wcf.mjs proc text set --instance customer-saas-dev --name MYPR
 node bin\priority-wcf.mjs table exists --instance customer-saas-dev --name CUSTOMERS
 node bin\priority-wcf.mjs table column add --instance customer-saas-dev --name T1 --column C1 --type CHAR --title Cust
 node bin\priority-wcf.mjs table create --instance customer-saas-dev --name T1 --request C:\temp\table-cols.json
+node bin\priority-wcf.mjs stub create --instance customer-saas-dev --type form --name Z_MYFORM [--title Short]
+node bin\priority-wcf.mjs stub create --instance customer-saas-dev --type procedure --name Z_MYPROC
 node bin\priority-wcf.mjs interface list --instance customer-saas-dev
 node bin\priority-wcf.mjs interface run --instance customer-saas-dev --name MYIFACE --inputs C:\temp\inputs.json
 node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name MYIFACE --fields-file C:\temp\map.json
@@ -182,7 +185,10 @@ node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name 
 - `table exists --name <TNAME>` is a read-only OData TABLES GET `{name, exists}`. A miss is `exists: false` exit 0. Does not create.
 - `table columns --name <TNAME>` is a read-only OData COLUMNS list `{name,type,title}`. Unknown / empty value is `exists: false` `columns: []` exit 0. Does not write the dictionary.
 - `table column add` needs `allowLive: true` and `sqlProfile` on the instance. No `sqlProfile` is `table_ddl_needs_sql` before login. Titles longer than 20 characters are `title_too_long` (FR-32) before login. Does not create a table (FR-34).
-- `table create --name --request <file>` uses the same SQL gate. Request JSON is `{ "columns": [{ "name", "type", "title" }] }` (not a CREATE statement). `allowLive: false` is `live_refused` before login when the instance id looks live.
+- `table create --name --request <file>` Request JSON is `{ "columns": [{ "name", "type", "title" }] }` (not a CREATE statement).
+  With `sqlProfile`: same SQL DDL gate as column add. With `dictionaryForms.tableCreate` (FR #852): Web SDK dictionary form walk — pin `catalogForm` / `columnsForm` on the allowlist row; `tableCreate: true` uses defaults `CATALOG` + `COLUMNS` (override per site). No `sqlProfile` and no `dictionaryForms.tableCreate` → `table_ddl_needs_sql` before login.
+  `allowLive: false` is `live_refused` before login when the instance id looks live.
+- `stub create --type form|procedure|report|interface --name <ZENAME>` inserts one row on generator forms `EFORM` / `EPROG` / `EREP` / `EINTER` (Web SDK `newRow` + save; FR #853). ENAME must be `Z`-prefixed; optional `--title` and `request.fields` for extra columns. `allowLive: false` is `live_refused` before login.
 - `interface list` is a read of the EXEC catalog and returns `{interfaces:[{name,title}]}`. It does not run an interface (FR-36).
 - `interface run --name --inputs <file>` is `procStart` with `ptype` I and the FR-21/FR-22 walker (file values on inputFields; two options => needs_input). Mapping edits are FR-37.
 - `interface map set --name --fields-file` field-updates one FORMINTERFACES row. `allowLive: false` is `live_refused` before login. Does not prepare (FR-29).
@@ -196,6 +202,17 @@ node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name 
 - OIDC MFA stays in `priority-saas-oidc-login`; this client only consumes the token.
 - OIDC user needs **API License** for WCF login. If login returns API License, tick REST on the user (approved env) or use PAT + OData/MCP for dictionary work.
 - For FORMTRIG/EFORM inventory on Cloud, prefer PAT OData / MCP over this client.
+
+## DEV cycle helper (FR #855)
+
+`scripts/priority-dev-cycle.mjs` chains **create → prepare → smoke → shell-compile** with deterministic JSON per step and stops on the first `ok: false`. The shell step reads `PrepareUpgradeEname` / `InstallUpgradeEname` from `v2/plugins/priority-shell-compile/pin.json` (never invented ENAMEs). Pin generator forms under `dictionaryForms.entityCreate` on the allowlist row for stub create; table create uses `dictionaryForms.tableCreate` (FR #852).
+
+```powershell
+# Dry-run (CI): no WCF login
+node scripts\priority-dev-cycle.mjs run --dry-run --request C:\temp\dev-cycle.json --instance customer-saas-dev
+```
+
+Request JSON: `{ "entityKind": "procedure", "name": "Z_MYPROC", "skipCreate": true }` (kinds: `form`, `procedure`, `report`, `interface`, `table`). Omit `skipCreate` when `dictionaryForms.entityCreate.<kind>` pins the generator form.
 
 ## Tests
 

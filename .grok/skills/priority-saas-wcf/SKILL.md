@@ -43,6 +43,15 @@ bodies), prefer **REST PAT + OData** (`priority-odata-dev`) or **Priority Cloud 
 7. OIDC user needs API License (`USERSB.REST`) for WCF login; otherwise use PAT/MCP fallback (see `SAAS_WCF_CLIENT.md`).
 8. One thin CLI only: extend `bin/priority-wcf.mjs` / `lib/prepare.mjs` here; bobiverse copies the pin — do not add a parallel prepare implementation.
 
+## CLI `ok: false` playbook (FR #858) — CAST IRON
+
+When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`** on stdout:
+
+1. **Stop.** Treat `reason`, `errors[]`, and the process exit code as the authoritative failure. Do not retry by guessing.
+2. **Do not hand-walk SOAP** or invent WCF envelopes — no manual `SOAPAction`, raw `service.svc` POST bodies, WINRUN/WINACTIV, ad-hoc `priority-web-sdk` calls outside this CLI, bobiverse `airc/scripts/priority_wcf.py`, or curl/fetch "one more try".
+3. **File an FR or issue on `SimonBarnett/priority-mcp` in the same turn** via `tools\Report-FomprepIntakeIssue.ps1 -Kind fr|issue` with verb, allowlisted `instance` id, redacted stdout JSON, exit code, and the business goal — never secrets.
+4. **Missing or wrong verb?** Open a branch + PR that extends `v2/apps/priority-saas-wcf/` — never bypass the thin CLI.
+
 ## Loop
 
 1. Copy `v2/apps/priority-saas-wcf/instances.example.json` to
@@ -65,7 +74,7 @@ bodies), prefer **REST PAT + OData** (`priority-odata-dev`) or **Priority Cloud 
    Success = walk ended **and** independent gate (`odataBase` OData UPD/LASTPREPDATE
    when SQL unavailable). Without gate, `preparedClaim` stays false.
 11. Proc: `proc start --name <ENAME> [--ptype P]`.
-12. Table: `table exists|columns --name <TNAME>` (reads). Writes: `table column add`, `table create`.
+12. Table: `table exists|columns --name <TNAME>` (reads). Writes: `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852).
 13. Interface: `interface list` (read) and `interface run --name <ENAME>` (write; `allowLive`).
 14. `proc start` and `prepare` JSON include `urls: string[]` from SDK displayUrl
     steps (`displayUrlOf`). Missing URLs are `[]`. Do not download those URLs.

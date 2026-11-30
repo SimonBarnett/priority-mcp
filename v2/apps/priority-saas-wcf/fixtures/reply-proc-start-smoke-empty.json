@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "action": "proc.start",
+  "instanceId": "fixture-dev",
+  "name": "EMPTYP",
+  "ptype": "P",
+  "urls": [],
+  "errors": [],
+  "empty": true,
+  "ended": true,
+  "steps": 1,
+  "lastType": "end",
+  "tokenSource": "fixture"
+}
