@@ -44,7 +44,11 @@ test('FR-836: schema file exists', () => {
 
 test('FR-836: golden prepare fixtures validate envelope', () => {
   const schema = loadJson(SCHEMA);
-  for (const name of ['reply-prepare-success.json', 'reply-prepare-fail.json']) {
+  const names = fs
+    .readdirSync(path.join(ROOT, 'fixtures'))
+    .filter((f) => f.startsWith('reply-prepare-') && f.endsWith('.json'))
+    .sort();
+  for (const name of names) {
     const doc = loadJson(path.join(ROOT, 'fixtures', name));
     assertMatchesSchema(doc, schema);
     const text = JSON.stringify(doc);

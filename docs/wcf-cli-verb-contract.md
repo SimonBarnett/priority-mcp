@@ -5,7 +5,7 @@
 **Prepare:** `v2/apps/priority-saas-wcf/lib/prepare.mjs` — the only in-repo prepare client for this CLI  
 **Reply schema:** `schemas/wcf-cli-reply.schema.json`
 
-**priority-mcp is the source of truth.** Bobiverse vendors a git pin of this app into `airc/priority-worker` (see bobiverse FR #10026). Do not ship a second prepare client beside `priority-wcf.mjs`. Guard test: `v2/apps/priority-saas-wcf/tests/test_fr844_shared-thin-cli-contract.test.mjs`.
+**priority-mcp is the source of truth.** Bobiverse vendors a git pin of this app into `airc/priority-worker` (see bobiverse FR #10026; pin + tag procedure FR #845 / `docs/wcf-cli-vendor-bobiverse.md`). Do not ship a second prepare client beside `priority-wcf.mjs`. Guard test: `v2/apps/priority-saas-wcf/tests/test_fr844_shared-thin-cli-contract.test.mjs`.
 
 ## Verbs (summary)
 
@@ -15,7 +15,8 @@
 | Form | `form start`, `form rows`, `form set`, `form save`, `form subform`, `form columns`, `form new`, `form delete`, `form action` |
 | Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` |
 | Procedure | `proc start`, `proc continue` |
-| Table | `table exists`, `table columns`, `table column add`, `table create` |
+| Table | `table exists`, `table columns`, `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852) |
+| Stub | `stub create` (generator forms EFORM / EPROG / EREP / EINTER; FR #853) |
 | Interface | `interface list`, `interface run`, `interface map set` |
 | Report | `report run` |
 | Batch | `batch` (reads `request.json`) |
@@ -32,6 +33,20 @@ Every process prints **one JSON object** on stdout (UTF-8, trailing newline). Sh
 ```
 
 Prepare-family replies include `errors[]` with structured prep walk rows (`source`, `severity`, `text`). Failures use stable `reason` codes consumed by agents and tests.
+
+### Prepare family (FR #847)
+
+Verbs: `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` — each takes `--instance <id>` and `--name <ENAME>` (or `request.json` keys).
+
+| Field | Meaning |
+|--------|---------|
+| `walkOk` | WCF prep walk ended with no `Blocker` rows in the walk scrape (`walkProcSteps` + optional `FORMPREPERRS` for **form** only). |
+| `preparedClaim` | Independent gate passed: OData re-read (`instance.odataBase`) shows `UPD=N` and prep date advanced, unless `--no-gate` (gate skipped — never claim prepared in automation). |
+| `ok` | `walkOk && preparedClaim` only. **`walkOk` alone is not prepared.** |
+| `errors[]` | Walk rows, `FORMPREPERRS` scrape (forms), and gate/policy rows. On **`ok: false`**, `errors[]` length is always ≥ 1 (never an empty array). On success, `errors[]` may be `[]` or carry non-blocker `Info`/`Warning` only. |
+| `gate` | Gate snapshot (`status`, `preparedClaim`, optional `message` / `hint`). `gate.status=unavailable` with `walkOk: true` → exit `4` (`prepare_gate_failed`). |
+
+Golden shapes: `v2/apps/priority-saas-wcf/fixtures/reply-prepare-*.json` (one success or fail exemplar per kind). Tests: `fr-847-prepare-deterministic.test.mjs`.
 
 ### Proc start / report run smoke (FR #851)
 

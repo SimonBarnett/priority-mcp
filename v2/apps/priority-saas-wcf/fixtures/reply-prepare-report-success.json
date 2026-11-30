@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "verb": "prepare",
+  "kind": "report",
+  "name": "Z_RPT_STUB",
+  "walkOk": true,
+  "preparedClaim": true,
+  "errors": []
+}

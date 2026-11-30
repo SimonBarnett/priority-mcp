@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "verb": "prepare",
+  "kind": "procedure",
+  "name": "Z_PROC_STUB",
+  "walkOk": true,
+  "preparedClaim": true,
+  "errors": []
+}

@@ -10,7 +10,14 @@
       "tokenFile": "C:\\passwords\\example-saas-oauth-tokens.json",
       "language": 3,
       "allowLive": false,
-      "odataBase": ""
+      "odataBase": "",
+      "dictionaryForms": {
+        "tableCreate": {
+          "catalogForm": "CATALOG",
+          "columnsForm": "COLUMNS",
+          "tableField": "TNAME"
+        }
+      }
     },
     {
       "id": "example-tabula-onprem",
