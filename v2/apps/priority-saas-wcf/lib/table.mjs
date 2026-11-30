@@ -1,9 +1,13 @@
 /**
  * Dictionary table reads (FR #412 / FR-030) and DDL (FR #415 / FR-033, FR #416 / FR-034).
- * COLUMNS is OData-only. Column add and table create need sqlProfile; no SaaS pretend-DDL.
+ * COLUMNS is OData-only. Column add needs sqlProfile. Table create: sqlProfile or FR #852 dictionary forms.
  * Never emit a raw CREATE statement from the agent prompt.
  */
 import { checkDictionaryTitle } from './title-check.mjs';
+import {
+  createTableViaDictionaryForms,
+  instanceHasDictionaryTableCreate,
+} from './table-dictionary.mjs';
 
 export async function fetchTableExists(instance, tableName, opts = {}) {
   const name = String(tableName || '').trim();
@@ -124,21 +128,28 @@ export function columnsFromCreateRequest(doc) {
   return { ok: true, columns };
 }
 
-export async function createTable(session, instance, spec = {}) {
-  if (!instanceHasSqlProfile(instance)) {
-    return { ok: false, reason: 'table_ddl_needs_sql' };
-  }
+export async function createTable(session, instance, spec = {}, opts = {}) {
   const table = String(spec.table || spec.name || '').trim();
   if (!table) return { ok: false, reason: 'name_required' };
   const columns = Array.isArray(spec.columns) ? spec.columns : [];
   if (!columns.length) return { ok: false, reason: 'columns_required' };
-  const payload = { table, columns };
-  const fn = session?.priority?.createTable;
-  if (typeof fn !== 'function') {
-    return { ok: false, reason: 'table_ddl_unsupported' };
+
+  if (instanceHasSqlProfile(instance)) {
+    const payload = { table, columns };
+    const fn = session?.priority?.createTable;
+    if (typeof fn !== 'function') {
+      return { ok: false, reason: 'table_ddl_unsupported' };
+    }
+    await fn(payload);
+    return { ok: true, via: 'sqlProfile', ...payload };
   }
-  await fn(payload);
-  return { ok: true, ...payload };
+
+  if (instanceHasDictionaryTableCreate(instance)) {
+    const walkFn = opts.createViaDictionary || createTableViaDictionaryForms;
+    return walkFn(session, instance, { table, columns, tableTitle: spec.tableTitle }, opts);
+  }
+
+  return { ok: false, reason: 'table_ddl_needs_sql' };
 }
 
 function mapColumn(row) {

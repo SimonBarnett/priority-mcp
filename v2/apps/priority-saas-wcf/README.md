@@ -95,6 +95,7 @@ node bin\priority-wcf.mjs companies --instance customer-saas-dev
 node bin\priority-wcf.mjs form start --instance customer-saas-dev --dry-run
 node bin\priority-wcf.mjs session --instance customer-saas-dev --form CUSTOMERS
 node bin\priority-wcf.mjs form start --instance customer-saas-dev --form CUSTOMERS
+node bin\priority-wcf.mjs form start --instance customer-saas-dev --name CUSTOMERS
 node bin\priority-wcf.mjs form columns --instance customer-saas-dev --form CUSTOMERS
 node bin\priority-wcf.mjs form rows  --instance customer-saas-dev --form CUSTOMERS
 node bin\priority-wcf.mjs form rows  --instance customer-saas-dev --form CUSTOMERS --filter "{\"field\":\"CUSTNAME\",\"fromval\":\"X\"}"
@@ -184,7 +185,9 @@ node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name 
 - `table exists --name <TNAME>` is a read-only OData TABLES GET `{name, exists}`. A miss is `exists: false` exit 0. Does not create.
 - `table columns --name <TNAME>` is a read-only OData COLUMNS list `{name,type,title}`. Unknown / empty value is `exists: false` `columns: []` exit 0. Does not write the dictionary.
 - `table column add` needs `allowLive: true` and `sqlProfile` on the instance. No `sqlProfile` is `table_ddl_needs_sql` before login. Titles longer than 20 characters are `title_too_long` (FR-32) before login. Does not create a table (FR-34).
-- `table create --name --request <file>` uses the same SQL gate. Request JSON is `{ "columns": [{ "name", "type", "title" }] }` (not a CREATE statement). `allowLive: false` is `live_refused` before login when the instance id looks live.
+- `table create --name --request <file>` Request JSON is `{ "columns": [{ "name", "type", "title" }] }` (not a CREATE statement).
+  With `sqlProfile`: same SQL DDL gate as column add. With `dictionaryForms.tableCreate` (FR #852): Web SDK dictionary form walk — pin `catalogForm` / `columnsForm` on the allowlist row; `tableCreate: true` uses defaults `CATALOG` + `COLUMNS` (override per site). No `sqlProfile` and no `dictionaryForms.tableCreate` → `table_ddl_needs_sql` before login.
+  `allowLive: false` is `live_refused` before login when the instance id looks live.
 - `stub create --type form|procedure|report|interface --name <ZENAME>` inserts one row on generator forms `EFORM` / `EPROG` / `EREP` / `EINTER` (Web SDK `newRow` + save; FR #853). ENAME must be `Z`-prefixed; optional `--title` and `request.fields` for extra columns. `allowLive: false` is `live_refused` before login.
 - `interface list` is a read of the EXEC catalog and returns `{interfaces:[{name,title}]}`. It does not run an interface (FR-36).
 - `interface run --name --inputs <file>` is `procStart` with `ptype` I and the FR-21/FR-22 walker (file values on inputFields; two options => needs_input). Mapping edits are FR-37.

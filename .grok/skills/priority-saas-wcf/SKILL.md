@@ -65,7 +65,7 @@ bodies), prefer **REST PAT + OData** (`priority-odata-dev`) or **Priority Cloud 
    Success = walk ended **and** independent gate (`odataBase` OData UPD/LASTPREPDATE
    when SQL unavailable). Without gate, `preparedClaim` stays false.
 11. Proc: `proc start --name <ENAME> [--ptype P]`.
-12. Table: `table exists|columns --name <TNAME>` (reads). Writes: `table column add`, `table create`.
+12. Table: `table exists|columns --name <TNAME>` (reads). Writes: `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852).
 13. Interface: `interface list` (read) and `interface run --name <ENAME>` (write; `allowLive`).
 14. `proc start` and `prepare` JSON include `urls: string[]` from SDK displayUrl
     steps (`displayUrlOf`). Missing URLs are `[]`. Do not download those URLs.
