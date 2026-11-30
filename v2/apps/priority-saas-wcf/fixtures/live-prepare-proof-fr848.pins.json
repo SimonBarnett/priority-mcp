@@ -1,0 +1,21 @@
+{
+  "fr": 848,
+  "formName": "WWWSHOWCUST",
+  "evidenceDirName": "live-prepare-proof-fr848",
+  "proofs": [
+    {
+      "key": "tabula-dev",
+      "instanceIdEnv": "PRIORITY_LIVE_PREPARE_PROOF_TABULA_INSTANCE",
+      "defaultInstanceId": "ce-priority-dev",
+      "authMode": "password",
+      "note": "On-prem tabula / CredMan or C:\\passwords passwordFile; allowLive true"
+    },
+    {
+      "key": "saas-bearer",
+      "instanceIdEnv": "PRIORITY_LIVE_PREPARE_PROOF_SAAS_INSTANCE",
+      "defaultInstanceId": "saas-dev",
+      "authMode": "bearer",
+      "note": "SaaS allowlisted tenant; tokenFile under C:\\passwords or PRIORITY_SAAS_TOKEN"
+    }
+  ]
+}

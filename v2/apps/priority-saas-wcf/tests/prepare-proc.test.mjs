@@ -53,11 +53,25 @@ test('rowToPrepError maps FORMPREPERRS columns', () => {
 
 test('collectFormPrepErrsFromRows skips empty message rows', () => {
   const errs = collectFormPrepErrsFromRows(
-    [{ TYPE: 'I', MESSAGE: 'note' }, {}],
+    [{ TYPE: 'I', MESSAGE: 'note on F1', ENAME: 'F1' }, {}],
     'F1',
   );
   assert.equal(errs.length, 1);
   assert.equal(errs[0].severity, 'Info');
+});
+
+test('FR #854: collectFormPrepErrsFromRows scoped omits other entities', () => {
+  const errs = collectFormPrepErrsFromRows(
+    [
+      { TYPE: 'W', ENAME: 'F1', CMESSAGE: 'warn F1' },
+      { TYPE: 'W', ENAME: 'F2', CMESSAGE: 'warn F2' },
+      { TYPE: 'W', CMESSAGE: 'unrelated' },
+    ],
+    'F1',
+    { scoped: true },
+  );
+  assert.equal(errs.length, 1);
+  assert.equal(errs.omittedUnscoped, 2);
 });
 
 test('rowsFromPack flattens SDK getRows shape', () => {

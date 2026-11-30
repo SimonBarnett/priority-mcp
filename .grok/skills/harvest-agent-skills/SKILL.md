@@ -319,6 +319,12 @@ books use `harvest-agent-skills` pointing at their home.)
 - FR-844 guard test_fr844_shared-thin-cli-contract.test.mjs is the fail-when for a second prepare client beside priority-wcf.mjs
 <!-- harvest-tip:intake-in_3878d929076b46a2 -->
 - Pin resolve must reject traversal in PIN entry; wcf-cli needs --from-airc not ambient AIRC_PRIORITY_OWNED alone
+<!-- harvest-tip:intake-in_537e245ac0d747bc -->
+- Dictionary stub create = stub create --type form|procedure|report|interface on generator catalog form via formInsertRow; Z-prefix enforced before login
 <!-- harvest-tip:intake-in_5c4c43867377476f -->
 - procSmokeReply whitelist keeps walkSteps off agent stdout; dump files hold full walk
+<!-- harvest-tip:intake-in_852b19fcbee04b5a -->
+- Pin priority-web-sdk exact semver in package.json; bobiverse vendors from tagged priority-mcp SHA per docs/wcf-cli-vendor-bobiverse.md
+<!-- harvest-tip:intake-in_f0488e4435b04221 -->
+- Conflict-fix MRB when PR already merged: re-verify origin/main, hostile-run scoped-prepare pins, board cites fix-head SHA plus parent merge on main, DONE PASS without merge gate
 <!-- harvest-lessons-eof -->
