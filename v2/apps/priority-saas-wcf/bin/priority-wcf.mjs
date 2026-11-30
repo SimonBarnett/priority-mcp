@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Priority SaaS WCF client (Phase 1 + Phase 2 prepare/proc).
- * Allowlist-gated; Bearer accessToken or tabula password (passwordFile / CredMan).
+ * Thin WCF verb CLI (FR #844): one Node entry for MCP, PriorityAgent, and bobiverse relay.
+ * Allowlist-gated; SaaS Bearer accessToken or tabula password (passwordFile / CredMan).
+ * Source of truth: priority-mcp; bobiverse vendors this tree into airc/priority-worker.
  * Usage: node bin/priority-wcf.mjs <verb> [args] --instance <id>
  */
 import fs from 'node:fs';

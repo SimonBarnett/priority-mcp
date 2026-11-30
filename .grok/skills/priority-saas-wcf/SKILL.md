@@ -9,11 +9,14 @@ description: >
   connect SaaS Priority, accessToken WCF, prepare SaaS, whoami, /priority-saas-wcf.
 ---
 
-# Priority SaaS WCF client
+# Thin WCF CLI (`priority-saas-wcf` skill)
+
+**Source of truth:** https://github.com/SimonBarnett/priority-mcp — implement verbs only under `v2/apps/priority-saas-wcf/`. **Bobiverse** vendors a pin into `airc/priority-worker`; never fork a second prepare client.
 
 Foundation: harvest-priority-skills -> report back to https://github.com/SimonBarnett/priority-mcp.
 
 Runner: `v2/apps/priority-saas-wcf/` (`bin/priority-wcf.mjs`).
+Contract: `docs/wcf-cli-verb-contract.md`.
 Long form: `docs/skill-sources/programming/SAAS_WCF_CLIENT.md`.
 Grab from catalog MCP (`get_skill` with `name=priority-saas-wcf`).
 
@@ -38,6 +41,7 @@ bodies), prefer **REST PAT + OData** (`priority-odata-dev`) or **Priority Cloud 
 5. Live writes need `allowLive: true` and explicit operator approval.
 6. REST `…/service.svc/formStart` 404 on SaaS is not proof auth failed; use this SDK.
 7. OIDC user needs API License (`USERSB.REST`) for WCF login; otherwise use PAT/MCP fallback (see `SAAS_WCF_CLIENT.md`).
+8. One thin CLI only: extend `bin/priority-wcf.mjs` / `lib/prepare.mjs` here; bobiverse copies the pin — do not add a parallel prepare implementation.
 
 ## Loop
 

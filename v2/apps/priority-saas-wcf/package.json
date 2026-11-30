@@ -2,7 +2,7 @@
   "name": "priority-saas-wcf",
   "private": true,
   "version": "0.1.0",
-  "description": "Allowlist-gated Priority SaaS Web SDK client for PriorityAgent (Bearer accessToken).",
+  "description": "Thin WCF verb CLI (SaaS Bearer + tabula password). Source of truth in priority-mcp; bobiverse vendors a pin.",
   "type": "module",
   "bin": {
     "priority-wcf": "./bin/priority-wcf.mjs"
