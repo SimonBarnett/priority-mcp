@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "action": "form.start",
+  "instanceId": "dev",
+  "form": "CUSTOMERS",
+  "columns": [{ "name": "CUSTNAME", "type": "Char" }],
+  "count": 1,
+  "rows": [{ "_idx": "1", "CUSTNAME": "ACME" }],
+  "messages": [],
+  "errors": []
+}
