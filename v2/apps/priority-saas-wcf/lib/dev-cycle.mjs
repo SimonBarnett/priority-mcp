@@ -229,10 +229,16 @@ export function runDevCycle({
         one = { ok: false, step: step.id, reason: 'step_argv_missing' };
       } else if (dryRun) {
         const p = planDryRun(['node', 'priority-wcf.mjs', ...argv], { instancesPath });
+        const action =
+          step.id === 'prepare'
+            ? 'prepare.' + PREPARE_KIND[step.entityKind]
+            : step.id === 'smoke'
+              ? SMOKE_VERB[step.entityKind]
+              : step.id;
         one = {
           ok: p.ok,
           step: step.id,
-          action: SMOKE_VERB[step.entityKind] || 'prepare.' + PREPARE_KIND[step.entityKind],
+          action,
           reason: p.reason,
           instanceId: p.instanceId || instanceId,
           verb: p.verb,
