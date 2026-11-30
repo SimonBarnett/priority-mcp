@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "action": "stub.create",
+  "instanceId": "customer-saas-dev",
+  "type": "form",
+  "catalogForm": "EFORM",
+  "name": "Z_STUB_FR853",
+  "title": "Z_STUB_FR853",
+  "saved": true,
+  "via": "saveRow"
+}

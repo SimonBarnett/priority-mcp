@@ -16,6 +16,7 @@
 | Prepare | `prepare form`, `prepare procedure`, `prepare report`, `prepare interface` |
 | Procedure | `proc start`, `proc continue` |
 | Table | `table exists`, `table columns`, `table column add`, `table create` |
+| Stub | `stub create` (generator forms EFORM / EPROG / EREP / EINTER; FR #853) |
 | Interface | `interface list`, `interface run`, `interface map set` |
 | Report | `report run` |
 | Batch | `batch` (reads `request.json`) |

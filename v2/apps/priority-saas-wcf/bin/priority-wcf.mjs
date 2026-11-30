@@ -54,6 +54,7 @@ import { emit, fail, ok, redact } from '../lib/json-out.mjs';
 import { planDryRun } from '../lib/dry-run.mjs';
 import { validateBatchRequest } from '../lib/batch.mjs';
 import { loadFieldsFile } from '../lib/fields-file.mjs';
+import { createEntityStub, resolveStubType, stubRowFields } from '../lib/entity-stub.mjs';
 import {
   loadRequestFile,
   fieldsFromRequestOrFlag,
@@ -108,11 +109,12 @@ Object kinds: table, form, report, procedure, interface.
   interface (see: help interface)
   report run --instance <id> --name <ENAME>  (see: help report)
   batch --request <file> --instance <id>  (see: help batch)
+  stub create --instance <id> --type <form|procedure|report|interface> --name <ZENAME>  (see: help stub)
   Any verb: --request <path>  UTF-8 JSON; keys fields|filter|inputs|name|form|subform override flags
   --dry-run               resolve instance + verb; print instanceId, verb, write; no login
   --confirm-errors        auto-dismiss SDK error dialogs (default: leave them for the agent)
   help
-  help <verb>   form|prepare|proc|table|interface|report|companies|batch
+  help <verb>   form|prepare|proc|table|interface|report|stub|companies|batch
 
 Env:
   PRIORITY_SAAS_WCF_INSTANCES  allowlist JSON (default %USERPROFILE%\\.priority-saas-wcf\\instances.json)
@@ -219,6 +221,15 @@ Prepare-interface refuses until config/interface-prep.json pins a proc name.
   prepare report --instance <id> --name <ENAME>
 
 Empty report output is empty, not a failure. See also: help proc, help prepare.
+`,
+  stub: `help stub
+
+  stub create --instance <id> --type form|procedure|report|interface --name <ZENAME> [--title <title>]
+    [--fields '{...}' | request.fields]
+
+Creates one generator row (EFORM, EPROG, EREP, EINTER) via newRow + save.
+ENAME must be Z-prefixed on allowLive DEV. Optional --fields merges extra column updates (not ENAME).
+Writes need allowLive: true.
 `,
 };
 
@@ -1290,6 +1301,56 @@ async function cmdReport(sub) {
   );
 }
 
+async function cmdStubCreate() {
+  const typeRaw = reqString('type', '--type');
+  if (!typeRaw) {
+    return fail('stub_type_required', {
+      need: '--type form|procedure|report|interface or request.type',
+    });
+  }
+  const typeSpec = resolveStubType(typeRaw);
+  if (!typeSpec.ok) return fail(typeSpec.reason, typeSpec, 2);
+  const name = reqString('name', '--name');
+  const title = reqString('title', '--title');
+  let extra = {};
+  const fieldsRaw = reqRawJson('fields', '--fields');
+  if (fieldsRaw && typeof fieldsRaw === 'object' && !Array.isArray(fieldsRaw)) {
+    extra = fieldsRaw;
+  }
+  const pre = stubRowFields({ name, title, extra });
+  if (!pre.ok) return fail(pre.reason, pre, 2);
+  const picked = await resolveInstance();
+  if (!picked.ok) return fail(picked.reason, picked);
+  if (picked.instance.allowLive !== true) {
+    return fail('live_refused', { instanceId: picked.instance.id }, 2);
+  }
+  return withSession(
+    async ({ instance, session, dump }) => {
+      const messages = [];
+      const result = await createEntityStub(session, instance, typeSpec, {
+        name,
+        title,
+        extra,
+        messages,
+      });
+      dump('stub-create.json', { type: typeSpec.kind, catalogForm: typeSpec.catalogForm, result, messages });
+      if (!result.ok) return fail(result.reason, result);
+      return ok({
+        action: 'stub.create',
+        instanceId: instance.id,
+        type: typeSpec.kind,
+        catalogForm: typeSpec.catalogForm,
+        name: result.name,
+        title: result.title,
+        saved: result.saved,
+        via: result.via,
+        messages,
+      });
+    },
+    { write: true },
+  );
+}
+
 async function cmdTable(sub) {
   if (sub === 'exists') {
     const name = reqString('name', '--name');
@@ -1488,6 +1549,13 @@ async function main() {
     if (!sub) return fail('table_sub_required', { need: 'exists|columns|column|create' });
     return cmdTable(sub);
   }
+  if (verb === 'stub') {
+    const sub = (process.argv[3] || '').toLowerCase();
+    if (sub !== 'create') {
+      return fail('stub_sub_required', { need: 'create', got: sub || '' });
+    }
+    return cmdStubCreate();
+  }
   if (verb === 'interface') {
     const sub = (process.argv[3] || '').toLowerCase();
     if (!sub) return fail('interface_sub_required', { need: 'list|run|map' });
@@ -1495,7 +1563,7 @@ async function main() {
   }
   return fail('unknown_verb', {
     verb,
-    hint: 'probe|session|whoami|companies|form|prepare|proc|report|table|interface|batch|help',
+    hint: 'probe|session|whoami|companies|form|prepare|proc|report|table|interface|stub|batch|help',
   });
 }
 
