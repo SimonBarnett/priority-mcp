@@ -76,6 +76,14 @@ Hostile tests: `v2/apps/priority-saas-wcf/tests/fr-836-contract-schema.test.mjs`
 
 Bobiverse must **vendor-bump** the git pin of this app into `airc/priority-worker` (**tag → vendor → then flip default**). Do not merge bobiverse work that retires SOAP/WINRUN prepare defaults (#10029) until the vendor pin (#10026) matches a released priority-mcp tag. Checklist: [airc-vendor-bump-before-prepare-default-checklist.md](./airc-vendor-bump-before-prepare-default-checklist.md).
 
+## Agent playbook on CLI failure (FR #858) — CAST IRON
+
+When stdout JSON has **`"ok": false`** (any verb, including prepare):
+
+1. Treat `reason`, `errors[]`, and the process exit code as final for this attempt — do not improvise a second transport path.
+2. **Do not hand-walk SOAP** or invent WCF envelopes (no manual `SOAPAction`, raw `service.svc` bodies, WINRUN, or parallel clients). Use only `priority-wcf.mjs` / MCP tools bound to it (#842).
+3. **File an FR or issue on `SimonBarnett/priority-mcp`** via `tools\Report-FomprepIntakeIssue.ps1` with verb, instance id, redacted JSON, and intent. Missing capability → extend this package in a PR, not a one-off SOAP script.
+
 ## Related
 
 - Vision: `docs/feature-request-priority-wcf-verbs-2026-11-26.md`
