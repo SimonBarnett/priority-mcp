@@ -6,11 +6,39 @@ namespace PriorityAgent;
 /// <summary>Fetch CUSTOMERS entity JSON from allowlisted OData base (FR #813).</summary>
 public sealed class ODataCustomerFetcher
 {
+    /// <summary>Env <c>PRIORITY_AGENT_ODATA_TIMEOUT_SEC</c> (default 60, max 180).</summary>
+    public static int DefaultTimeoutSeconds { get; } = ParseTimeoutSeconds(
+        Environment.GetEnvironmentVariable("PRIORITY_AGENT_ODATA_TIMEOUT_SEC"),
+        fallbackSeconds: 60);
+
     readonly HttpClient _http;
 
-    public ODataCustomerFetcher(HttpClient? http = null)
+    public ODataCustomerFetcher(HttpClient? http = null, TimeSpan? timeout = null)
     {
-        _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        _http = http ?? new HttpClient { Timeout = timeout ?? TimeSpan.FromSeconds(DefaultTimeoutSeconds) };
+    }
+
+    /// <summary>HttpClient timeout and slow OData endpoints (FR #953).</summary>
+    public static bool IsTimeoutFailure(Exception ex)
+    {
+        for (Exception? walk = ex; walk is not null; walk = walk.InnerException)
+        {
+            if (walk is TaskCanceledException or TimeoutException)
+                return true;
+            string msg = walk.Message ?? "";
+            if (msg.Contains("HttpClient.Timeout", StringComparison.OrdinalIgnoreCase)
+                || msg.Contains("timed out", StringComparison.OrdinalIgnoreCase)
+                || msg.Contains("canceled due to the configured", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    static int ParseTimeoutSeconds(string? raw, int fallbackSeconds)
+    {
+        if (int.TryParse((raw ?? "").Trim(), out int sec) && sec >= 5 && sec <= 180)
+            return sec;
+        return fallbackSeconds;
     }
 
     /// <summary>Authenticated GET of the company service root. Does not log the password.</summary>
