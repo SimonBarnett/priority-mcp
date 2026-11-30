@@ -95,7 +95,11 @@ test('No sqlProfile: login count 0 and reason table_ddl_needs_sql', () => {
     {
       encoding: 'utf8',
       cwd: ROOT,
-      env: { ...process.env, PRIORITY_SAAS_TOKEN: 'FAKE_access_token_table_column_add' },
+      env: {
+        ...process.env,
+        PRIORITY_PASSWORDS_ROOT: dir,
+        PRIORITY_SAAS_TOKEN: 'FAKE_access_token_table_column_add',
+      },
     },
   );
   const elapsed = Date.now() - started;

@@ -63,7 +63,7 @@ test('Fixture expires_at in the past: login count 0', async () => {
     assert.equal(classifyFailRetry('token_expired').retryable, false);
     assert.equal(exitCodeForFail('token_expired'), 3);
 
-    const env = { ...process.env };
+    const env = { ...process.env, PRIORITY_PASSWORDS_ROOT: h.dir };
     delete env.PRIORITY_SAAS_TOKEN;
     const started = Date.now();
     const run = spawnSync(
