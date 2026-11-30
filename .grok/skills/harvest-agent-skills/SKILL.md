@@ -316,7 +316,7 @@ books use `harvest-agent-skills` pointing at their home.)
 <!-- harvest-tip:intake-in_ens_37a191f07194 -->
 - PriorityAgent OData: PRIORITY_AGENT_ODATA_TIMEOUT_SEC + IsTimeoutFailure + odataPrecheck retry loop
 <!-- harvest-tip:intake-in_ens_a2a4fe71dc96 -->
-- FR-844 guard test_fr844_shared-thin-cli-contract.test.mjs is the fail-when for a second prepare client beside priority-wcf.mjs
+- FR-844 guard v2/apps/priority-saas-wcf/tests/test_fr844_shared-thin-cli-contract.test.mjs is the fail-when for a second prepare client beside priority-wcf.mjs
 <!-- harvest-tip:intake-in_3878d929076b46a2 -->
 - Pin resolve must reject traversal in PIN entry; wcf-cli needs --from-airc not ambient AIRC_PRIORITY_OWNED alone
 <!-- harvest-tip:intake-in_537e245ac0d747bc -->
