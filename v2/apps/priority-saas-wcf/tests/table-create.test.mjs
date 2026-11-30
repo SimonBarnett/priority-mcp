@@ -129,6 +129,39 @@ test('FR #852: missing dictionaryForms refuses dictionary_forms_unavailable', ()
   assert.equal(r.reason, 'dictionary_forms_unavailable');
 });
 
+test('MRB 958: empty tableCreate object refuses catalogForm_required', () => {
+  const r = resolveTableCreateDictionary({ dictionaryForms: { tableCreate: {} } });
+  assert.equal(r.ok, false);
+  assert.equal(r.detail, 'catalogForm_required');
+});
+
+test('MRB 958: sqlProfile wins when both sqlProfile and dictionaryForms are pinned', async () => {
+  let dictionaryWalk = 0;
+  const session = {
+    priority: {
+      createTable: async () => {},
+    },
+  };
+  const r = await createTable(
+    session,
+    {
+      sqlProfile: { name: 'dev-sql' },
+      dictionaryForms: { tableCreate: true },
+      allowLive: true,
+    },
+    { table: 'T1', columns: [{ name: 'C1', type: 'CHAR' }] },
+    {
+      formStart: async () => {
+        dictionaryWalk += 1;
+        return {};
+      },
+    },
+  );
+  assert.equal(r.ok, true);
+  assert.equal(r.via, 'sqlProfile');
+  assert.equal(dictionaryWalk, 0);
+});
+
 test('FR #852: SaaS allowlist row needs no sqlProfile when dictionaryForms pins forms', async () => {
   const calls = { start: 0, insert: 0 };
   const r = await createTableViaDictionaryForms(
