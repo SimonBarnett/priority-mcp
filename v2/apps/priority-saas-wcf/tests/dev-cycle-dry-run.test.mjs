@@ -65,8 +65,10 @@ test('FR-855: dry-run procedure chain skipCreate plans prepare smoke shell', () 
   assert.equal(body.ok, true);
   assert.equal(body.steps.length, 3);
   assert.equal(body.steps[0].step, 'prepare');
+  assert.equal(body.steps[0].action, 'prepare.procedure');
   assert.equal(body.steps[0].verb, 'prepare.procedure');
   assert.equal(body.steps[1].step, 'smoke');
+  assert.equal(body.steps[1].action, 'proc.start');
   assert.equal(body.steps[1].verb, 'proc.start');
   assert.equal(body.steps[2].step, 'shell');
   assert.equal(body.steps[2].prepareUpgradeEname, 'ZEMG_TAKEUPGRADE');
