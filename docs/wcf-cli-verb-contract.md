@@ -19,7 +19,7 @@ Bobiverse vendors this CLI via `airc/priority-worker`; priority-mcp remains the 
 | Report | `report run` |
 | Batch | `batch` (reads `request.json`) |
 
-Run `priority-wcf help` and `priority-wcf help <verb>` for flags. `--dry-run` resolves instance + verb without login.
+Run `priority-wcf help` and `priority-wcf help <verb>` for flags. `--dry-run` resolves instance + verb without login (FR #846): on success stdout carries `instanceId`, `verb`, and `write`; allowlist refuses (`instance_unknown`, `no_instances_file`, …) use the same codes and exit `2` as non-dry-run paths, always before login. Write verbs without `allowLive` still refuse with `live_refused` / `writes_require_allowLive` on the live CLI path only.
 
 ## Stdout envelope
 
