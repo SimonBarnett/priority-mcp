@@ -33,6 +33,13 @@ Every process prints **one JSON object** on stdout (UTF-8, trailing newline). Sh
 
 Prepare-family replies include `errors[]` with structured prep walk rows (`source`, `severity`, `text`). Failures use stable `reason` codes consumed by agents and tests.
 
+### Proc start / report run smoke (FR #851)
+
+`proc start --instance <id> --name <ENAME>` and `report run --instance <id> --name <ENAME>` (alias `proc start --ptype R`) return agent smoke JSON with **`urls[]`** (from SDK `displayUrl` steps; may be empty) and **`errors[]`** (walk messages with `source`, `severity`, `text`). An ended walk with no URLs and no walk errors is **`ok: true`** with **`empty: true`** (exit 0). Blocker severity in `errors[]` yields **`ok: false`**. Stdout omits internal `walkSteps`; use dumps `proc.json` / `report.json` for full walk detail (`lib/proc-smoke.mjs`).
+
+Golden: `v2/apps/priority-saas-wcf/fixtures/reply-proc-start-smoke-empty.json`, `reply-report-run-smoke-blocker.json`  
+Tests: `v2/apps/priority-saas-wcf/tests/fr-851-proc-report-smoke.test.mjs`, `report-run.test.mjs`
+
 ## Process exit codes (FR #836 / FR-011)
 
 | Code | Meaning |

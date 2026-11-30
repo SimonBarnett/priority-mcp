@@ -1,0 +1,21 @@
+{
+  "ok": false,
+  "reason": "proc_failed",
+  "action": "report.run",
+  "instanceId": "fixture-dev",
+  "name": "BADREP",
+  "ptype": "R",
+  "urls": [],
+  "errors": [
+    {
+      "source": "sdk",
+      "severity": "Blocker",
+      "text": "blocked"
+    }
+  ],
+  "ended": true,
+  "steps": 1,
+  "lastType": "message",
+  "retryable": false,
+  "tokenSource": "fixture"
+}

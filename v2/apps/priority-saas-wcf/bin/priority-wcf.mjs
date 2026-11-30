@@ -30,6 +30,7 @@ import {
 } from '../lib/form.mjs';
 import { runPrepare } from '../lib/prepare.mjs';
 import { runProcStart, runProcContinue } from '../lib/proc.mjs';
+import { procSmokeReply, runProcStartSmoke } from '../lib/proc-smoke.mjs';
 import { loadProcTextFile, writeProcTextViaExecForm, readProcText } from '../lib/proc-text.mjs';
 import { loadInputsFile } from '../lib/inputs-file.mjs';
 import {
@@ -1180,34 +1181,34 @@ async function cmdProc(sub) {
   if (!name) return fail('name_required', { need: '--name <ENAME> or request.name' });
   return withSession(
     async ({ instance, session, dump, tokenSource }) => {
-      const result = await runProcStart(session, instance, name, {
+      const result = await runProcStartSmoke(session, instance, name, {
         ptype: arg('--ptype', 'P'),
         nameHint: arg('--hint', ''),
         inputValues: procInputValues,
         onNeedsInput: (snap) => dump('needs-input.json', snap),
       });
       dump('proc.json', result);
+      const smoke = procSmokeReply(result, 'proc.start');
       if (result.reason === 'needs_input') {
         dump('needs-input.json', result.snapshot || { options: result.options });
         return fail('needs_input', {
-          action: 'proc.start',
           instanceId: instance.id,
-          options: result.options,
+          tokenSource,
+          ...smoke,
         });
       }
       if (!result.ok) {
         return fail(result.reason || 'proc_failed', {
-          action: 'proc.start',
           instanceId: instance.id,
           tokenSource,
-          ...result,
+          ...smoke,
+          message: result.message,
         });
       }
       return ok({
-        action: 'proc.start',
         instanceId: instance.id,
         tokenSource,
-        ...result,
+        ...smoke,
       });
     },
     { write: hasFlag('--write') },
@@ -1222,36 +1223,34 @@ async function cmdReport(sub) {
   if (!name) return fail('name_required', { need: '--name <ENAME> or request.name' });
   return withSession(
     async ({ instance, session, dump, tokenSource }) => {
-      const result = await runProcStart(session, instance, name, {
+      const result = await runProcStartSmoke(session, instance, name, {
         ptype: 'R',
         nameHint: arg('--hint', ''),
         inputValues: procInputValues,
         onNeedsInput: (snap) => dump('needs-input.json', snap),
       });
       dump('report.json', result);
+      const smoke = procSmokeReply(result, 'report.run');
       if (result.reason === 'needs_input') {
         dump('needs-input.json', result.snapshot || { options: result.options });
         return fail('needs_input', {
-          action: 'report.run',
           instanceId: instance.id,
-          options: result.options,
-          urls: result.urls || [],
+          tokenSource,
+          ...smoke,
         });
       }
       if (!result.ok) {
         return fail(result.reason || 'report_failed', {
-          action: 'report.run',
           instanceId: instance.id,
           tokenSource,
-          ...result,
+          ...smoke,
+          message: result.message,
         });
       }
       return ok({
         instanceId: instance.id,
         tokenSource,
-        ...result,
-        action: 'report.run',
-        ptype: 'R',
+        ...smoke,
       });
     },
     { write: true },

@@ -41,6 +41,8 @@ export async function runProcStart(session, instance, ename, opts = {}) {
       name,
       ptype,
       message: String(e.message || e),
+      urls: [],
+      errors: [{ source: 'sdk', severity: 'Blocker', text: String(e.message || e) }],
     };
   }
 
@@ -75,7 +77,6 @@ export async function runProcStart(session, instance, ename, opts = {}) {
   return {
     ok: outcome.ok,
     empty: outcome.empty,
-    urls: outcome.urls,
     action: 'proc.start',
     name,
     ptype,
