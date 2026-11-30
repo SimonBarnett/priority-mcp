@@ -48,6 +48,13 @@ Verbs: `prepare form`, `prepare procedure`, `prepare report`, `prepare interface
 
 Golden shapes: `v2/apps/priority-saas-wcf/fixtures/reply-prepare-*.json` (one success or fail exemplar per kind). Tests: `fr-847-prepare-deterministic.test.mjs`.
 
+### Proc start / report run smoke (FR #851)
+
+`proc start --instance <id> --name <ENAME>` and `report run --instance <id> --name <ENAME>` (alias `proc start --ptype R`) return agent smoke JSON with **`urls[]`** (from SDK `displayUrl` steps; may be empty) and **`errors[]`** (walk messages with `source`, `severity`, `text`). An ended walk with no URLs and no walk errors is **`ok: true`** with **`empty: true`** (exit 0). Blocker severity in `errors[]` yields **`ok: false`**. Stdout omits internal `walkSteps`; use dumps `proc.json` / `report.json` for full walk detail (`lib/proc-smoke.mjs`).
+
+Golden: `v2/apps/priority-saas-wcf/fixtures/reply-proc-start-smoke-empty.json`, `reply-report-run-smoke-blocker.json`  
+Tests: `v2/apps/priority-saas-wcf/tests/fr-851-proc-report-smoke.test.mjs`, `report-run.test.mjs`
+
 ## Process exit codes (FR #836 / FR-011)
 
 | Code | Meaning |

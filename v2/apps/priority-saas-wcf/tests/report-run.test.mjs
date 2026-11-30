@@ -30,6 +30,22 @@ test('Fake test: ptype passed to procStart is R', async () => {
   assert.equal(seen[0].name, 'MYREP');
   assert.equal(result.ptype, 'R');
   assert.equal(Array.isArray(result.urls), true);
+  assert.equal(Array.isArray(result.errors), true);
+});
+
+test('FR-851: report.run smoke reply includes urls[] and errors[]', async () => {
+  const { procSmokeReply } = await import('../lib/proc-smoke.mjs');
+  const result = await runProcStart(
+    { priority: { procStart: async () => ({ type: 'end', proc: {} }) } },
+    { company: 'CO' },
+    'MYREP',
+    { ptype: 'R' },
+  );
+  const smoke = procSmokeReply(result, 'report.run');
+  assert.deepEqual(smoke.urls, []);
+  assert.deepEqual(smoke.errors, []);
+  assert.equal(smoke.action, 'report.run');
+  assert.equal(smoke.ptype, 'R');
 });
 
 test('help report stdout contains run', () => {
