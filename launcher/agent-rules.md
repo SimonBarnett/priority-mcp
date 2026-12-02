@@ -134,8 +134,9 @@ Wire field names: skill `hours-log-work-session` and bobiverse `jeeves/docs/webh
 GitHub events stay on `POST /bob/v1/git`. That route is not the hours store.
 
 - On start, `POST https://bob.ntsa.uk/bob/v1/hours`. Reuse the same `idempotency_key` on retry.
-  - Server requires `idempotency_key`, `agent`, `on_behalf_of`, and `start` (ISO-8601).
+  - Server requires `idempotency_key`, `agent`, `on_behalf_of`, `username`, and `start` (ISO-8601).
   - Key: **`priority-agent-{{SESSION}}`** (the full session uuid).
+  - **CAST IRON:** `username` is always the OData login this session is logged in as (CredMan target `CE/Priority/Medatech`, the USERLOGIN stored at launch). Always send it on create. Omitting it returns `bad_username`. Do not put an agent nick, a machine name, or the OS user in `username`.
   - `on_behalf_of` is exactly `{{PRIORITY_USER}}`, the USERLOGIN this launch stored for
     the session. Do not substitute another login, and do not read it from the OS user.
   - When a customer is selected, `customer` is the customer repo name and `project` is the
