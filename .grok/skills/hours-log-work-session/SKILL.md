@@ -42,6 +42,7 @@ Authoritative examples also live in `docs/skill-sources/hours/hours-log-work-ses
 | `idempotency_key` | Stable key; reuse on retry (required) |
 | `agent` | IRC / seat nick (required) |
 | `on_behalf_of` | Priority USERLOGIN supplied for this agent session. Not a fixed person. |
+| `username` | CAST IRON. Always the OData login this session is logged in as (CredMan target `CE/Priority/Medatech`). Required on create. Empty or omitted returns `bad_username`. Not the agent nick, not the machine name, not the OS user. |
 | `start` | ISO-8601 datetime when the entry opens (required on create) |
 | `end` | ISO-8601; omit while open; include with `start` for closed-in-one-POST |
 | `customer` | Customer repository name. Empty for a general session. |
