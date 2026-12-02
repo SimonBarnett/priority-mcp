@@ -43,6 +43,7 @@ map; FR #3450 / FR #3673).
 | `idempotency_key` | Stable key; reuse on retry (required) |
 | `agent` | Agent nick (required); do not send `agent_nick` |
 | `on_behalf_of` | Priority USERLOGIN supplied for this agent session. Not a fixed person. |
+| `username` | CAST IRON. Always the OData login this session is logged in as (CredMan target `CE/Priority/Medatech`). Required on create. Empty or omitted returns `bad_username`. Not the agent nick, not the machine name, not the OS user. |
 | `start` | ISO-8601 start with offset (Europe/London) |
 | `end` | ISO-8601 end; omit while open; include with `start` for closed-in-one-POST |
 | `customer` | Customer repository name. Empty for a general session. |
@@ -95,6 +96,7 @@ When the human asks to record N hours for a past or current day:
   "idempotency_key": "priority-agent-<full-session-uuid>",
   "agent": "grok-<seat>",
   "on_behalf_of": "<Priority USERLOGIN>",
+  "username": "<OData login>",
   "start": "YYYY-MM-DDT09:00:00+00:00",
   "end": "YYYY-MM-DDT10:00:00+00:00",
   "customer": "<customer-repo>",
