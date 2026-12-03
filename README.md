@@ -19,6 +19,7 @@ product repo.
 | **Catalog / MCP** | `v2/apps/mcp-catalog/catalog/` |
 | **Hosted catalog** | [docs/amplify-hosting.md](docs/amplify-hosting.md) — Amplify compute for `https://mcp.ntsa.uk` (grab-only; Form Prep stays local) |
 | **Playbooks** | `docs/skill-sources/` |
+| **ask.ntsa.uk (D0)** | [`ask/`](ask/) — SC activation (`POST /v1/sc`); docs in [`docs/ask/`](docs/ask/) |
 
 Customer product work lives in customer repos laid out `/{customer}/{project}`
 (e.g. Clarkson Evans Day Works in **ce-priority** `dayworks/`, formerly ce-dayworks).
