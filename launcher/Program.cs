@@ -354,16 +354,31 @@ static class Program
             }
             Info("OData " + ODataAllowlist.WebUrl);
             Info("Priority company " + ODataAllowlist.Company);
+            int odataAttempt = 0;
             odataPrecheck:
+            odataAttempt++;
+            string odataCheckUrl = ODataCustomerFetcher.CompanyServiceUrl(odataBase, ODataAllowlist.Company);
+            var odataSw = Stopwatch.StartNew();
+            Info("OData check attempt " + odataAttempt
+                + " timeout_s " + ODataCustomerFetcher.DefaultTimeoutSeconds
+                + " user " + medatechBind.UserLogin
+                + " url " + odataCheckUrl);
             try
             {
                 var loginFetcher = new ODataCustomerFetcher();
                 ConsoleWait.WithWait("odata " + ODataAllowlist.WebUrl + " " + ODataAllowlist.Company, () =>
                     loginFetcher.CheckAsync(odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult());
+                odataSw.Stop();
+                Info("OData check ok attempt " + odataAttempt + " elapsed_ms " + odataSw.ElapsedMilliseconds);
             }
             catch (Exception ex)
             {
-                Err("OData connection failed: " + ex.Message);
+                odataSw.Stop();
+                Err("OData connection failed: attempt " + odataAttempt
+                    + " elapsed_ms " + odataSw.ElapsedMilliseconds
+                    + " timeout_s " + ODataCustomerFetcher.DefaultTimeoutSeconds
+                    + " url " + odataCheckUrl
+                    + " " + ex.Message);
                 if (!ODataCustomerFetcher.IsTimeoutFailure(ex))
                 {
                     Pause();
