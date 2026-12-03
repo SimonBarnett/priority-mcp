@@ -327,4 +327,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Pin priority-web-sdk exact semver in package.json; bobiverse vendors from tagged priority-mcp SHA per docs/wcf-cli-vendor-bobiverse.md
 <!-- harvest-tip:intake-in_f0488e4435b04221 -->
 - Conflict-fix MRB when PR already merged: re-verify origin/main, hostile-run scoped-prepare pins, board cites fix-head SHA plus parent merge on main, DONE PASS without merge gate
+<!-- harvest-tip:intake-in_ens_abd844f3a1ff -->
+- Priority form-load SQL rejects SELECT table.* and indented statements. One load table holds every form level as RECORDTYPE (LINE, LOADED, KEY1-KEY3 are mandatory). A direct activation only inserts the current row and its sub-levels and messages the staged count. A second procedure in the target company deletes duplicate business keys, runs EXECUTE INTERFACE, messages how many of the total loaded, then deletes rows where LOADED = Y. CUSTNOTES and CUSTNOTESA are two forms on one table. Walk List of Sub-level Forms until no new subform appears.
 <!-- harvest-lessons-eof -->
