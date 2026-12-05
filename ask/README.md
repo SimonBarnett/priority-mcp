@@ -1,6 +1,6 @@
-# ask.ntsa.uk (D0 + D1)
+# ask.ntsa.uk (D0–D3)
 
-HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON.
+HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON; D3 appends agent responses to internal SC comments only.
 
 | Path | Purpose |
 |------|---------|
@@ -16,6 +16,14 @@ python -m ask_ntsa.build_context --sc SC99 --config web.config --log-safe
 ```
 
 See `docs/ask/sc-context.md`.
+
+## Internal writeback (D3)
+
+```powershell
+python -m ask_ntsa.write_response --sc SC99 --dedupe-key "ask-run-id" --body "Suggested fix..."
+```
+
+See `docs/ask/sc-writeback.md`.
 
 ## Routes
 
