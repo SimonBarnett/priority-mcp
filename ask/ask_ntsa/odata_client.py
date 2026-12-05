@@ -88,6 +88,21 @@ class ODataClient:
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise ODataParseError(relative_path) from exc
 
+    def post_json(self, relative_path: str, payload: dict[str, Any]) -> Any:
+        body = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Authorization": self._auth_header(),
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        raw = self._request_bytes(relative_path, method="POST", headers=headers, body=body)
+        if not raw:
+            return None
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise ODataParseError(relative_path) from exc
+
 
 class ODataHttpError(RuntimeError):
     def __init__(self, status: int, path: str) -> None:
