@@ -1,6 +1,6 @@
-# ask.ntsa.uk (D0–D3)
+# ask.ntsa.uk (D0–D4)
 
-HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON; D3 appends agent responses to internal SC comments only.
+HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON; D3 appends agent responses to internal SC comments only; D4 posts billable hours as SimonB.
 
 | Path | Purpose |
 |------|---------|
@@ -24,6 +24,14 @@ python -m ask_ntsa.write_response --sc SC99 --dedupe-key "ask-run-id" --body "Su
 ```
 
 See `docs/ask/sc-writeback.md`.
+
+## Hours (D4)
+
+```powershell
+python -m ask_ntsa.post_hours --sc SC99 --wall-minutes 7
+```
+
+See `docs/ask/sc-hours.md`.
 
 ## Routes
 
