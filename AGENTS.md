@@ -135,6 +135,14 @@ CE DEV1 how-to (example pin only): `agent_readme.md`. Vision: `VISION.md`.
 
 ## Skill discovery
 
+**Cursor seats (FR #991):** register the hosted skill book at the **git
+repository root** in `.cursor/mcp.json` (`skill-dag` →
+`https://bob-mcp.ntsa.uk/mcp`; tools `list_catalog` / `get_skill`). Cursor
+reads project MCP from the toplevel clone, not a nested job folder. Bob cloud
+assign may refresh that file at runtime; the committed copy keeps new
+worktrees registered before the first `GetDynamicTools` probe. Never use
+`~/.cursor/mcp.json` for this catalog.
+
 Grok loads `.grok/skills/*/SKILL.md` when CWD is this repo (or a subfolder) and
 the folder is trusted. If skills are missing after a pull:
 
