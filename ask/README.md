@@ -1,13 +1,29 @@
-# ask.ntsa.uk (D0 foundation)
+# ask.ntsa.uk (D0 + D1 + D2)
 
-HTTP activation surface for Priority service-call (SC) numbers. Deeper digests (context, Cursor, writeback) build on this tree.
+HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON. D2 adds Cursor Cloud dispatch (MCP, SOFA, SDK search, agent output schema).
 
 | Path | Purpose |
 |------|---------|
-| `ask_ntsa/` | Pure-Python routes + config reader (unit-testable without IIS) |
+| `ask_ntsa/` | Routes, config reader, SC context builder (unit-testable without IIS) |
 | `web.config.example` | Deploy keys for Medatech OData URL, credentials, Cursor model |
 | `edge/` | Cloudflare Worker stub + DNS notes |
-| `../docs/ask/` | Priority direct-activation contract |
+| `../docs/ask/` | Activation contract + SC context pack |
+
+## SC context (D1)
+
+```powershell
+python -m ask_ntsa.build_context --sc SC99 --config web.config --log-safe
+```
+
+See `docs/ask/sc-context.md`.
+
+## Cursor Cloud (D2)
+
+```powershell
+python -m ask_ntsa.run_cursor_job --sc SC99 --config web.config
+```
+
+See `docs/ask/cursor-cloud-d2.md`.
 
 ## Routes
 
