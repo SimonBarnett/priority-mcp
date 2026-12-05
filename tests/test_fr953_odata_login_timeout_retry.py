@@ -19,6 +19,10 @@ def test_fr953_program_retry_cancel_pick():
     assert "OData timed out:" in src
     assert '"Retry", "Cancel"' in src
     assert "IsTimeoutFailure" in src
+    assert "OData check attempt " in src
+    assert "elapsed_ms " in src
+    assert "timeout_s " in src
+    assert "CompanyServiceUrl" in src
 
 
 def test_fr953_non_timeout_exits_2_before_retry_pick():

@@ -327,4 +327,12 @@ books use `harvest-agent-skills` pointing at their home.)
 - Pin priority-web-sdk exact semver in package.json; bobiverse vendors from tagged priority-mcp SHA per docs/wcf-cli-vendor-bobiverse.md
 <!-- harvest-tip:intake-in_f0488e4435b04221 -->
 - Conflict-fix MRB when PR already merged: re-verify origin/main, hostile-run scoped-prepare pins, board cites fix-head SHA plus parent merge on main, DONE PASS without merge gate
+<!-- harvest-tip:intake-in_ens_abd844f3a1ff -->
+- Priority form-load SQL rejects SELECT table.* and indented statements. One load table holds every form level as RECORDTYPE (LINE, LOADED, KEY1-KEY3 are mandatory). A direct activation only inserts the current row and its sub-levels and messages the staged count. A second procedure in the target company deletes duplicate business keys, runs EXECUTE INTERFACE, messages how many of the total loaded, then deletes rows where LOADED = Y. CUSTNOTES and CUSTNOTESA are two forms on one table. Walk List of Sub-level Forms until no new subform appears.
+<!-- harvest-tip:stacked-pr-990-winbi -->
+- CAST IRON: do not define a Priority table with SQL Server CREATE TABLE, IDENTITY, or CREATE UNIQUE CLUSTERED INDEX. Use WINDBI: CREATE TABLE name 'title' type, then column lines, then UNIQUE(columns) or AUTOUNIQUE(column). GENERALLOAD is the system load table and its dump is CREATE TABLE GENERALLOAD 'Table for General Load' 0 with UNIQUE (LINE). A system load table uses type 0 in that same WINDBI shape. Do not use type 2. Do not fall back to SQL Server DDL.
+<!-- harvest-tip:intake-in_8a3700ee676747e4 -->
+- D0 ask.ntsa.uk: refuse empty SC (400), accept 202 JSON/query; web.config fail-closed on placeholders; edge worker forwards when ASK_ORIGIN set.
+<!-- harvest-tip:intake-in_be5282f6a09342b8 -->
+- Cloud Cursor MRB: commit repo-root .cursor/mcp.json for skill-dag before GetDynamicTools probe; gate with v2/tests/test-fr991 + CAT-T77 in Test-PriorityCatalog.ps1
 <!-- harvest-lessons-eof -->

@@ -41,12 +41,16 @@ public sealed class ODataCustomerFetcher
         return fallbackSeconds;
     }
 
+    /// <summary>Company service root used by <see cref="CheckAsync"/>. No credentials.</summary>
+    public static string CompanyServiceUrl(string odataBase, string company)
+        => odataBase.TrimEnd('/') + "/tabula.ini/" + company + "/";
+
     /// <summary>Authenticated GET of the company service root. Does not log the password.</summary>
     public async Task CheckAsync(string odataBase, string company, string basicUser, string basicPassword, CancellationToken ct = default)
     {
         if (!ODataAllowlist.IsAllowed(odataBase))
             throw new InvalidOperationException("OData base is not on the allowlist.");
-        string url = odataBase.TrimEnd('/') + "/tabula.ini/" + company + "/";
+        string url = CompanyServiceUrl(odataBase, company);
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         ApplyBasic(req, basicUser, basicPassword);
         using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
