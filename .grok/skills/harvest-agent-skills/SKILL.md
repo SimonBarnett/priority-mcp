@@ -333,4 +333,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - CAST IRON: do not define a Priority table with SQL Server CREATE TABLE, IDENTITY, or CREATE UNIQUE CLUSTERED INDEX. Use WINDBI: CREATE TABLE name 'title' type, then column lines, then UNIQUE(columns) or AUTOUNIQUE(column). GENERALLOAD is the system load table and its dump is CREATE TABLE GENERALLOAD 'Table for General Load' 0 with UNIQUE (LINE). A system load table uses type 0 in that same WINDBI shape. Do not use type 2. Do not fall back to SQL Server DDL.
 <!-- harvest-tip:intake-in_8a3700ee676747e4 -->
 - D0 ask.ntsa.uk: refuse empty SC (400), accept 202 JSON/query; web.config fail-closed on placeholders; edge worker forwards when ASK_ORIGIN set.
+<!-- harvest-tip:intake-in_be5282f6a09342b8 -->
+- Cloud Cursor MRB: commit repo-root .cursor/mcp.json for skill-dag before GetDynamicTools probe; gate with v2/tests/test-fr991 + CAT-T77 in Test-PriorityCatalog.ps1
 <!-- harvest-lessons-eof -->
