@@ -1,6 +1,8 @@
-# ask.ntsa.uk (D0–D4)
+# ask.ntsa.uk (D0–D5)
 
-HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON; D3 appends agent responses to internal SC comments only; D4 posts billable hours as SimonB.
+HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON; D3 appends agent responses to internal SC comments only; D4 posts billable hours as SimonB; D5 harvests skills each iteration that learns a playbook.
+
+**CAST IRON:** **harvest every ask iteration** that learns a repeatable Priority playbook in the **same turn** as SC completion (Bobiverse intake to `SimonBarnett/priority-mcp`; branch + PR via [`harvest-priority-skills`](../.grok/skills/harvest-priority-skills/SKILL.md)). Do not leave lessons only in chat.
 
 | Path | Purpose |
 |------|---------|
@@ -32,6 +34,14 @@ python -m ask_ntsa.post_hours --sc SC99 --wall-minutes 7
 ```
 
 See `docs/ask/sc-hours.md`.
+
+## Skill harvest (D5)
+
+```powershell
+python -m ask_ntsa.complete_iteration --sc SC99 --learned-playbook --summary "..." --lesson "..."
+```
+
+See `docs/ask/sc-harvest.md`.
 
 ## Routes
 
