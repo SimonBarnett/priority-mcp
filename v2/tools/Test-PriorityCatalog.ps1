@@ -1309,6 +1309,20 @@ if (Test-Path -LiteralPath $fr443) {
 }
 Add-Gate 'CAT-T76' $t76Ok $t76Why
 
+# FR-991: committed .cursor/mcp.json registers skill-dag for Cursor cloud seats
+$fr991 = Join-Path $repo 'v2\tests\test-fr991-cursor-skill-dag-mcp.ps1'
+$t77Ok = $false
+$t77Why = 'CAT-T77 missing v2/tests/test-fr991-cursor-skill-dag-mcp.ps1'
+if (Test-Path -LiteralPath $fr991) {
+    $p991 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr991) -Wait -PassThru -NoNewWindow
+    if ($p991.ExitCode -eq 0) {
+        $t77Ok = $true
+        $t77Why = 'FR-991 .cursor/mcp.json skill-dag remote MCP + Agents.md note'
+    } else {
+        $t77Why = ('FR-991 cursor MCP registration fixture exit=' + $p991.ExitCode)
+    }
+}
+Add-Gate 'CAT-T77' $t77Ok $t77Why
 
 
 if ($failed -gt 0) {
