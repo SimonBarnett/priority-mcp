@@ -1324,6 +1324,21 @@ if (Test-Path -LiteralPath $fr991) {
 }
 Add-Gate 'CAT-T77' $t77Ok $t77Why
 
+# FR #866 / D5: ask per-iteration harvest hook + CAST IRON docs
+$fr866 = Join-Path $repo 'v2\tests\test-fr866-ask-harvest-docs.ps1'
+$t78Ok = $false
+$t78Why = 'CAT-T78 missing v2/tests/test-fr866-ask-harvest-docs.ps1'
+if (Test-Path -LiteralPath $fr866) {
+    $p866 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr866) -Wait -PassThru -NoNewWindow
+    if ($p866.ExitCode -eq 0) {
+        $t78Ok = $true
+        $t78Why = 'FR-866 ask harvest every iteration docs + pytest hook'
+    } else {
+        $t78Why = ('FR-866 ask harvest fixture exit=' + $p866.ExitCode)
+    }
+}
+Add-Gate 'CAT-T78' $t78Ok $t78Why
+
 
 if ($failed -gt 0) {
     Write-Host "Test-PriorityCatalog FAIL ($failed)"
