@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Deploy copy: save as web.config beside the ask app on the host.
+  Never commit web.config (real credentials). Keys below are required for fail-closed startup checks.
+-->
+<configuration>
+  <appSettings>
+    <add key="AskMedatechODataUrl" value="https://example.medatech.example/odata/Priority/"/>
+    <add key="AskMedatechUsername" value="REPLACE_AT_DEPLOY"/>
+    <add key="AskMedatechPassword" value="REPLACE_AT_DEPLOY"/>
+    <add key="AskCursorModel" value="REPLACE_AT_DEPLOY"/>
+  </appSettings>
+</configuration>
