@@ -335,4 +335,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - D0 ask.ntsa.uk: refuse empty SC (400), accept 202 JSON/query; web.config fail-closed on placeholders; edge worker forwards when ASK_ORIGIN set.
 <!-- harvest-tip:intake-in_be5282f6a09342b8 -->
 - Cloud Cursor MRB: commit repo-root .cursor/mcp.json for skill-dag before GetDynamicTools probe; gate with v2/tests/test-fr991 + CAT-T77 in Test-PriorityCatalog.ps1
+<!-- harvest-tip:intake-in_ens_d164f9c2ed41 -->
+- When fr-863 stacks on merged D1 main, MRB fold ask/README keep-both D1 SC context + D2 Cursor sections before PASS.
 <!-- harvest-lessons-eof -->
