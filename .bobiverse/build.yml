@@ -1,0 +1,34 @@
+# CAST IRON: Priority Agent launcher only. No bob MSI, no jeeves, no airc/Ergo.
+# Catalog: SimonBarnett/bobiverse FR #13449 points yml at this repo.
+machine: flamingo
+baseline: last_release_tag
+channel: "#bobiverse"
+max_parallel_builds: 1
+suites:
+  - name: priority-agent-recipe
+    cmd: python -m pytest -q -p no:cacheprovider tests/test_fr999_bobiverse_build_yml.py
+    cwd: .
+    timeout: 1800
+  - name: launcher
+    cmd: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-PriorityAgentLauncherBuildSuite.ps1
+    cwd: .
+    timeout: 3600
+  - name: agent-gates
+    cmd: python -m pytest -q -p no:cacheprovider tests
+    cwd: .
+    timeout: 3600
+pack:
+  cmd: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Pack-PriorityAgentRelease.ps1 -RepoRoot . -OutDir {{out_dir}} -Version {{version}}
+  artifacts:
+    - PriorityAgent.exe
+    - PriorityAgent.exe.sha256
+    - priority-agent-AGENTS.md
+    - PriorityAgent.MANIFEST.json
+release:
+  target: github-prerelease
+  tag: "v{{version}}"
+  never_latest: true
+install_test:
+  machine: flamingo
+  note: "PriorityAgent.exe release only; per-machine MSI is a separate optional pack (tools/Pack-PriorityAgentMsi.ps1)"
+  products: []
