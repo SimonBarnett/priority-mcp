@@ -1354,6 +1354,21 @@ if (Test-Path -LiteralPath $fr874) {
 }
 Add-Gate 'CAT-T79' $t79Ok $t79Why
 
+# FR #875: Cursor Cloud context bundle from D1 JSON (no secrets)
+$fr875 = Join-Path $repo 'v2\tests\test-fr875-ask-context-bundle.ps1'
+$t80Ok = $false
+$t80Why = 'CAT-T80 missing v2/tests/test-fr875-ask-context-bundle.ps1'
+if (Test-Path -LiteralPath $fr875) {
+    $p875 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr875) -Wait -PassThru -NoNewWindow
+    if ($p875.ExitCode -eq 0) {
+        $t80Ok = $true
+        $t80Why = 'FR-875 ask Cursor context bundle + pytest hook'
+    } else {
+        $t80Why = ('FR-875 context bundle fixture exit=' + $p875.ExitCode)
+    }
+}
+Add-Gate 'CAT-T80' $t80Ok $t80Why
+
 
 if ($failed -gt 0) {
     Write-Host "Test-PriorityCatalog FAIL ($failed)"

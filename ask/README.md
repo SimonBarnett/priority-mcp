@@ -23,6 +23,17 @@ See `docs/ask/sc-context.md`.
 
 `AskCursorModel` in deploy `web.config` — use `ask_ntsa.cursor_model.read_cursor_model` (fail closed). See `docs/ask/cursor-model.md`.
 
+## Cursor context bundle (FR #875)
+
+From D1 SC context JSON, build a secret-free bundle for Cursor Cloud:
+
+```python
+from ask_ntsa.context_bundle import build_cursor_context_bundle
+bundle = build_cursor_context_bundle(d1_context)
+```
+
+See `docs/ask/cursor-context-bundle.md`.
+
 ## Internal writeback (D3)
 
 ```powershell
