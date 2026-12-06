@@ -44,4 +44,11 @@ python -m pytest -q tests/test_fr861_ask_d0.py tests/test_fr862_ask_d1.py tests/
 
 ## bob-sofa (#877)
 
-Until **SimonBarnett/bobiverse#9143** ships the `bob-sofa` skill, agents must skip SOFA search and avoid inventing Stack Overflow answers. `sofa_skill_requirement()` documents the Depends-on stamp for CI.
+**Depends-on:** SimonBarnett/bobiverse#9143 (digest closed; skill `bob-sofa` on the Bob skill DAG).
+
+| Situation | Action |
+|-----------|--------|
+| `bob-sofa` resolvable (`get_skill` / agent skills) | Load skill; search SOFA per bob-sofa playbook |
+| Skill missing on seat | `sofa_skill_requirement(sofa_available=False)` → status `skipped`; no invented API answers |
+
+Envelope field `sofa` comes from `sofa_skill_requirement()` in `ask/ask_ntsa/sofa_skill.py` (pinned skill id `bob-sofa`).

@@ -23,7 +23,7 @@ See `docs/ask/sc-context.md`.
 python -m ask_ntsa.run_cursor_job --sc SC99 --config web.config
 ```
 
-See `docs/ask/cursor-cloud-d2.md`.
+See `docs/ask/cursor-cloud-d2.md`. Cursor jobs require worker skill **`bob-sofa`** (Depends-on SimonBarnett/bobiverse#9143); resolve via skill DAG `get_skill` when the skill is not in the local book.
 
 ## Routes
 

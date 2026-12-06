@@ -124,6 +124,7 @@ def test_fr877_sofa_depends_on_9143():
     req = sofa_skill_requirement()
     assert req["skill_id"] == "bob-sofa"
     assert "#9143" in str(req["depends_on"])
+    assert req["status"] == "load"
     skip = sofa_skill_requirement(sofa_available=False)
     assert skip["status"] == "skipped"
 
