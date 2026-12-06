@@ -54,6 +54,7 @@ IncludeDba=False IncludeCustomer=False
 - priority-report-form-zooms
 - priority-saas-oidc-login
 - priority-saas-wcf
+- priority-sdk-docs-search
 - priority-service-desk-analytics-child-field
 - priority-service-desk-analytics-multi-company-per-user
 - priority-service-desk-app-redis-services-stopped
