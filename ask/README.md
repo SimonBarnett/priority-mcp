@@ -1,6 +1,6 @@
-# ask.ntsa.uk (D0–D5)
+# ask.ntsa.uk (D0 + D1 + D2; D3–D5)
 
-HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON; D3 appends agent responses to internal SC comments only; D4 posts billable hours as SimonB; D5 harvests skills each iteration that learns a playbook.
+HTTP activation surface for Priority service-call (SC) numbers. D1 adds deterministic Medatech OData context JSON. D2 adds Cursor Cloud dispatch (MCP, SOFA, SDK search, agent output schema). D3 appends agent responses to internal SC comments only; D4 posts billable hours as SimonB; D5 harvests skills each iteration that learns a playbook.
 
 **CAST IRON:** **harvest every ask iteration** that learns a repeatable Priority playbook in the **same turn** as SC completion (Bobiverse intake to `SimonBarnett/priority-mcp`; branch + PR via [`harvest-priority-skills`](../.grok/skills/harvest-priority-skills/SKILL.md)). Do not leave lessons only in chat.
 
@@ -18,6 +18,14 @@ python -m ask_ntsa.build_context --sc SC99 --config web.config --log-safe
 ```
 
 See `docs/ask/sc-context.md`.
+
+## Cursor Cloud (D2)
+
+```powershell
+python -m ask_ntsa.run_cursor_job --sc SC99 --config web.config
+```
+
+See `docs/ask/cursor-cloud-d2.md`. Cursor jobs require worker skill **`bob-sofa`** (Depends-on SimonBarnett/bobiverse#9143); resolve via skill DAG `get_skill` when the skill is not in the local book.
 
 ## Cursor model (FR #874)
 

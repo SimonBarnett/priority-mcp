@@ -24,15 +24,23 @@ def _is_secret_key(key: str) -> bool:
     return "password" in low or low in {"askmedatechusername"}
 
 _BASIC_AUTH_RE = re.compile(r"Basic\s+[A-Za-z0-9+/=]+", re.IGNORECASE)
+_INLINE_SECRET_RE = re.compile(
+    r"(?i)((?:password|passwd|secret|token|apikey|api_key)\s*[:=]\s*)[A-Za-z0-9/+_.-]{8,}"
+)
+
+
+def _redact_secret_text(text: str) -> str:
+    if "REPLACE_AT_DEPLOY" in text:
+        return "<redacted>"
+    text = _BASIC_AUTH_RE.sub("Basic <redacted>", text)
+    return _INLINE_SECRET_RE.sub(r"\1<redacted>", text)
 
 
 def redact_value(value: Any) -> Any:
     if value is None:
         return value
     if isinstance(value, str):
-        if "REPLACE_AT_DEPLOY" in value:
-            return "<redacted>"
-        return _BASIC_AUTH_RE.sub("Basic <redacted>", value)
+        return _redact_secret_text(value)
     if isinstance(value, list):
         return [redact_value(item) for item in value]
     if isinstance(value, dict):

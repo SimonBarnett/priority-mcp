@@ -74,6 +74,16 @@ def test_fr875_redacts_nested_password_like_keys():
     assert "nested-secret" not in json.dumps(bundle)
 
 
+def test_fr875_scrubs_inline_secrets_in_internal_text():
+    d1 = dict(SAMPLE_D1)
+    d1["internal_text"] = "Reset OData password=SuperSecret12345 for user."
+    bundle = build_cursor_context_bundle(d1)
+    text = bundle["context"]["internal_text"]
+    assert "SuperSecret12345" not in text
+    assert "<redacted>" in text
+    assert "password=" in text
+
+
 def test_fr875_requires_ok_context():
     bad = dict(SAMPLE_D1)
     bad["ok"] = False
