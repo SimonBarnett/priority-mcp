@@ -19,6 +19,10 @@ python -m ask_ntsa.build_context --sc SC99 --config web.config --log-safe
 
 See `docs/ask/sc-context.md`.
 
+## Cursor model (FR #874)
+
+`AskCursorModel` in deploy `web.config` — use `ask_ntsa.cursor_model.read_cursor_model` (fail closed). See `docs/ask/cursor-model.md`.
+
 ## Internal writeback (D3)
 
 ```powershell

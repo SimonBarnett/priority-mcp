@@ -1339,6 +1339,21 @@ if (Test-Path -LiteralPath $fr866) {
 }
 Add-Gate 'CAT-T78' $t78Ok $t78Why
 
+# FR #874: Cursor model from deploy web.config (fail closed)
+$fr874 = Join-Path $repo 'v2\tests\test-fr874-ask-cursor-model.ps1'
+$t79Ok = $false
+$t79Why = 'CAT-T79 missing v2/tests/test-fr874-ask-cursor-model.ps1'
+if (Test-Path -LiteralPath $fr874) {
+    $p874 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr874) -Wait -PassThru -NoNewWindow
+    if ($p874.ExitCode -eq 0) {
+        $t79Ok = $true
+        $t79Why = 'FR-874 ask Cursor model web.config reader + pytest hook'
+    } else {
+        $t79Why = ('FR-874 cursor model fixture exit=' + $p874.ExitCode)
+    }
+}
+Add-Gate 'CAT-T79' $t79Ok $t79Why
+
 
 if ($failed -gt 0) {
     Write-Host "Test-PriorityCatalog FAIL ($failed)"
