@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
     Offline gates for Priority skills catalog A-D + OData plugin. No live OData/SQL.
@@ -1368,6 +1368,21 @@ if (Test-Path -LiteralPath $fr875) {
     }
 }
 Add-Gate 'CAT-T80' $t80Ok $t80Why
+
+# FR #876: Cursor Cloud dispatch — mcp.ntsa.uk MCP pin + model from web.config
+$fr876 = Join-Path $repo 'v2\tests\test-fr876-ask-cursor-dispatch.ps1'
+$t81Ok = $false
+$t81Why = 'CAT-T81 missing v2/tests/test-fr876-ask-cursor-dispatch.ps1'
+if (Test-Path -LiteralPath $fr876) {
+    $p876 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr876) -Wait -PassThru -NoNewWindow
+    if ($p876.ExitCode -eq 0) {
+        $t81Ok = $true
+        $t81Why = 'FR-876 ask Cursor dispatch MCP pin + pytest hook'
+    } else {
+        $t81Why = ('FR-876 cursor dispatch fixture exit=' + $p876.ExitCode)
+    }
+}
+Add-Gate 'CAT-T81' $t81Ok $t81Why
 
 
 if ($failed -gt 0) {
