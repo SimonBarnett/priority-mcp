@@ -38,6 +38,8 @@ python -m ask_ntsa.run_cursor_job --sc SC99 --config web.config --agent-output-f
 
 ## Tests
 
+From the repository root (`priority-mcp/`):
+
 ```powershell
 python -m pytest -q tests/test_fr861_ask_d0.py tests/test_fr862_ask_d1.py tests/test_fr863_ask_d2.py
 ```

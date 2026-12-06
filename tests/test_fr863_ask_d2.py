@@ -141,6 +141,11 @@ def test_fr878_rejects_other_hosts():
         assert_sdk_search_url("https://prioritysoftware.github.io.evil.com/")
 
 
+def test_fr878_malformed_url_raises_sdk_search_error():
+    with pytest.raises(SdkSearchUrlError, match="invalid"):
+        assert_sdk_search_url("http://[::1")
+
+
 def test_fr879_schema_validation():
     good = {
         "fix": "Restart Priority App service",

@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
     Offline gates for Priority skills catalog A-D + OData plugin. No live OData/SQL.
@@ -1323,6 +1323,66 @@ if (Test-Path -LiteralPath $fr991) {
     }
 }
 Add-Gate 'CAT-T77' $t77Ok $t77Why
+
+# FR #866 / D5: ask per-iteration harvest hook + CAST IRON docs
+$fr866 = Join-Path $repo 'v2\tests\test-fr866-ask-harvest-docs.ps1'
+$t78Ok = $false
+$t78Why = 'CAT-T78 missing v2/tests/test-fr866-ask-harvest-docs.ps1'
+if (Test-Path -LiteralPath $fr866) {
+    $p866 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr866) -Wait -PassThru -NoNewWindow
+    if ($p866.ExitCode -eq 0) {
+        $t78Ok = $true
+        $t78Why = 'FR-866 ask harvest every iteration docs + pytest hook'
+    } else {
+        $t78Why = ('FR-866 ask harvest fixture exit=' + $p866.ExitCode)
+    }
+}
+Add-Gate 'CAT-T78' $t78Ok $t78Why
+
+# FR #874: Cursor model from deploy web.config (fail closed)
+$fr874 = Join-Path $repo 'v2\tests\test-fr874-ask-cursor-model.ps1'
+$t79Ok = $false
+$t79Why = 'CAT-T79 missing v2/tests/test-fr874-ask-cursor-model.ps1'
+if (Test-Path -LiteralPath $fr874) {
+    $p874 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr874) -Wait -PassThru -NoNewWindow
+    if ($p874.ExitCode -eq 0) {
+        $t79Ok = $true
+        $t79Why = 'FR-874 ask Cursor model web.config reader + pytest hook'
+    } else {
+        $t79Why = ('FR-874 cursor model fixture exit=' + $p874.ExitCode)
+    }
+}
+Add-Gate 'CAT-T79' $t79Ok $t79Why
+
+# FR #875: Cursor Cloud context bundle from D1 JSON (no secrets)
+$fr875 = Join-Path $repo 'v2\tests\test-fr875-ask-context-bundle.ps1'
+$t80Ok = $false
+$t80Why = 'CAT-T80 missing v2/tests/test-fr875-ask-context-bundle.ps1'
+if (Test-Path -LiteralPath $fr875) {
+    $p875 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr875) -Wait -PassThru -NoNewWindow
+    if ($p875.ExitCode -eq 0) {
+        $t80Ok = $true
+        $t80Why = 'FR-875 ask Cursor context bundle + pytest hook'
+    } else {
+        $t80Why = ('FR-875 context bundle fixture exit=' + $p875.ExitCode)
+    }
+}
+Add-Gate 'CAT-T80' $t80Ok $t80Why
+
+# FR #876: Cursor Cloud dispatch — mcp.ntsa.uk MCP pin + model from web.config
+$fr876 = Join-Path $repo 'v2\tests\test-fr876-ask-cursor-dispatch.ps1'
+$t81Ok = $false
+$t81Why = 'CAT-T81 missing v2/tests/test-fr876-ask-cursor-dispatch.ps1'
+if (Test-Path -LiteralPath $fr876) {
+    $p876 = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-File', $fr876) -Wait -PassThru -NoNewWindow
+    if ($p876.ExitCode -eq 0) {
+        $t81Ok = $true
+        $t81Why = 'FR-876 ask Cursor dispatch MCP pin + pytest hook'
+    } else {
+        $t81Why = ('FR-876 cursor dispatch fixture exit=' + $p876.ExitCode)
+    }
+}
+Add-Gate 'CAT-T81' $t81Ok $t81Why
 
 
 if ($failed -gt 0) {

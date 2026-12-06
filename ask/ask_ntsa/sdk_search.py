@@ -11,19 +11,25 @@ class SdkSearchUrlError(ValueError):
 
 
 def _normalized_origin(url: str) -> str:
-    parsed = urlparse(url.strip())
+    try:
+        parsed = urlparse(url.strip())
+    except ValueError as exc:
+        raise SdkSearchUrlError("invalid SDK search URL") from exc
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise SdkSearchUrlError(f"invalid SDK search URL: {url!r}")
-    return f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
+        raise SdkSearchUrlError("invalid SDK search URL")
+    host = parsed.hostname or parsed.netloc.split("@")[-1]
+    if not host:
+        raise SdkSearchUrlError("invalid SDK search URL")
+    return f"{parsed.scheme}://{host}".rstrip("/")
 
 
 def assert_sdk_search_url(url: str) -> str:
     origin = _normalized_origin(url)
     if origin != PRIORITY_SDK_DOCS_ORIGIN:
         raise SdkSearchUrlError(
-            f"SDK search origin must be {PRIORITY_SDK_DOCS_ORIGIN}; got {origin}"
+            f"SDK search origin must be {PRIORITY_SDK_DOCS_ORIGIN}; disallowed origin"
         )
-    return url
+    return url.strip()
 
 
 def priority_sdk_search_url(path: str = "/") -> str:
