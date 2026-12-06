@@ -54,6 +54,17 @@ dispatch = build_cursor_session_request(load_ask_config("web.config"), d1_contex
 
 See `docs/ask/cursor-dispatch.md`.
 
+## Priority SDK docs search (FR #878)
+
+Allowlisted origin `https://prioritysoftware.github.io` only:
+
+```powershell
+python -m ask_ntsa.sdk_search --path /mcp/setup/
+python -m ask_ntsa.sdk_search --url https://prioritysoftware.github.io/odata/latest/
+```
+
+See `docs/ask/priority-sdk-docs-search.md` and catalog skill `priority-sdk-docs-search`.
+
 ## Internal writeback (D3)
 
 ```powershell
