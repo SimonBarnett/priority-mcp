@@ -22,13 +22,7 @@ Produces JSON with:
 
 ## Agent output schema (#879)
 
-```json
-{
-  "fix": "short proposed resolution",
-  "suggestions": ["optional step …"],
-  "clarifying_questions": ["question for customer …"]
-}
-```
+See **`docs/ask/agent-output.md`** and **`schemas/ask-agent-output.schema.json`**.
 
 Validate:
 
@@ -41,7 +35,7 @@ python -m ask_ntsa.run_cursor_job --sc SC99 --config web.config --agent-output-f
 From the repository root (`priority-mcp/`):
 
 ```powershell
-python -m pytest -q tests/test_fr861_ask_d0.py tests/test_fr862_ask_d1.py tests/test_fr863_ask_d2.py
+python -m pytest -q tests/test_fr861_ask_d0.py tests/test_fr862_ask_d1.py tests/test_fr863_ask_d2.py tests/test_fr879_ask_agent_output.py
 ```
 
 ## bob-sofa (#877)
