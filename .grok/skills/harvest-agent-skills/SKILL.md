@@ -337,4 +337,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Cloud Cursor MRB: commit repo-root .cursor/mcp.json for skill-dag before GetDynamicTools probe; gate with v2/tests/test-fr991 + CAT-T77 in Test-PriorityCatalog.ps1
 <!-- harvest-tip:intake-in_ens_d164f9c2ed41 -->
 - When fr-863 stacks on merged D1 main, MRB fold ask/README keep-both D1 SC context + D2 Cursor sections before PASS.
+<!-- harvest-tip:intake-in_ens_590592b7365c -->
+- Hot-assign MRB: zipball worktree when FETCH_HEAD locked; pytest at head SHA; board + DONE PASS without merge gate
 <!-- harvest-lessons-eof -->
