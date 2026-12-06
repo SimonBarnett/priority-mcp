@@ -102,3 +102,10 @@ in filings. Dual-mode CWD vs referred skillbook: `docs/skillbook-referral.md`.
 Ops/SOP/install lessons live under docs/skill-sources/medatech-network/.
 Agents must lazy-load via **priority-skill-dag** (	ools/priority-skill-dag/Resolve-SkillDag.ps1).
 When harvesting a new ops procedure from that corpus, add/extend the matching priority-ops-* catalog skill and rebuild the DAG.
+
+
+## Harvested lessons (intake)
+
+<!-- harvest-tip:intake-in_ens_ed36fb620649 -->
+- !build for priority-mcp needs .bobiverse/build.yml with machine flamingo, pack script scripts/Pack-PriorityAgentRelease.ps1, launcher suite only --- no bob/jeeves/airc MSI artifacts
+<!-- harvest-lessons-eof -->
