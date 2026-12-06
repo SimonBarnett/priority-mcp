@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SimonBarnett/priority-mcp/schemas/ask-agent-output.schema.json",
+  "title": "ask.ntsa.uk agent response (FR #879)",
+  "description": "Structured Cursor Cloud output for service-call writeback: proposed fix, optional suggestions, and clarifying questions for the customer.",
+  "type": "object",
+  "required": ["fix", "suggestions", "clarifying_questions"],
+  "additionalProperties": false,
+  "properties": {
+    "fix": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Non-empty proposed resolution after trim."
+    },
+    "suggestions": {
+      "type": "array",
+      "description": "Optional follow-up steps; may be empty.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "clarifying_questions": {
+      "type": "array",
+      "description": "Questions for the customer; may be empty.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

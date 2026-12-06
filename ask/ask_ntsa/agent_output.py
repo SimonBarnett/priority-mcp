@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 
@@ -10,6 +11,11 @@ class AgentOutputError(ValueError):
 
 
 REQUIRED_TOP_KEYS = frozenset({"fix", "suggestions", "clarifying_questions"})
+
+
+def agent_output_schema_path() -> Path:
+    """Repo-root JSON Schema for agent responses (FR #879)."""
+    return Path(__file__).resolve().parents[2] / "schemas" / "ask-agent-output.schema.json"
 
 
 def _require_str(val: Any, field: str) -> str:
