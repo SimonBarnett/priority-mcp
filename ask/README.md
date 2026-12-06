@@ -34,6 +34,18 @@ bundle = build_cursor_context_bundle(d1_context)
 
 See `docs/ask/cursor-context-bundle.md`.
 
+## Cursor Cloud dispatch (FR #876)
+
+Session envelope: Priority MCP pinned to `https://mcp.ntsa.uk/mcp`, model from `AskCursorModel`:
+
+```python
+from ask_ntsa.config import load_ask_config
+from ask_ntsa.cursor_dispatch import build_cursor_session_request
+dispatch = build_cursor_session_request(load_ask_config("web.config"), d1_context)
+```
+
+See `docs/ask/cursor-dispatch.md`.
+
 ## Internal writeback (D3)
 
 ```powershell
