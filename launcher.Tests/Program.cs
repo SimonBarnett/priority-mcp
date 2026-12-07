@@ -1855,6 +1855,7 @@ static void TestFr1022EnsureGrokMcpSource()
     Assert(src.Contains("SoftOkMcpDoctor", StringComparison.Ordinal), "doctor soft-ok");
     Assert(src.Contains("SanitizeGrokChildEnvironment", StringComparison.Ordinal), "TERM sanitize");
     Assert(src.Contains("IsImmediateGrokFailure", StringComparison.Ordinal), "immediate-exit retry");
+    Assert(src.Contains("IsMcpAddAccessDenied", StringComparison.Ordinal), "mcp add access-denied detect wired");
 }
 
 static void TestMcpAccessDeniedConfigSoftOk()
