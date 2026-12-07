@@ -72,17 +72,12 @@ static class Program
         return v is null ? "0.0.0" : $"{v.Major}.{v.Minor}.{v.Build}";
     }
 
-    /// <summary>Clear console and show title + version on the same screen as the login prompt.</summary>
-    static void ShowLoginScreenBanner()
-    {
-        if (Console.IsInputRedirected || Console.IsOutputRedirected) return;
-        try { Console.Clear(); } catch { }
-        string ver = LauncherBannerVersion();
-        try { Console.Title = "Priority Agent " + ver; } catch { }
-        Color(ConsoleColor.Cyan, "Priority Agent");
-        Color(ConsoleColor.Cyan, ver);
-        Console.WriteLine();
-    }
+    /// <summary>Title + version lines drawn after Ask's clear, so they stay on the login screen.</summary>
+    static string[] LoginScreenHeaderLines()
+        => new[] { "Priority Agent", LauncherBannerVersion() };
+
+    /// <summary>Ask that keeps title + version on the same cleared screen as the Medatech login prompts.</summary>
+    static string? AskLogin(string prompt) => Ask(prompt, LoginScreenHeaderLines());
 
     static int Main(string[] args)
     {
@@ -343,9 +338,8 @@ static class Program
         string escTarget = "quit";
         MedatechErpLogin.BindResult medatechBind;
         askLogin:
-        // Title + version on the same screen as the Medatech login prompt (not scrolled away).
-        ShowLoginScreenBanner();
-        medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        // Ask() clears (FR #687); AskLogin reprints title + version on that same cleared screen.
+        medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, AskLogin);
         if (medatechBind.Detail == "esc-back")
         {
             Pause();
@@ -1936,13 +1930,23 @@ static class Program
         _ => CliKind.Grok,
     };
 
-    static string Ask(string prompt)
+    static string Ask(string prompt, IReadOnlyList<string>? screenHeader = null)
     {
         // FR #687: clear between questions on interactive TTY (not redirected).
         if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
         {
             try { Console.Clear(); }
             catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException) { }
+        }
+        // Header lines (e.g. title + version) must be printed AFTER clear so they share the login screen.
+        if (screenHeader != null)
+        {
+            foreach (string line in screenHeader)
+            {
+                if (string.IsNullOrEmpty(line)) continue;
+                Color(ConsoleColor.Cyan, line);
+            }
+            if (screenHeader.Count > 0) Console.WriteLine();
         }
         Console.WriteLine(prompt);
         new SystemConsolePickIO().DrawScreenFooter(ConsoleQuestions.EscBackNote);
