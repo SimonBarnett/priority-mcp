@@ -44,7 +44,7 @@ public static class WcfSupport
         string? env = Environment.GetEnvironmentVariable("PRIORITY_SAAS_WCF_INSTANCES");
         if (!string.IsNullOrWhiteSpace(env)) return env.Trim();
         return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            UserProfilePaths.ResolveUserProfile(),
             ".priority-saas-wcf",
             "instances.json");
     }

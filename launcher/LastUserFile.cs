@@ -13,9 +13,7 @@ public static class LastUserFile
 
     public static string DefaultPath()
     {
-        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (string.IsNullOrWhiteSpace(profile))
-            profile = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+        string profile = UserProfilePaths.ResolveUserProfile();
         return Path.Combine(profile, ".priority-agent", "last-user.json");
     }
 
@@ -58,9 +56,7 @@ public static class LastUserFile
     /// <summary>Remember the Medatech username. Does not write a password.</summary>
     public static bool Remember(string instanceId, string userLogin)
     {
-        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (string.IsNullOrWhiteSpace(profile))
-            profile = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+        string profile = UserProfilePaths.ResolveUserProfile();
         string? overridePath = Environment.GetEnvironmentVariable(EnvPath);
         if (!string.IsNullOrWhiteSpace(overridePath))
         {

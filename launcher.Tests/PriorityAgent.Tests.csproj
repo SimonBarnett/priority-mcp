@@ -18,6 +18,7 @@
     <Compile Include="../launcher/ClonePullTtl.cs" Link="ClonePullTtl.cs" />
     <Compile Include="../launcher/PhaseTiming.cs" Link="PhaseTiming.cs" />
     <Compile Include="../launcher/AiRoot.cs" Link="AiRoot.cs" />
+    <Compile Include="../launcher/UserProfilePaths.cs" Link="UserProfilePaths.cs" />
     <Compile Include="../launcher/BobHours.cs" Link="BobHours.cs" />
     <Compile Include="../launcher/LastUserFile.cs" Link="LastUserFile.cs" />
     <Compile Include="../launcher/LastUser.cs" Link="LastUser.cs" />

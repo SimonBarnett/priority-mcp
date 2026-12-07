@@ -52,10 +52,10 @@ public static class CliLaunch
             CliKind.Grok => FirstExisting(
                 Path.Combine(home, ".grok", "bin", "grok.exe")),
             CliKind.Cursor => FirstExisting(
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "cursor-agent", "agent.cmd"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "cursor-agent", "agent.exe")),
+                Path.Combine(UserProfilePaths.ResolveLocalAppData(), "cursor-agent", "agent.cmd"),
+                Path.Combine(UserProfilePaths.ResolveLocalAppData(), "cursor-agent", "agent.exe")),
             CliKind.OpenCode => FirstExisting(
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "opencode", "opencode.exe"),
+                Path.Combine(UserProfilePaths.ResolveLocalAppData(), "opencode", "opencode.exe"),
                 Path.Combine(home, "opencode", "opencode.exe"),
                 Path.Combine(home, ".opencode", "bin", "opencode.exe")),
             _ => null,
