@@ -13,9 +13,7 @@ public static class AircSelection
 
     public static string DefaultPath(string? localAppData = null)
     {
-        string root = localAppData
-            ?? Environment.GetEnvironmentVariable("LOCALAPPDATA")
-            ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string root = localAppData ?? UserProfilePaths.ResolveLocalAppData();
         return Path.Combine(root, "PriorityAgent", FileName);
     }
 

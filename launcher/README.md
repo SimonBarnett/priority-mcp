@@ -3,6 +3,11 @@
 `PriorityAgent.exe` is a Windows console launcher. It starts a **Grok coding agent for Priority ERP work**
 with the right context.
 
+**Profile folders (FR #1016).** Do not start the launcher elevated (“Run as administrator”): Windows maps
+`USERPROFILE` / `LOCALAPPDATA` to `config\systemprofile`, which is not writable and used to fail at startup.
+The launcher resolves the interactive user home via `HOMEDRIVE` + `HOMEPATH` when needed. Override with
+`PRIORITY_AGENT_USERPROFILE` or `PRIORITY_AGENT_LOCALAPPDATA` only for tests or unusual profiles.
+
 ## Interactive console UX
 
 **PickList (Up/Down/Enter/Esc).** On a cursor-capable console, `ConsolePick.PickList` draws the menu once. Up/Down (wrapping) and Home/End update only the old and new selected rows in place; selection has a coloured background and a `>` marker. Enter selects it. Every question draws `ESC - Back` on the bottom row of the screen, outside the question. The Medatech prompt is `Medatech username:`. When a username was saved, the next login offers it as `Medatech username [saved]:` and Enter keeps the stored credentials. Credentials are saved again only when the username is retyped. **Esc** returns to the previous question (login, customer, project, kind, title, new-customer steps, and the CLI question). The prior pick row stays selected (FR #821). **Esc** on the first question quits. A Medatech password still prints as `*` and is not logged. Both leave the cursor below the menu. Redirected input/output, unsupported terminals, or menus too tall for the window use a single numbered list and line input instead. The customer menu rows are General, then customer names, then New (New still Ask Haitch). The project / service-call menu uses the same picker. The CLI menu remains a later FR. `/airc` (FR #635) uses the same PickList for connected airc hosts.

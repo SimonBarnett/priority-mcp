@@ -207,10 +207,10 @@ static class Program
             }
         }
 
-        string localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA")
-            ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string logDir = Path.Combine(localAppData, "PriorityAgent", "logs");
-        Directory.CreateDirectory(logDir);
+        string localAppData = UserProfilePaths.ResolveLocalAppData();
+        string logDir = UserProfilePaths.EnsureWritableDirectory(
+            Path.Combine(localAppData, "PriorityAgent", "logs"),
+            "logs");
         LogFile = Path.Combine(logDir, $"launcher-{DateTime.Now:yyyyMMdd}.log");
         try { Console.Title = "Priority Agent"; } catch { }
 
@@ -1072,8 +1072,7 @@ static class Program
 
     // ------------------------------------------------------------------ git / gh
     static string Git = "git", Gh = "gh";
-    static string Home => Environment.GetEnvironmentVariable("USERPROFILE")
-        ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    static string Home => UserProfilePaths.ResolveUserProfile();
 
     static string? FindClone(string name, string fullName)
     {

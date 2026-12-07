@@ -18,7 +18,7 @@ public static class CustomerListCache
 
     public static string DefaultCachePath() =>
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            UserProfilePaths.ResolveLocalAppData(),
             "PriorityAgent",
             DefaultFileName);
 

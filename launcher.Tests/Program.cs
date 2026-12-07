@@ -158,6 +158,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-953: OData HttpClient default timeout is 60s", TestFr953ODataDefaultTimeout),
     ("FR-953: IsTimeoutFailure detects HttpClient.Timeout cancel", TestFr953ODataTimeoutDetection),
     ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
+    ("FR-1016: systemprofile USERPROFILE falls back to HOMEDRIVE+HOMEPATH", TestFr1016SystemProfileFallback),
+    ("FR-1016: systemprofile LOCALAPPDATA uses profile AppData\\Local", TestFr1016LocalAppDataNotSystemProfile),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -2861,6 +2863,79 @@ static void TestFr814RedirectedCredmanBind()
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+static void TestFr1016SystemProfileFallback()
+{
+    string prevUser = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+    string prevHome = Environment.GetEnvironmentVariable("HOMEDRIVE") ?? "";
+    string prevPath = Environment.GetEnvironmentVariable("HOMEPATH") ?? "";
+    string prevOverride = Environment.GetEnvironmentVariable(UserProfilePaths.UserProfileOverrideEnv) ?? "";
+    string fakeHome = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "fr1016-home-" + Guid.NewGuid().ToString("N")));
+    string homeDrive = Path.GetPathRoot(fakeHome)!.TrimEnd('\\', '/');
+    if (!homeDrive.EndsWith(':'))
+        homeDrive += ":";
+    string homePath = fakeHome.Substring(homeDrive.Length);
+    if (!homePath.StartsWith('\\'))
+        homePath = "\\" + homePath;
+    try
+    {
+        Environment.SetEnvironmentVariable("USERPROFILE", @"C:\WINDOWS\system32\config\systemprofile");
+        Environment.SetEnvironmentVariable(UserProfilePaths.UserProfileOverrideEnv, null);
+        Environment.SetEnvironmentVariable("HOMEDRIVE", homeDrive);
+        Environment.SetEnvironmentVariable("HOMEPATH", homePath);
+        string resolved = UserProfilePaths.ResolveUserProfile();
+        Assert(!UserProfilePaths.IsBlockedProfileRoot(resolved),
+            "resolved profile must not be systemprofile: " + resolved);
+        Assert(resolved.Equals(Path.GetFullPath(fakeHome), StringComparison.OrdinalIgnoreCase),
+            "expected HOMEDRIVE+HOMEPATH home");
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable("USERPROFILE", prevUser);
+        Environment.SetEnvironmentVariable("HOMEDRIVE", prevHome);
+        Environment.SetEnvironmentVariable("HOMEPATH", prevPath);
+        Environment.SetEnvironmentVariable(UserProfilePaths.UserProfileOverrideEnv, string.IsNullOrEmpty(prevOverride) ? null : prevOverride);
+    }
+}
+
+static void TestFr1016LocalAppDataNotSystemProfile()
+{
+    string prevLocal = Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "";
+    string prevUser = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+    string prevHome = Environment.GetEnvironmentVariable("HOMEDRIVE") ?? "";
+    string prevPath = Environment.GetEnvironmentVariable("HOMEPATH") ?? "";
+    string prevLocalOverride = Environment.GetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv) ?? "";
+    string fakeHome = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "fr1016-local-" + Guid.NewGuid().ToString("N")));
+    string homeDrive = Path.GetPathRoot(fakeHome)!.TrimEnd('\\', '/');
+    if (!homeDrive.EndsWith(':'))
+        homeDrive += ":";
+    string homePath = fakeHome.Substring(homeDrive.Length);
+    if (!homePath.StartsWith('\\'))
+        homePath = "\\" + homePath;
+    try
+    {
+        Environment.SetEnvironmentVariable("LOCALAPPDATA",
+            @"C:\WINDOWS\system32\config\systemprofile\AppData\Local");
+        Environment.SetEnvironmentVariable("USERPROFILE", @"C:\WINDOWS\system32\config\systemprofile");
+        Environment.SetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv, null);
+        Environment.SetEnvironmentVariable("HOMEDRIVE", homeDrive);
+        Environment.SetEnvironmentVariable("HOMEPATH", homePath);
+        string local = UserProfilePaths.ResolveLocalAppData();
+        Assert(!UserProfilePaths.IsBlockedProfileRoot(local),
+            "local appdata must not be under systemprofile: " + local);
+        string expected = Path.Combine(Path.GetFullPath(fakeHome), "AppData", "Local");
+        Assert(local.Equals(expected, StringComparison.OrdinalIgnoreCase),
+            "expected profile AppData\\Local");
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", prevLocal);
+        Environment.SetEnvironmentVariable("USERPROFILE", prevUser);
+        Environment.SetEnvironmentVariable("HOMEDRIVE", prevHome);
+        Environment.SetEnvironmentVariable("HOMEPATH", prevPath);
+        Environment.SetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv, string.IsNullOrEmpty(prevLocalOverride) ? null : prevLocalOverride);
+    }
 }
 
 sealed class FakeShortcutWriter : DesktopShortcut.IWriter
