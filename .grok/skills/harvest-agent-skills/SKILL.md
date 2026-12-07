@@ -347,4 +347,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Late-merged MRB: skip merge gate; post PASS @ head SHA; keep issue open when Closes missing and scope is partial (#1026 vendor copy).
 <!-- harvest-tip:intake-in_ens_1bcf4921b7fd -->
 - Launcher FR MRB: merge origin/main keep-both when sibling intake merges touch same launcher files; seat without dotnet cites CI validate plus static FR hostile pins.
+<!-- harvest-tip:intake-in_ens_f231dc7f4e9b -->
+- Fold main into launcher MCP add: GrokMcpAddWithConfigLockRetry must return Capture-shaped tuple so CheckGrokMcpAdd gets add stderr on both hosted and local paths.
 <!-- harvest-lessons-eof -->
