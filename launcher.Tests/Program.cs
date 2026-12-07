@@ -96,6 +96,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-618: grok inspect skills check uses WithWait", TestFr618SkillsInspectWired),
     ("FR-669: hosted MCP URL is kept; local stdio only when opted in", TestFr669HostedMcpPreserved),
     ("FR-669: EnsureGrokMcp no longer replaces hosted with local by default", TestFr669EnsureGrokMcpSource),
+    ("launch: soft-ok hosted MCP after mcp add Access denied", TestSoftOkHostedMcpAfterAddFailure),
     ("FR-616: fuel report TTY spinner settles done on success", TestFr616FuelReportTtyDone),
     ("FR-616: fuel report failure keeps detail and does not print done", TestFr616FuelReportFailNoDone),
     ("FR-616: fuel report source wraps GET; --no-fuel-check and Continue stay", TestFr616FuelReportWired),
@@ -408,17 +409,36 @@ static void TestCommandLineSize()
     string root = NewTemp();
     try
     {
-        string rules = WcfSupport.RenderSessionRules("{{WCF_SECTION}}",
+        string rulesBody = WcfSupport.RenderSessionRules("{{WCF_SECTION}}",
             new[] { new WcfInstance("dev", "p.priority-connect.online", "ten", "CO", "u@e", "C:\\tok\\t.json", 3, false, "") },
             Path.Combine(root, "wcf-instances.json"));
-        var args = LauncherSupport.BuildGrokArguments(root, Guid.NewGuid().ToString(), rules,
-            "Priority session " + new string('x', 500), false);
+        string rulesPath = Path.Combine(root, "rules.md");
+        File.WriteAllText(rulesPath, rulesBody);
+        var args = LauncherSupport.BuildGrokArguments(root, Guid.NewGuid().ToString(), rulesPath,
+            "Priority session " + new string('x', 500), false, debugFile: Path.Combine(root, "grok-debug.log"));
+        Assert(args.Contains(rulesPath), "argv must pass rules.md path, not body");
+        Assert(!args.Any(a => a.Contains("{{WCF_SECTION}}", StringComparison.Ordinal)), "rules body must not appear in argv");
+        Assert(args.Contains("--debug-file"), "debug-file flag for nonzero-exit diagnostics");
         int length = LauncherSupport.WindowsCommandLineLength("C:\\Program Files\\Grok\\grok.exe", args);
         Assert(length < LauncherSupport.MaxWindowsCommandLineLength, "WCF rules blew the argv budget");
         try { LauncherSupport.ValidateWindowsCommandLine("grok.exe", new[] { new string('x', 32_001) }, "test launch"); Assert(false, "expected throw"); }
         catch (InvalidOperationException) { /* expected */ }
     }
     finally { DeleteTempDirectory(root); }
+}
+
+static void TestSoftOkHostedMcpAfterAddFailure()
+{
+    Assert(LauncherSupport.SoftOkHostedMcpAfterAddFailure(1, "https://mcp.ntsa.uk/mcp"),
+        "Access-denied add + hosted re-list is soft-ok");
+    Assert(LauncherSupport.SoftOkHostedMcpAfterAddFailure(1, "http https://mcp.ntsa.uk/mcp"),
+        "transport-prefixed hosted list is soft-ok");
+    Assert(!LauncherSupport.SoftOkHostedMcpAfterAddFailure(0, "https://mcp.ntsa.uk/mcp"),
+        "successful add is not soft-ok path");
+    Assert(!LauncherSupport.SoftOkHostedMcpAfterAddFailure(1, ""),
+        "failed add with empty re-list is not soft-ok");
+    Assert(!LauncherSupport.SoftOkHostedMcpAfterAddFailure(1, "node stdio.mjs"),
+        "stdio registration is not hosted soft-ok");
 }
 
 static void TestDirtyClonePreferredOverStub()

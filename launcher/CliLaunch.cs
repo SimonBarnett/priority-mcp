@@ -88,18 +88,19 @@ public static class CliLaunch
         CliKind kind,
         string workDir,
         string sessionId,
-        string rules,
+        string rulesPath,
         string brief,
         bool smoke,
         string? helpText = null,
         bool hoursRelaunch = false,
         string? hoursPrompt = null,
         string model = "",
-        string effort = "")
+        string effort = "",
+        string? debugFile = null)
     {
         return kind switch
         {
-            CliKind.Grok => BuildGrok(workDir, sessionId, rules, brief, smoke, hoursRelaunch, hoursPrompt, model, effort),
+            CliKind.Grok => BuildGrok(workDir, sessionId, rulesPath, brief, smoke, hoursRelaunch, hoursPrompt, model, effort, debugFile),
             CliKind.Cursor => BuildCursor(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt),
             CliKind.OpenCode => BuildOpenCode(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt),
             _ => new List<string>(),
@@ -107,16 +108,22 @@ public static class CliLaunch
     }
 
     static List<string> BuildGrok(
-        string workDir, string sessionId, string rules, string brief, bool smoke,
-        bool hoursRelaunch, string? hoursPrompt, string model, string effort)
+        string workDir, string sessionId, string rulesPath, string brief, bool smoke,
+        bool hoursRelaunch, string? hoursPrompt, string model, string effort, string? debugFile)
     {
         if (hoursRelaunch)
         {
-            var resume = new List<string> { "--cwd", workDir, "--resume", sessionId, "--trust", "--rules", rules };
+            var resume = new List<string>();
+            if (!string.IsNullOrWhiteSpace(debugFile))
+            {
+                resume.Add("--debug-file");
+                resume.Add(debugFile!);
+            }
+            resume.AddRange(new[] { "--cwd", workDir, "--resume", sessionId, "--trust", "--rules", rulesPath });
             if (!string.IsNullOrEmpty(hoursPrompt)) resume.Add(hoursPrompt);
             return resume;
         }
-        return LauncherSupport.BuildGrokArguments(workDir, sessionId, rules, brief, smoke, model, effort);
+        return LauncherSupport.BuildGrokArguments(workDir, sessionId, rulesPath, brief, smoke, model, effort, debugFile);
     }
 
     static List<string> BuildCursor(

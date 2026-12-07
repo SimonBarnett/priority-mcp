@@ -817,21 +817,23 @@ static class Program
         }
         if (!string.IsNullOrWhiteSpace(PriorityStartSettings.Context))
             Info("context-not-passed: unsupported-by-cli context=" + PriorityStartSettings.Context);
+        string debugFile = Path.Combine(sessionDir, "grok-debug.log");
+        // Pass rules.md path (already written), not the ~17KB body, so argv stays small.
         var gargs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText,
-            model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort);
+            ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), Smoke, ChosenHelpText,
+            model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort, debugFile: debugFile);
         var resumeArgs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), false, ChosenHelpText,
-            hoursRelaunch: true, hoursPrompt: hoursPrompt);
+            ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), false, ChosenHelpText,
+            hoursRelaunch: true, hoursPrompt: hoursPrompt, debugFile: debugFile);
         EnsureCommandLineSize(ChosenExe!, gargs, CliLaunch.KindName(ChosenCli) + " launch");
         EnsureCommandLineSize(ChosenExe!, resumeArgs, CliLaunch.KindName(ChosenCli) + " hours relaunch");
-        string display = Quote(ChosenExe!) + " " + string.Join(' ', gargs.Select(a => a == rules ? $"<rules: {rulesFile}>" : Quote(a)));
+        string display = Quote(ChosenExe!) + " " + string.Join(' ', gargs.Select(Quote));
         Console.WriteLine(PriorityStartSettings.DryRunLine());
         Console.WriteLine("\nLaunch command:\n  " + display.Replace("\r\n", "\\n").Replace("\n", "\\n"));
         Log("launch: " + display);
         Check(Directory.Exists(workDir), $"working directory exists: {workDir}");
         Console.WriteLine("Hours relaunch command (only if hours are missing on exit):\n  " + Quote(ChosenExe!) + " " +
-            string.Join(' ', resumeArgs.Select(a => a == rules ? $"<rules: {rulesFile}>" : Quote(a))));
+            string.Join(' ', resumeArgs.Select(Quote)));
 
         if (DryRun) { Info("Dry run: agent not started."); Summary(); Pause(); return Fails == 0 ? 0 : 1; }
 
@@ -839,7 +841,7 @@ static class Program
         Header(Smoke
             ? $"Starting {CliLaunch.KindName(ChosenCli)} (single-turn smoke)..."
             : $"Starting {CliLaunch.KindName(ChosenCli)}...");
-        int code = RunChosenCli(ChosenExe!, workDir, gargs);
+        int code = RunChosenCli(ChosenExe!, workDir, gargs, debugFile);
         if (Smoke)
         {
             Check(code == 0, "smoke launch exit code 0");
@@ -864,13 +866,13 @@ static class Program
             if (ConsoleQuestions.IsBack(ans)) { Err("hours relaunch cancelled."); Fails++; break; }
             if (ans == "SKIP") { Log($"HOURS OVERRIDE: session {sessionId} closed without hours by user"); Warn("hours skipped by override; logged."); Fails++; break; }
             // FR #570: hours loop relaunches the chosen CLI, never a hardcoded grok.exe.
-            code = RunChosenCli(ChosenExe!, workDir, resumeArgs);
+            code = RunChosenCli(ChosenExe!, workDir, resumeArgs, debugFile);
         }
         Pause();
         return code;
     }
 
-    static int RunChosenCli(string exe, string workDir, List<string> cliArgs)
+    static int RunChosenCli(string exe, string workDir, List<string> cliArgs, string? debugFile = null)
     {
         ProcessStartInfo psi;
         // Cursor ships as agent.cmd; ArgumentList on a .cmd file needs cmd.exe /c.
@@ -889,9 +891,45 @@ static class Program
         if (ChosenCli == CliKind.Grok) LastUserFile.NoteGrokStart();
         using var p = Process.Start(psi)!;
         p.WaitForExit();
-        Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode}");
-        Info($"{CliLaunch.KindName(ChosenCli)} exited ({p.ExitCode}).");
-        return p.ExitCode;
+        int code = p.ExitCode;
+        Log($"{CliLaunch.KindName(ChosenCli)} exit {code}");
+        Info($"{CliLaunch.KindName(ChosenCli)} exited ({code}).");
+        if (code != 0)
+            LogCliFailureDiagnostics(CliLaunch.KindName(ChosenCli), code, debugFile);
+        return code;
+    }
+
+    /// <summary>
+    /// TUI CLIs cannot redirect stderr; --debug-file under the session dir is the diagnosable trail.
+    /// </summary>
+    static void LogCliFailureDiagnostics(string kind, int code, string? debugFile)
+    {
+        Warn($"{kind} exit {code}; TUI has no redirected stderr — checking session debug log.");
+        if (string.IsNullOrWhiteSpace(debugFile) || !File.Exists(debugFile))
+        {
+            Warn($"no debug file at {(debugFile ?? "(null)")}");
+            return;
+        }
+        try
+        {
+            string[] lines = File.ReadAllLines(debugFile);
+            var hits = lines
+                .Where(l =>
+                    l.Contains("ERROR", StringComparison.OrdinalIgnoreCase)
+                    || l.Contains("Error:", StringComparison.Ordinal)
+                    || l.Contains(" access denied", StringComparison.OrdinalIgnoreCase)
+                    || l.Contains("Invalid session", StringComparison.OrdinalIgnoreCase))
+                .TakeLast(25)
+                .ToArray();
+            if (hits.Length == 0)
+                hits = lines.TakeLast(15).ToArray();
+            foreach (string line in hits)
+                Log("grok-debug: " + Trunc(line, 400));
+        }
+        catch (Exception ex)
+        {
+            Warn("could not read debug file: " + ex.Message);
+        }
     }
 
     /// <summary>FR #570: keep RunGrok name for Grok-only callers; forwards to RunChosenCli.</summary>
@@ -1314,9 +1352,22 @@ static class Program
                 Info($"would run: grok mcp add --transport http {McpName} {LauncherSupport.HostedMcpUrl}   (currently: not registered)");
                 return;
             }
-            int arc = ConsoleWait.WithWait("mcp register", () =>
-                RunTo(grok, null, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
-            Check(arc == 0, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
+            var (arc, addOut, addErr) = ConsoleWait.WithWait("mcp register", () =>
+                Capture(grok, null, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
+            if (arc != 0)
+            {
+                string detail = Trunc(Regex.Replace((addOut + " " + addErr).Trim(), @"\s+", " "), 200);
+                Warn($"mcp add exit {arc}: {detail}");
+                var (_, out2, _) = Capture(grok, null, "mcp", "list");
+                string line2 = out2.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith(McpName + ":", StringComparison.OrdinalIgnoreCase)) ?? "";
+                string cur2 = line2 == "" ? "" : line2[(McpName.Length + 1)..].Trim();
+                if (LauncherSupport.SoftOkHostedMcpAfterAddFailure(arc, cur2))
+                    Check(true, $"MCP '{McpName}' present after add failed (soft-ok): {cur2}");
+                else
+                    Check(false, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
+            }
+            else
+                Check(true, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
         }
         else if (action == "register-local")
         {
@@ -1333,7 +1384,18 @@ static class Program
             });
             // Never claim we replaced a hosted URL when preferLocal forced a swap — log previous for operators.
             string suffix = current == "" ? "" : $" (was: {current})";
-            Check(arc == 0, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
+            if (arc != 0)
+            {
+                var (_, out2, _) = Capture(grok, null, "mcp", "list");
+                string line2 = out2.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith(McpName + ":", StringComparison.OrdinalIgnoreCase)) ?? "";
+                string cur2 = line2 == "" ? "" : line2[(McpName.Length + 1)..].Trim();
+                if (!string.IsNullOrEmpty(cur2) && cur2.Equals(localWant, StringComparison.OrdinalIgnoreCase))
+                    Check(true, $"MCP '{McpName}' present after add failed (soft-ok): {cur2}{suffix}");
+                else
+                    Check(false, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
+            }
+            else
+                Check(true, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
         }
         else
             Check(false, $"MCP '{McpName}': unknown ensure action {action}");

@@ -58,9 +58,27 @@ public static class LauncherSupport
             System.Text.Json.JsonSerializer.Serialize(launchMetadata, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
-    public static List<string> BuildGrokArguments(string workDir, string sessionId, string rules, string brief, bool smoke, string model = "", string effort = "")
+    /// <summary>
+    /// Build grok argv. <paramref name="rulesPath"/> must be the on-disk session rules.md path
+    /// (not the rules body) so Windows argv stays small.
+    /// </summary>
+    public static List<string> BuildGrokArguments(
+        string workDir,
+        string sessionId,
+        string rulesPath,
+        string brief,
+        bool smoke,
+        string model = "",
+        string effort = "",
+        string? debugFile = null)
     {
-        var args = new List<string> { "--cwd", workDir, "--session-id", sessionId, "--trust", "--rules", rules };
+        var args = new List<string>();
+        if (!string.IsNullOrWhiteSpace(debugFile))
+        {
+            args.Add("--debug-file");
+            args.Add(debugFile!);
+        }
+        args.AddRange(new[] { "--cwd", workDir, "--session-id", sessionId, "--trust", "--rules", rulesPath });
         model = (model ?? "").Trim();
         effort = (effort ?? "").Trim().ToLowerInvariant();
         if (model.Length > 0)
@@ -77,6 +95,13 @@ public static class LauncherSupport
         args.Add(brief);
         return args;
     }
+
+    /// <summary>
+    /// After <c>grok mcp add</c> fails (e.g. Access denied locking config.toml), continue when
+    /// a re-list already shows a hosted priority-catalog registration.
+    /// </summary>
+    public static bool SoftOkHostedMcpAfterAddFailure(int addExitCode, string? reListedCurrent) =>
+        addExitCode != 0 && IsHostedMcpRegistration(reListedCurrent);
 
     public static int WindowsCommandLineLength(string executable, IEnumerable<string> arguments) =>
         string.Join(' ', new[] { QuoteWindowsArgument(executable) }.Concat(arguments.Select(QuoteWindowsArgument))).Length + 1;
