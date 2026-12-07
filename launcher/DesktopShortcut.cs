@@ -51,6 +51,13 @@ static class DesktopShortcut
     public static string StartMenuLinkPath(string? programsDir = null)
         => Path.Combine(ResolveStartMenuProgramsDirectory(programsDir), ShortcutFileName);
 
+    /// <summary>Per-user Start Menu Programs\Bobiverse (overrides machine Bobiverse systray-icon link in UI).</summary>
+    public const string BobiverseFolderName = "Bobiverse";
+    public const string BobiverseShortcutFileName = "Priority.lnk";
+
+    public static string BobiverseStartMenuLinkPath(string? programsDir = null)
+        => Path.Combine(ResolveStartMenuProgramsDirectory(programsDir), BobiverseFolderName, BobiverseShortcutFileName);
+
     /// <summary>
     /// Create or overwrite the Desktop shortcut so a second install is idempotent.
     /// Icon is always the embedded resource in the target exe (<c>exe,0</c>).
@@ -64,8 +71,12 @@ static class DesktopShortcut
     public static Result EnsureStartMenu(string targetExe, string? programsDir = null, IWriter? writer = null)
         => WriteOne(StartMenuLinkPath(programsDir), targetExe, writer);
 
-    /// <summary>Desktop + Start Menu shortcuts; both use embedded exe icon.</summary>
-    public static (Result Desktop, Result StartMenu) EnsureAll(
+    /// <summary>Per-user Bobiverse\Priority.lnk with embedded exe icon (not bob-systray.ico).</summary>
+    public static Result EnsureBobiverseStartMenu(string targetExe, string? programsDir = null, IWriter? writer = null)
+        => WriteOne(BobiverseStartMenuLinkPath(programsDir), targetExe, writer);
+
+    /// <summary>Desktop + Start Menu + Bobiverse Start Menu; all use embedded exe icon.</summary>
+    public static (Result Desktop, Result StartMenu, Result Bobiverse) EnsureAll(
         string targetExe,
         string? desktopDir = null,
         string? programsDir = null,
@@ -73,7 +84,8 @@ static class DesktopShortcut
     {
         var desktop = Ensure(targetExe, desktopDir, writer);
         var startMenu = EnsureStartMenu(targetExe, programsDir, writer);
-        return (desktop, startMenu);
+        var bobiverse = EnsureBobiverseStartMenu(targetExe, programsDir, writer);
+        return (desktop, startMenu, bobiverse);
     }
 
     static Result WriteOne(string link, string targetExe, IWriter? writer)
@@ -108,10 +120,19 @@ static class DesktopShortcut
         return true;
     }
 
-    public static (bool DesktopRemoved, bool StartMenuRemoved) RemoveAll(
+    public static bool RemoveBobiverseStartMenu(string? programsDir = null)
+    {
+        string link = BobiverseStartMenuLinkPath(programsDir);
+        if (!File.Exists(link))
+            return false;
+        File.Delete(link);
+        return true;
+    }
+
+    public static (bool DesktopRemoved, bool StartMenuRemoved, bool BobiverseRemoved) RemoveAll(
         string? desktopDir = null,
         string? programsDir = null)
-        => (Remove(desktopDir), RemoveStartMenu(programsDir));
+        => (Remove(desktopDir), RemoveStartMenu(programsDir), RemoveBobiverseStartMenu(programsDir));
 
     sealed class ComWriter : IWriter
     {

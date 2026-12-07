@@ -39,8 +39,9 @@ somewhere durable (for example a tools folder), run:
 PriorityAgent.exe --install
 ```
 
-That creates or updates **per-user** Desktop and Start Menu shortcuts named `Priority Agent` that
-target this exe. Both use the **embedded** icon in the exe (`PriorityAgent.exe,0`) — not a sidecar
+That creates or updates **per-user** Desktop and Start Menu shortcuts named `Priority Agent`, plus
+`Start Menu\Programs\Bobiverse\Priority.lnk`, all targeting this exe (or the newest tools install).
+Icons are the **embedded** resource (`PriorityAgent.exe,0`) — never `bob-systray.ico` or a sidecar
 `.ico`. Paths come from the OS Desktop / Start Menu folders (no machine-specific path is hard-coded).
 A second `--install` overwrites the same `.lnk` files (idempotent; no duplicate shortcuts). Rollback:
 
