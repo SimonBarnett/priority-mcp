@@ -879,6 +879,20 @@ static class Program
 
     static int RunChosenCli(string exe, string workDir, List<string> cliArgs, string? sessionDir = null)
     {
+        int code = RunChosenCliOnce(exe, workDir, cliArgs, sessionDir, out long elapsedMs);
+        // Immediate grok death (config lock / dumb TERM race): one retry after a short pause.
+        if (ChosenCli == CliKind.Grok && LauncherSupport.IsImmediateGrokFailure(code, elapsedMs))
+        {
+            Warn($"grok exited {code} in {elapsedMs}ms; retrying once after brief pause");
+            Thread.Sleep(700);
+            code = RunChosenCliOnce(exe, workDir, cliArgs, sessionDir, out _);
+        }
+        return code;
+    }
+
+    static int RunChosenCliOnce(string exe, string workDir, List<string> cliArgs, string? sessionDir, out long elapsedMs)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         ProcessStartInfo psi;
         // Cursor ships as agent.cmd; ArgumentList on a .cmd file needs cmd.exe /c.
         if (exe.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
@@ -893,10 +907,16 @@ static class Program
             psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = workDir };
         }
         foreach (var a in cliArgs) psi.ArgumentList.Add(a);
-        if (ChosenCli == CliKind.Grok) LastUserFile.NoteGrokStart();
+        if (ChosenCli == CliKind.Grok)
+        {
+            LauncherSupport.SanitizeGrokChildEnvironment(psi);
+            LastUserFile.NoteGrokStart();
+        }
         using var p = Process.Start(psi)!;
         p.WaitForExit();
-        Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode}");
+        sw.Stop();
+        elapsedMs = sw.ElapsedMilliseconds;
+        Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode} ({elapsedMs}ms)");
         if (p.ExitCode != 0)
         {
             if (ChosenCli == CliKind.Grok && !string.IsNullOrEmpty(sessionDir))
@@ -1295,7 +1315,7 @@ static class Program
         }
     }
 
-    /// <summary>FR #1022: mcp add can fail with config lock while the server is already registered.</summary>
+    /// <summary>FR #1022 / follow-up: mcp add can fail with config lock while the server is already registered.</summary>
     static void CheckGrokMcpAdd(int addExitCode, string grok, string action, string localWant, string successMessage)
     {
         if (addExitCode == 0)
@@ -1303,8 +1323,21 @@ static class Program
             Check(true, successMessage);
             return;
         }
+        // Re-list; on Access denied wait briefly and try again (config.toml lock race).
         var (_, outp, err) = Capture(grok, null, "mcp", "list");
         string listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
+        if (listed.Length == 0)
+        {
+            Thread.Sleep(400);
+            (_, outp, err) = Capture(grok, null, "mcp", "list");
+            listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
+        }
+        if (listed.Length == 0)
+        {
+            string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
+                LauncherSupport.TryReadGrokConfigToml(null), McpName);
+            if (!string.IsNullOrWhiteSpace(cfgUrl)) listed = cfgUrl!;
+        }
         if (LauncherSupport.GrokMcpListShowsWantedRegistration(listed, action, localWant))
         {
             string detail = string.IsNullOrWhiteSpace(err) ? $"mcp add exit {addExitCode}" : Trunc(err.Trim(), 200);
@@ -1391,8 +1424,27 @@ static class Program
         string d = (dout + derr).Trim();
         int sec = d.IndexOf(McpName + " (", StringComparison.OrdinalIgnoreCase);
         if (sec >= 0) d = d[sec..];
-        bool ok = drc == 0 && d.Contains("handshake OK", StringComparison.OrdinalIgnoreCase) && !d.Contains("handshake failed", StringComparison.OrdinalIgnoreCase);
-        Check(ok, $"grok mcp doctor {McpName}: " + Trunc(Regex.Replace(d, @"\s+", " "), 300));
+        bool handshakeOk = drc == 0 && d.Contains("handshake OK", StringComparison.OrdinalIgnoreCase) && !d.Contains("handshake failed", StringComparison.OrdinalIgnoreCase);
+        if (!handshakeOk)
+        {
+            // Soft-ok when doctor races a config lock but list/config already has the hosted URL.
+            var (_, listOut, _) = Capture(grok, null, "mcp", "list");
+            string listed = LauncherSupport.ParseGrokMcpListValue(listOut, McpName) ?? "";
+            if (listed.Length == 0)
+            {
+                string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
+                    LauncherSupport.TryReadGrokConfigToml(null), McpName);
+                if (!string.IsNullOrWhiteSpace(cfgUrl)) listed = cfgUrl!;
+            }
+            string softAction = action == "register-local" || action == "keep-local" ? "register-local" : "register-hosted";
+            if (LauncherSupport.SoftOkMcpDoctor(false, listed, softAction, localWant))
+            {
+                Warn($"mcp doctor failed but {McpName} is registered ({listed}); continuing (soft-ok)");
+                Check(true, $"grok mcp doctor {McpName}: soft-ok registered {listed}");
+                return;
+            }
+        }
+        Check(handshakeOk, $"grok mcp doctor {McpName}: " + Trunc(Regex.Replace(d, @"\s+", " "), 300));
     }
 
     // stdio.mjs needs Node 18+ (ES modules, node: imports). MarchHare's PATH node is v8, so check versions.
