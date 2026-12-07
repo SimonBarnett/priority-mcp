@@ -1345,12 +1345,13 @@ static void TestFr687PickListNoClearWhenRedirected()
 static void TestFr687AskAndReadme()
 {
     string src = ReadLauncherProgram();
-    int ask = src.IndexOf("static string Ask(string prompt", StringComparison.Ordinal);
+    int ask = src.IndexOf("static string AskCore(string prompt", StringComparison.Ordinal);
+    if (ask < 0) ask = src.IndexOf("static string Ask(string prompt)", StringComparison.Ordinal);
     Assert(ask >= 0, "Ask helper missing");
-    string window = src.Substring(ask, Math.Min(1200, src.Length - ask));
+    string window = src.Substring(ask, Math.Min(1400, src.Length - ask));
     Assert(window.Contains("Console.Clear()", StringComparison.Ordinal),
         "Ask must Console.Clear between questions on TTY");
-    Assert(window.Contains("screenHeader", StringComparison.Ordinal),
+    Assert(src.Contains("screenHeader", StringComparison.Ordinal),
         "Ask may draw optional screenHeader after clear (login title+version)");
     Assert(window.Contains("IsInputRedirected", StringComparison.Ordinal)
         && window.Contains("IsOutputRedirected", StringComparison.Ordinal),

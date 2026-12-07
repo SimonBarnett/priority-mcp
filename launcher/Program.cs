@@ -1930,7 +1930,12 @@ static class Program
         _ => CliKind.Grok,
     };
 
-    static string Ask(string prompt, IReadOnlyList<string>? screenHeader = null)
+    // Overload without header so method-group conversion matches AskLine / Func<string,string?>.
+    static string Ask(string prompt) => AskCore(prompt, null);
+
+    static string Ask(string prompt, IReadOnlyList<string> screenHeader) => AskCore(prompt, screenHeader);
+
+    static string AskCore(string prompt, IReadOnlyList<string>? screenHeader)
     {
         // FR #687: clear between questions on interactive TTY (not redirected).
         if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
