@@ -1,6 +1,6 @@
 namespace PriorityAgent;
 
-/// <summary>FR #930: agent-callable wrapper around <see cref="CustomerRepoSeed"/> (launcher does not call Create).</summary>
+/// <summary>Wrapper around <see cref="CustomerRepoSeed"/>. New-customer flow and --tool new-customer-repo both use this.</summary>
 public static class CustomerRepoTool
 {
     /// <summary>Test seam: when set, <see cref="CreateCustomerRepo"/> delegates here.</summary>

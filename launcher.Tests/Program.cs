@@ -151,7 +151,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-928: login path sources do not log fixture password literal", TestFr928NoFixturePasswordInLoginSources),
     ("FR-929: agent-rules OData via Get-MedatechWork only", TestFr929AgentRulesMedatechWorkPath),
     ("FR-930: customer repo tool records one create then no-op", TestFr930CustomerRepoToolStub),
-    ("FR-930: new-customer flow does not call CustomerRepoSeed", TestFr930LauncherOmitsRepoSeedCreate),
+    ("FR-930: new-customer flow creates the GitHub repo after gitcust", TestFr930LauncherCreatesCustomerRepo),
     ("FR-931: sales-order tool rejects non-SO id", TestFr931SalesOrderRequiresSoPrefix),
     ("FR-931: missing order is not exit zero", TestFr931MissingOrderNotSuccess),
     ("FR-931: read-sales-order tool wired in Program", TestFr931ProgramExposesReadSalesOrderTool),
@@ -2472,29 +2472,38 @@ static void TestFr813DualPostOrder()
     try
     {
         var answers = new Queue<string>(new[] { "1001", "acme", "SC263999", "Initial SC" });
-        int rc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
+        var prevSeed = CustomerRepoTool.Implementation;
+        CustomerRepoTool.Implementation = (_, _, _) => 0;
+        try
         {
-            PasswordsDir = Path.Combine(root, "pw"),
-            Owner = "SimonBarnett",
-            Topic = "priority-customer",
-            Ask = _ => answers.Dequeue(),
-            Info = _ => { },
-            Err = _ => { },
-            Gitcust = client,
-            PlanMcpUrl = PlanSkillDagMcp.PlanMcpUrl,
-            PlanMode = true,
-            LastMedatechUsername = "MEDATECH",
-            HasStoredMedatechPassword = true,
-            PostAudit = audit,
-            FetchODataCustomerJson = (_, _) => Task.FromResult(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"))),
-        });
-        Assert(rc == 0, "flow exit 0");
-        Assert(posts[1].Contains("\"task\"", StringComparison.Ordinal) && posts[1].Contains("acme/SC263999", StringComparison.Ordinal),
-            "subfolder POST is a nested task");
-        Assert(audit.Count == 2, "two posts");
-        Assert(audit[0].Order == 1 && audit[0].Label == "customer", "customer first");
-        Assert(audit[1].Order == 2 && audit[1].Label == "subfolder", "subfolder second");
-        Assert(posts.Count == 2, "handler saw 2");
+            int rc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
+            {
+                PasswordsDir = Path.Combine(root, "pw"),
+                Owner = "SimonBarnett",
+                Topic = "priority-customer",
+                Ask = _ => answers.Dequeue(),
+                Info = _ => { },
+                Err = _ => { },
+                Gitcust = client,
+                PlanMcpUrl = PlanSkillDagMcp.PlanMcpUrl,
+                PlanMode = true,
+                LastMedatechUsername = "MEDATECH",
+                HasStoredMedatechPassword = true,
+                PostAudit = audit,
+                FetchODataCustomerJson = (_, _) => Task.FromResult(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"))),
+            });
+            Assert(rc == 0, "flow exit 0");
+            Assert(posts[1].Contains("\"task\"", StringComparison.Ordinal) && posts[1].Contains("acme/SC263999", StringComparison.Ordinal),
+                "subfolder POST is a nested task");
+            Assert(audit.Count == 2, "two posts");
+            Assert(audit[0].Order == 1 && audit[0].Label == "customer", "customer first");
+            Assert(audit[1].Order == 2 && audit[1].Label == "subfolder", "subfolder second");
+            Assert(posts.Count == 2, "handler saw 2");
+        }
+        finally
+        {
+            CustomerRepoTool.Implementation = prevSeed;
+        }
     }
     finally
     {
@@ -2756,14 +2765,59 @@ static void TestFr931ProgramExposesReadSalesOrderTool()
     Assert(script is not null, "Get-MedatechWork.ps1");
 }
 
-static void TestFr930LauncherOmitsRepoSeedCreate()
+static void TestFr930LauncherCreatesCustomerRepo()
 {
     string? flowPath = FindRepoFilePath("launcher", "NewCustomerGitcustFlow.cs");
     Assert(flowPath is not null, "flow");
     string flow = File.ReadAllText(flowPath!);
-    Assert(!flow.Contains("CustomerRepoSeed.Create", StringComparison.Ordinal),
-        "new-customer launcher flow must not call CustomerRepoSeed.Create");
-    Assert(flow.Contains("New-PriorityCustomerRepo.ps1", StringComparison.Ordinal), "agent tool hint");
+    Assert(flow.Contains("CustomerRepoTool.CreateCustomerRepo", StringComparison.Ordinal),
+        "new-customer flow creates the GitHub repo after gitcust");
+    Assert(!flow.Contains("New-PriorityCustomerRepo.ps1", StringComparison.Ordinal),
+        "new-customer flow must not exit on a tool hint alone");
+    var posts = new List<string>();
+    var handler = new Fr813GitcustHandler(posts);
+    var client = new GitcustClient(new HttpClient(handler), endpoint: "https://bob.ntsa.uk/bob/v1/gitcust");
+    string root = NewTemp();
+    string? passPrev = Environment.GetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD");
+    Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", "stored");
+    int seedCalls = 0;
+    CustomerRepoSeed.Request? seen = null;
+    var prevSeed = CustomerRepoTool.Implementation;
+    try
+    {
+        CustomerRepoTool.Implementation = (req, _, _) =>
+        {
+            seedCalls++;
+            seen = req;
+            return 0;
+        };
+        var answers = new Queue<string>(new[] { "C000072", "medatech", "A4000007", "A4000007" });
+        int rc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
+        {
+            PasswordsDir = Path.Combine(root, "pw"),
+            Owner = "SimonBarnett",
+            Topic = "priority-customer",
+            Ask = _ => answers.Dequeue(),
+            Info = _ => { },
+            Err = _ => { },
+            Gitcust = client,
+            PlanMcpUrl = PlanSkillDagMcp.PlanMcpUrl,
+            PlanMode = true,
+            LastMedatechUsername = "MEDATECH",
+            HasStoredMedatechPassword = true,
+            FetchODataCustomerJson = (_, _) => Task.FromResult(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "fr813-odata-connections.json"))),
+        });
+        Assert(rc == 0, "flow exit 0");
+        Assert(seedCalls == 1, "one CreateCustomerRepo call");
+        Assert(seen is not null && seen.CustomerKey == "medatech" && seen.Folder == "A4000007", "seed request");
+        Assert(posts.Count == 2, "dual POST still ran");
+    }
+    finally
+    {
+        CustomerRepoTool.Implementation = prevSeed;
+        Environment.SetEnvironmentVariable("PRIORITY_AGENT_TEST_MEDATECH_PASSWORD", passPrev);
+        DeleteTempDirectory(root);
+    }
     string src = ReadLauncherProgram();
     Assert(src.Contains("--tool", StringComparison.Ordinal) && src.Contains("new-customer-repo", StringComparison.Ordinal),
         "Program exposes agent tool CLI");
