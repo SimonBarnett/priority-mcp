@@ -345,4 +345,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - PriorityAgent must log grok stderr on nonzero exit; soft-ok mcp add when list already has priority-catalog; pass --rules session rules.md path not inline body
 <!-- harvest-tip:intake-in_ens_6fdd5524d1fc -->
 - Late-merged MRB: skip merge gate; post PASS @ head SHA; keep issue open when Closes missing and scope is partial (#1026 vendor copy).
+<!-- harvest-tip:intake-in_ens_1bcf4921b7fd -->
+- Launcher FR MRB: merge origin/main keep-both when sibling intake merges touch same launcher files; seat without dotnet cites CI validate plus static FR hostile pins.
 <!-- harvest-lessons-eof -->
