@@ -1326,10 +1326,12 @@ static class Program
     }
 
     /// <summary>FR #1026: retry mcp add when ~/.grok/config.toml is locked by another grok process.</summary>
-    static int GrokMcpAddWithConfigLockRetry(string grok, string action, string localWant, params string[] addArgs)
+    static (int rc, string stdout, string stderr) GrokMcpAddWithConfigLockRetry(string grok, string action, string localWant, params string[] addArgs)
     {
         int[] delaysMs = { 0, 400, 800, 1200 };
         int lastRc = 1;
+        string lastSo = "";
+        string lastSe = "";
         string lastOut = "";
         for (int attempt = 0; attempt < delaysMs.Length; attempt++)
         {
@@ -1338,51 +1340,60 @@ static class Program
             if (delaysMs[attempt] > 0) Thread.Sleep(delaysMs[attempt]);
             var (rc, so, se) = Capture(grok, null, addArgs);
             lastRc = rc;
+            lastSo = so;
+            lastSe = se;
             lastOut = (so + Environment.NewLine + se).Trim();
-            if (rc == 0) return 0;
+            if (rc == 0) return (0, so, se);
             var (_, listOut, _) = Capture(grok, null, "mcp", "list");
             if (!LauncherSupport.ShouldRetryGrokMcpAdd(rc, lastOut, listOut, McpName, action, localWant))
-                return rc;
+                return (rc, so, se);
         }
         if (LauncherSupport.GrokMcpAddLooksLikeConfigLock(lastOut))
             Warn("mcp add still blocked: close other grok sessions, then retry (orphan grok locks ~/.grok/config.toml)");
-        return lastRc;
+        return (lastRc, lastSo, lastSe);
     }
 
     /// <summary>FR #1022 / follow-up: mcp add can fail with config lock while the server is already registered.</summary>
-    static void CheckGrokMcpAdd(int addExitCode, string grok, string action, string localWant, string successMessage)
+    static void CheckGrokMcpAdd(int addExitCode, string? addStderr, string grok, string action, string localWant, string successMessage)
     {
         if (addExitCode == 0)
         {
             Check(true, successMessage);
             return;
         }
+        string addErr = (addStderr ?? "").Trim();
+        bool accessDenied = LauncherSupport.IsMcpAddAccessDenied(addErr);
         // Re-list; on Access denied wait briefly and try again (config.toml lock race).
-        var (_, outp, err) = Capture(grok, null, "mcp", "list");
+        if (accessDenied) Thread.Sleep(400);
+        var (_, outp, listErr) = Capture(grok, null, "mcp", "list");
         string listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
         if (listed.Length == 0)
         {
             Thread.Sleep(400);
-            (_, outp, err) = Capture(grok, null, "mcp", "list");
+            (_, outp, listErr) = Capture(grok, null, "mcp", "list");
             listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
         }
-        if (listed.Length == 0)
-        {
-            string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
-                LauncherSupport.TryReadGrokConfigToml(null), McpName);
-            if (!string.IsNullOrWhiteSpace(cfgUrl)) listed = cfgUrl!;
-        }
+        string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
+            LauncherSupport.TryReadGrokConfigToml(null), McpName);
+        if (listed.Length == 0 && !string.IsNullOrWhiteSpace(cfgUrl))
+            listed = cfgUrl!;
+        else if (accessDenied && !LauncherSupport.GrokMcpListShowsWantedRegistration(listed, action, localWant)
+                 && !string.IsNullOrWhiteSpace(cfgUrl))
+            listed = cfgUrl!;
         if (LauncherSupport.GrokMcpListShowsWantedRegistration(listed, action, localWant))
         {
-            string detail = string.IsNullOrWhiteSpace(err) ? $"mcp add exit {addExitCode}" : Trunc(err.Trim(), 200);
+            string detail = accessDenied && addErr.Length > 0
+                ? Trunc(addErr, 200)
+                : string.IsNullOrWhiteSpace(listErr) ? $"mcp add exit {addExitCode}" : Trunc(listErr.Trim(), 200);
             Warn($"mcp add failed ({detail}) but {McpName} is already registered: {listed}");
             Check(true, $"MCP '{McpName}' present after add failure (soft-ok): {listed}");
             return;
         }
-        if (!string.IsNullOrWhiteSpace(err))
+        string failMsg = accessDenied && addErr.Length > 0 ? addErr : listErr.Trim();
+        if (!string.IsNullOrWhiteSpace(failMsg))
         {
-            Log(err.Trim());
-            Warn(Trunc(err.Trim(), 300));
+            Log(failMsg);
+            Warn(Trunc(failMsg, 300));
         }
         Check(false, successMessage + $" (mcp add exit {addExitCode})");
     }
@@ -1429,9 +1440,9 @@ static class Program
                 Info($"would run: grok mcp add --transport http {McpName} {LauncherSupport.HostedMcpUrl}   (currently: not registered)");
                 return;
             }
-            int arc = ConsoleWait.WithWait("mcp register", () =>
+            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
                 GrokMcpAddWithConfigLockRetry(grok, action, localWant, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
-            CheckGrokMcpAdd(arc, grok, action, localWant, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
+            CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
         }
         else if (action == "register-local")
         {
@@ -1440,7 +1451,7 @@ static class Program
                 Info($"would run: grok mcp add {McpName} -- {localWant}   (currently: {(current == "" ? "not registered" : current)})");
                 return;
             }
-            int arc = ConsoleWait.WithWait("mcp register", () =>
+            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
             {
                 var a = new List<string> { "mcp", "add", McpName, "--" };
                 a.AddRange(localCmd);
@@ -1448,7 +1459,7 @@ static class Program
             });
             // Never claim we replaced a hosted URL when preferLocal forced a swap — log previous for operators.
             string suffix = current == "" ? "" : $" (was: {current})";
-            CheckGrokMcpAdd(arc, grok, action, localWant, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
+            CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
         }
         else
             Check(false, $"MCP '{McpName}': unknown ensure action {action}");
