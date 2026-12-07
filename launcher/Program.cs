@@ -105,6 +105,16 @@ static class Program
             }
             return RunDesktopUninstall();
         }
+        if (args.Length > 0 && args[0].Equals("--print-newest-install", StringComparison.OrdinalIgnoreCase))
+        {
+            if (args.Length != 1)
+            {
+                Err("--print-newest-install must be the only argument (FR #1026).");
+                Help();
+                return 2;
+            }
+            return RunPrintNewestInstall();
+        }
 
         // FR #930: deterministic agent tools (not the interactive launcher).
         if (args.Length > 1 && args[0].Equals("--tool", StringComparison.OrdinalIgnoreCase))
@@ -1315,6 +1325,34 @@ static class Program
         }
     }
 
+    /// <summary>FR #1026: retry mcp add when ~/.grok/config.toml is locked by another grok process.</summary>
+    static (int rc, string stdout, string stderr) GrokMcpAddWithConfigLockRetry(string grok, string action, string localWant, params string[] addArgs)
+    {
+        int[] delaysMs = { 0, 400, 800, 1200 };
+        int lastRc = 1;
+        string lastSo = "";
+        string lastSe = "";
+        string lastOut = "";
+        for (int attempt = 0; attempt < delaysMs.Length; attempt++)
+        {
+            if (delaysMs[attempt] > 0)
+                Warn($"mcp add config lock; retry in {delaysMs[attempt]}ms (another grok may hold ~/.grok/config.toml)");
+            if (delaysMs[attempt] > 0) Thread.Sleep(delaysMs[attempt]);
+            var (rc, so, se) = Capture(grok, null, addArgs);
+            lastRc = rc;
+            lastSo = so;
+            lastSe = se;
+            lastOut = (so + Environment.NewLine + se).Trim();
+            if (rc == 0) return (0, so, se);
+            var (_, listOut, _) = Capture(grok, null, "mcp", "list");
+            if (!LauncherSupport.ShouldRetryGrokMcpAdd(rc, lastOut, listOut, McpName, action, localWant))
+                return (rc, so, se);
+        }
+        if (LauncherSupport.GrokMcpAddLooksLikeConfigLock(lastOut))
+            Warn("mcp add still blocked: close other grok sessions, then retry (orphan grok locks ~/.grok/config.toml)");
+        return (lastRc, lastSo, lastSe);
+    }
+
     /// <summary>FR #1022 / follow-up: mcp add can fail with config lock while the server is already registered.</summary>
     static void CheckGrokMcpAdd(int addExitCode, string? addStderr, string grok, string action, string localWant, string successMessage)
     {
@@ -1403,7 +1441,7 @@ static class Program
                 return;
             }
             var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
-                Capture(grok, null, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
+                GrokMcpAddWithConfigLockRetry(grok, action, localWant, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
             CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
         }
         else if (action == "register-local")
@@ -1417,7 +1455,7 @@ static class Program
             {
                 var a = new List<string> { "mcp", "add", McpName, "--" };
                 a.AddRange(localCmd);
-                return Capture(grok, null, a.ToArray());
+                return GrokMcpAddWithConfigLockRetry(grok, action, localWant, a.ToArray());
             });
             // Never claim we replaced a hosted URL when preferLocal forced a swap — log previous for operators.
             string suffix = current == "" ? "" : $" (was: {current})";
@@ -1976,12 +2014,27 @@ static class Program
         return 0;
     }
 
+    static int RunPrintNewestInstall()
+    {
+        var candidates = InstallPathDiscovery.CollectInstallCandidates();
+        string? pick = InstallPathDiscovery.PickNewestExistingExe(candidates);
+        if (pick is null)
+        {
+            Err("no PriorityAgent.exe found (set " + InstallPathDiscovery.OverrideExeEnv + " or run launcher\\build.ps1 -Install)");
+            return 2;
+        }
+        Console.WriteLine(pick);
+        return 0;
+    }
+
     static void Help() => Console.WriteLine(@"
 PriorityAgent.exe [options]
 
   (no options)          interactive: pick customer/project, then MSI-style CLI chooser
   /airc                 PickList of airc hosts connected on IRC (records choice only; FR #635)
   --install             create/update the per-user Desktop shortcut 'Priority Agent' (FR #668)
+  --print-newest-install
+                        print the newest PriorityAgent.exe path (FR #1026; for tray/vendor pin)
   --uninstall           remove that Desktop shortcut (FR #668)
   --list                list customer repos (topic priority-customer); with --customer, also list its folders
                         (forces a live gh customer scan; FR #793)
