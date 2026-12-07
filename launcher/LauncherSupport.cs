@@ -66,6 +66,24 @@ public static class LauncherSupport
         return line.Length == 0 ? null : line[(mcpName.Length + 1)..].Trim();
     }
 
+    /// <summary>FR #1026: grok mcp add failed because ~/.grok/config.toml was locked (orphan grok).</summary>
+    public static bool GrokMcpAddLooksLikeConfigLock(string? output)
+    {
+        string t = output ?? "";
+        return t.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)
+               || t.Contains("access denied", StringComparison.OrdinalIgnoreCase)
+               || t.Contains("os error 5", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>FR #1026: retry mcp add when config lock and priority-catalog is still missing from list.</summary>
+    public static bool ShouldRetryGrokMcpAdd(int exitCode, string addOutput, string? listOutput, string mcpName, string ensureAction, string localWant)
+    {
+        if (exitCode == 0) return false;
+        string listed = ParseGrokMcpListValue(listOutput ?? "", mcpName) ?? "";
+        if (GrokMcpListShowsWantedRegistration(listed, ensureAction, localWant)) return false;
+        return GrokMcpAddLooksLikeConfigLock(addOutput);
+    }
+
     /// <summary>FR #1022: after mcp add fails (e.g. config lock), treat existing registration as success.</summary>
     public static bool GrokMcpListShowsWantedRegistration(string? current, string ensureAction, string localWant)
     {

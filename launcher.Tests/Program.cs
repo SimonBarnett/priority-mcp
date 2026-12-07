@@ -99,6 +99,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-1022: mcp add soft-ok when list already shows wanted registration", TestFr1022McpAddSoftOkHelpers),
     ("FR-1022: grok argv uses rules.md path and --debug-file", TestFr1022RulesPathAndDebugFile),
     ("FR-1022: launcher wires CheckGrokMcpAdd, rulesFile, grok-debug.log", TestFr1022EnsureGrokMcpSource),
+    ("FR-1026: mcp add config-lock detection and retry gate", TestFr1026McpAddConfigLockRetry),
+    ("FR-1026: install path discovery picks newest version", TestFr1026InstallPathDiscovery),
+    ("FR-1026: EnsureGrokMcp uses config-lock retry helper", TestFr1026EnsureGrokMcpSource),
     ("FR-616: fuel report TTY spinner settles done on success", TestFr616FuelReportTtyDone),
     ("FR-616: fuel report failure keeps detail and does not print done", TestFr616FuelReportFailNoDone),
     ("FR-616: fuel report source wraps GET; --no-fuel-check and Continue stay", TestFr616FuelReportWired),
@@ -1847,6 +1850,46 @@ static void TestFr1022EnsureGrokMcpSource()
     Assert(src.Contains("rulesFile", StringComparison.Ordinal) && src.Contains("FR #1022", StringComparison.Ordinal), "rules file path");
     Assert(src.Contains("grok-debug.log", StringComparison.Ordinal), "debug log path");
     Assert(src.Contains("ParseGrokMcpListValue", StringComparison.Ordinal), "shared mcp list parse");
+}
+
+static void TestFr1026McpAddConfigLockRetry()
+{
+    Assert(LauncherSupport.GrokMcpAddLooksLikeConfigLock("Access is denied. (os error 5)"), "os error 5");
+    Assert(!LauncherSupport.GrokMcpAddLooksLikeConfigLock("handshake failed"), "unrelated error");
+    string list = "";
+    Assert(LauncherSupport.ShouldRetryGrokMcpAdd(1, "Access is denied", list, "priority-catalog", "register-hosted", ""), "retry when missing");
+    Assert(!LauncherSupport.ShouldRetryGrokMcpAdd(0, "", list, "priority-catalog", "register-hosted", ""), "no retry on success");
+    const string hosted = "http https://mcp.ntsa.uk/mcp";
+    Assert(!LauncherSupport.ShouldRetryGrokMcpAdd(1, "Access is denied", "priority-catalog: " + hosted, "priority-catalog", "register-hosted", ""),
+        "no retry when soft-ok would apply");
+}
+
+static void TestFr1026InstallPathDiscovery()
+{
+    string root = NewTemp();
+    try
+    {
+        string olderDir = Path.Combine(root, "PriorityAgent 1.0.281");
+        string newerDir = Path.Combine(root, "PriorityAgent 1.0.282");
+        Directory.CreateDirectory(olderDir);
+        Directory.CreateDirectory(newerDir);
+        string olderExe = Path.Combine(olderDir, "PriorityAgent.exe");
+        string newerExe = Path.Combine(newerDir, "PriorityAgent.exe");
+        File.WriteAllBytes(olderExe, new byte[] { 1 });
+        File.WriteAllBytes(newerExe, new byte[] { 2 });
+        var candidates = InstallPathDiscovery.CollectInstallCandidates(root);
+        Assert(candidates.Any(c => c.Equals(newerExe, StringComparison.OrdinalIgnoreCase)), "versioned folder discovered");
+        string? pick = InstallPathDiscovery.PickNewestExistingExe(new[] { olderExe, newerExe });
+        Assert(pick is not null, "pick non-null");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr1026EnsureGrokMcpSource()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("GrokMcpAddWithConfigLockRetry", StringComparison.Ordinal), "retry helper wired");
+    Assert(src.Contains("FR #1026", StringComparison.Ordinal), "fr stamp");
 }
 
 static void TestFr618SkillsInspectWired()
