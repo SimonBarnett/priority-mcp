@@ -770,6 +770,9 @@ static class Program
         }
         if (cust != null) brief.AppendLine($"Customer: {cust.Name} = {cust.FullName}, clone {custDir}. Connection secrets (never commit/echo): {pwFile}.");
         if (project != null) brief.AppendLine($"Project / service call: {project} at {projectDir}.");
+        string windowsUser = LauncherSupport.WindowsLoggedInUser();
+        if (!planMode && !Smoke)
+            brief.AppendLine(LauncherSupport.HoursRecordingUserBriefLine(sessionOwner.UserLogin, windowsUser));
         if (planMode)
             brief.Clear().Append(NewSubfolderPlan.BuildPlanBrief(cust!.FullName, planKind!, planTitle!));
         else
@@ -780,7 +783,7 @@ static class Program
         brief.AppendLine("Read first (those that exist): " + string.Join("; ", readFirst));
         brief.Append(Smoke
             ? "SMOKE TEST: do not read or change any file and do not contact any customer system. You may call the priority-catalog tool list_catalog once (read-only, local). Reply in at most 8 lines: the context level, customer, project; the priority-catalog tools you have and whether that server is connected (with the skill count list_catalog returned); whether Priority skills are visible; and what your launcher rules say about connecting to this customer's systems. Then stop."
-            : $"Follow the launcher rules (harvest rule, secrets, WCF client, MANDATORY hours webhook idempotency_key priority-agent-{sessionId}). Then briefly confirm the context and ask Simon what to work on.");
+            : $"Follow the launcher rules (harvest rule, secrets, WCF client, MANDATORY hours webhook idempotency_key priority-agent-{sessionId}; record hours as on_behalf_of={sessionOwner.UserLogin}). Then briefly confirm the context and ask Simon what to work on.");
         }
 
         string rulesFile = Path.Combine(sessionDir, "rules.md");
@@ -809,7 +812,8 @@ static class Program
         string hoursProject = routeProject.Length == 0 ? "Leave project empty. " : "project " + routeProject + " (the folder name). ";
         string hoursPrompt = "HOURS NOT REPORTED. Priority agents MUST report their hours on https://bob.ntsa.uk/bob/v1/hours. "
             + "Reuse idempotency_key priority-agent-" + sessionId + ". "
-            + "on_behalf_of is " + sessionOwner.UserLogin + " for this session only. " + hoursCustomer + hoursProject
+            + "Recording hours user: on_behalf_of and username must be " + sessionOwner.UserLogin
+            + " (Windows signed-in user " + windowsUser + ") for this session only. " + hoursCustomer + hoursProject
             + "Do not send priority_project or wbs. Booking stays in project.md. "
             + "Persist that same login with the returned id in " + hoursEntryFile + ". "
             + "Do not invent start, end, or duration. Do not book Priority. Then stop.";
@@ -1998,19 +2002,25 @@ static class Program
     {
         string exe = Environment.ProcessPath
             ?? Path.Combine(AppContext.BaseDirectory, "PriorityAgent.exe");
-        var result = DesktopShortcut.Ensure(exe);
-        Console.WriteLine("Desktop shortcut: " + result.LinkPath);
-        Console.WriteLine("Target: " + result.TargetExe);
+        var (desktop, startMenu) = DesktopShortcut.EnsureAll(exe);
+        Console.WriteLine("Desktop shortcut: " + desktop.LinkPath);
+        Console.WriteLine("Start Menu shortcut: " + startMenu.LinkPath);
+        Console.WriteLine("Target: " + desktop.TargetExe);
+        Console.WriteLine("Icon: " + desktop.IconLocation + " (embedded exe icon)");
         return 0;
     }
 
     static int RunDesktopUninstall()
     {
-        string link = DesktopShortcut.LinkPath();
-        if (DesktopShortcut.Remove())
-            Console.WriteLine("Removed desktop shortcut: " + link);
+        var (deskRemoved, menuRemoved) = DesktopShortcut.RemoveAll();
+        if (deskRemoved)
+            Console.WriteLine("Removed desktop shortcut: " + DesktopShortcut.LinkPath());
         else
-            Console.WriteLine("No desktop shortcut to remove (" + link + ")");
+            Console.WriteLine("No desktop shortcut to remove (" + DesktopShortcut.LinkPath() + ")");
+        if (menuRemoved)
+            Console.WriteLine("Removed Start Menu shortcut: " + DesktopShortcut.StartMenuLinkPath());
+        else
+            Console.WriteLine("No Start Menu shortcut to remove (" + DesktopShortcut.StartMenuLinkPath() + ")");
         return 0;
     }
 
@@ -2032,10 +2042,10 @@ PriorityAgent.exe [options]
 
   (no options)          interactive: pick customer/project, then MSI-style CLI chooser
   /airc                 PickList of airc hosts connected on IRC (records choice only; FR #635)
-  --install             create/update the per-user Desktop shortcut 'Priority Agent' (FR #668)
+  --install             create/update Desktop + Start Menu 'Priority Agent' shortcuts (embedded exe icon; FR #668)
   --print-newest-install
                         print the newest PriorityAgent.exe path (FR #1026; for tray/vendor pin)
-  --uninstall           remove that Desktop shortcut (FR #668)
+  --uninstall           remove those Desktop + Start Menu shortcuts (FR #668)
   --list                list customer repos (topic priority-customer); with --customer, also list its folders
                         (forces a live gh customer scan; FR #793)
   --refresh-customers   ignore the FR #793 customer-topic disk cache and re-list from gh

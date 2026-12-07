@@ -79,6 +79,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-661: unchanged selection does not redraw; long rows cannot wrap", TestFr661PickListNoOpAndWidth),
     ("FR-668: desktop shortcut create idempotent and remove", TestFr668DesktopShortcut),
     ("FR-668: README documents --install and Desktop shortcut", TestFr668ReadmeDesktopShortcut),
+    ("install: Start Menu uses embedded exe icon; hours brief names login", TestStartMenuIconAndHoursBrief),
     ("FR-613: wait spinner preview has >=2 distinct glyphs", TestFr613WaitSpinnerGlyphs),
     ("FR-613: redirected / Quiet WithWait writes nothing", TestFr613WaitQuietNoWrites),
     ("FR-613: Program sets Quiet before --mcp-catalog serve", TestFr613McpCatalogSetsQuiet),
@@ -1472,6 +1473,8 @@ static void TestFr668DesktopShortcut()
         Assert(writer.LastTarget == Path.GetFullPath(exe), "target is the installed exe");
         Assert(writer.LastWork == Path.GetFullPath(install), "working directory is the exe folder");
         Assert(writer.LastDescription == DesktopShortcut.Description, "description is stable");
+        Assert(writer.LastIcon == Path.GetFullPath(exe) + ",0", "Desktop uses embedded exe icon");
+        Assert(once.IconLocation == writer.LastIcon, "result IconLocation matches writer");
 
         string moved = Path.Combine(install, "PriorityAgent.exe");
         var twice = DesktopShortcut.Ensure(moved, desktop, writer);
@@ -1492,6 +1495,45 @@ static void TestFr668DesktopShortcut()
     }
 }
 
+static void TestStartMenuIconAndHoursBrief()
+{
+    string desktop = Path.Combine(Path.GetTempPath(), "pa-desk-" + Guid.NewGuid().ToString("N"));
+    string programs = Path.Combine(Path.GetTempPath(), "pa-menu-" + Guid.NewGuid().ToString("N"));
+    string install = Path.Combine(Path.GetTempPath(), "pa-bin-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(desktop);
+    Directory.CreateDirectory(programs);
+    Directory.CreateDirectory(install);
+    string exe = Path.Combine(install, "PriorityAgent.exe");
+    File.WriteAllText(exe, "fake-exe");
+    var writer = new FakeShortcutWriter();
+    try
+    {
+        var (desk, menu) = DesktopShortcut.EnsureAll(exe, desktop, programs, writer);
+        Assert(writer.Writes == 2, "EnsureAll writes Desktop + Start Menu");
+        Assert(menu.LinkPath == Path.Combine(programs, "Priority Agent.lnk"), "Start Menu link name");
+        Assert(menu.IconLocation == Path.GetFullPath(exe) + ",0", "Start Menu uses embedded exe icon, not sidecar .ico");
+        Assert(desk.IconLocation == menu.IconLocation, "Desktop and Start Menu share embedded icon");
+        Assert(!menu.IconLocation.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)
+               && !menu.IconLocation.Contains(".ico,", StringComparison.OrdinalIgnoreCase),
+            "must not point IconLocation at priority.ico");
+
+        string line = LauncherSupport.HoursRecordingUserBriefLine("SimonB", @"WONDERLAND\Administrator");
+        Assert(line.Contains("SimonB", StringComparison.Ordinal), "brief names Priority login");
+        Assert(line.Contains("on_behalf_of", StringComparison.Ordinal), "brief says on_behalf_of");
+        Assert(line.Contains(@"WONDERLAND\Administrator", StringComparison.Ordinal), "brief names Windows user");
+
+        string src = ReadLauncherProgram();
+        Assert(src.Contains("HoursRecordingUserBriefLine", StringComparison.Ordinal), "Program wires hours brief line");
+        Assert(src.Contains("EnsureAll", StringComparison.Ordinal), "Program --install uses EnsureAll");
+    }
+    finally
+    {
+        try { Directory.Delete(desktop, true); } catch { }
+        try { Directory.Delete(programs, true); } catch { }
+        try { Directory.Delete(install, true); } catch { }
+    }
+}
+
 static void TestFr668ReadmeDesktopShortcut()
 {
     string readme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "launcher-README.md"));
@@ -1500,8 +1542,11 @@ static void TestFr668ReadmeDesktopShortcut()
     Assert(readme.Contains("PriorityAgent.exe --uninstall", StringComparison.Ordinal),
         "README must document --uninstall");
     Assert(readme.Contains("Priority Agent", StringComparison.Ordinal)
-           && readme.Contains("Desktop shortcut", StringComparison.OrdinalIgnoreCase),
+           && readme.Contains("Desktop", StringComparison.OrdinalIgnoreCase),
         "README must name the Desktop shortcut");
+    Assert(readme.Contains("Start Menu", StringComparison.OrdinalIgnoreCase)
+           && readme.Contains("embedded", StringComparison.OrdinalIgnoreCase),
+        "README must document Start Menu + embedded exe icon");
     Assert(!readme.Contains(@"C:\Users\", StringComparison.OrdinalIgnoreCase),
         "README must not hard-code a user Desktop path");
     string src = ReadLauncherProgram();
