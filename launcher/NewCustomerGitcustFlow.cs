@@ -170,9 +170,19 @@ public static class NewCustomerGitcustFlow
         }
 
         ctx.Info("gitcust dual POST complete (customer then " + firstFolder + ").");
-        ctx.Info("Agent: run tools/New-PriorityCustomerRepo.ps1 -CustomerKey " + customerKey
-            + " -Folder " + firstFolder + " -Title \"" + folderTitle.Replace("\"", "'", StringComparison.Ordinal)
-            + "\" -MedatechCustNo " + custNo + " (private repo + " + ctx.Topic + " topic).");
+
+        // Create the GitHub repo in this process. Printing a tool hint and exiting
+        // left SimonBarnett/medatech uncreated after a successful dual POST.
+        var seed = new CustomerRepoSeed.Request(
+            ctx.Owner, customerKey, ctx.Topic, firstFolder, folderTitle, custNo, company);
+        int seedRc = CustomerRepoTool.CreateCustomerRepo(
+            seed,
+            msg => ctx.Info(msg),
+            msg => ctx.Err(msg));
+        if (seedRc != 0)
+        {
+            return seedRc;
+        }
         return 0;
     }
 }

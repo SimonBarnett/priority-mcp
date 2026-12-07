@@ -4,8 +4,8 @@
   Create a private Priority customer GitHub repo (agent tool, FR #930).
 
 .DESCRIPTION
-  Wraps CustomerRepoSeed via PriorityAgent.exe. The interactive launcher does not
-  call CustomerRepoSeed.Create; agents run this after /gitcust POST.
+  Wraps CustomerRepoSeed via PriorityAgent.exe. The interactive New customer flow
+  also creates the repo after /gitcust POST; this script remains for agents.
 #>
 [CmdletBinding()]
 param(
