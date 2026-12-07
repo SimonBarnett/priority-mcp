@@ -802,21 +802,28 @@ static class Program
         }
         if (!string.IsNullOrWhiteSpace(PriorityStartSettings.Context))
             Info("context-not-passed: unsupported-by-cli context=" + PriorityStartSettings.Context);
+        // FR #1022: pass session rules.md path, not inline rules content (file written above).
         var gargs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText,
+            ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), Smoke, ChosenHelpText,
             model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort);
         var resumeArgs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), false, ChosenHelpText,
+            ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), false, ChosenHelpText,
             hoursRelaunch: true, hoursPrompt: hoursPrompt);
+        string grokDebugLog = Path.Combine(sessionDir, "grok-debug.log");
+        if (ChosenCli == CliKind.Grok)
+        {
+            LauncherSupport.InsertGrokDebugFile(gargs, grokDebugLog);
+            LauncherSupport.InsertGrokDebugFile(resumeArgs, grokDebugLog);
+        }
         EnsureCommandLineSize(ChosenExe!, gargs, CliLaunch.KindName(ChosenCli) + " launch");
         EnsureCommandLineSize(ChosenExe!, resumeArgs, CliLaunch.KindName(ChosenCli) + " hours relaunch");
-        string display = Quote(ChosenExe!) + " " + string.Join(' ', gargs.Select(a => a == rules ? $"<rules: {rulesFile}>" : Quote(a)));
+        string display = Quote(ChosenExe!) + " " + string.Join(' ', gargs.Select(a => a == rulesFile ? $"<rules: {rulesFile}>" : Quote(a)));
         Console.WriteLine(PriorityStartSettings.DryRunLine());
         Console.WriteLine("\nLaunch command:\n  " + display.Replace("\r\n", "\\n").Replace("\n", "\\n"));
         Log("launch: " + display);
         Check(Directory.Exists(workDir), $"working directory exists: {workDir}");
         Console.WriteLine("Hours relaunch command (only if hours are missing on exit):\n  " + Quote(ChosenExe!) + " " +
-            string.Join(' ', resumeArgs.Select(a => a == rules ? $"<rules: {rulesFile}>" : Quote(a))));
+            string.Join(' ', resumeArgs.Select(a => a == rulesFile ? $"<rules: {rulesFile}>" : Quote(a))));
 
         if (DryRun) { Info("Dry run: agent not started."); Summary(); Pause(); return Fails == 0 ? 0 : 1; }
 
@@ -824,7 +831,7 @@ static class Program
         Header(Smoke
             ? $"Starting {CliLaunch.KindName(ChosenCli)} (single-turn smoke)..."
             : $"Starting {CliLaunch.KindName(ChosenCli)}...");
-        int code = RunChosenCli(ChosenExe!, workDir, gargs);
+        int code = RunChosenCli(ChosenExe!, workDir, gargs, sessionDir);
         if (Smoke)
         {
             Check(code == 0, "smoke launch exit code 0");
@@ -849,13 +856,13 @@ static class Program
             if (ConsoleQuestions.IsBack(ans)) { Err("hours relaunch cancelled."); Fails++; break; }
             if (ans == "SKIP") { Log($"HOURS OVERRIDE: session {sessionId} closed without hours by user"); Warn("hours skipped by override; logged."); Fails++; break; }
             // FR #570: hours loop relaunches the chosen CLI, never a hardcoded grok.exe.
-            code = RunChosenCli(ChosenExe!, workDir, resumeArgs);
+            code = RunChosenCli(ChosenExe!, workDir, resumeArgs, sessionDir);
         }
         Pause();
         return code;
     }
 
-    static int RunChosenCli(string exe, string workDir, List<string> cliArgs)
+    static int RunChosenCli(string exe, string workDir, List<string> cliArgs, string? sessionDir = null)
     {
         ProcessStartInfo psi;
         // Cursor ships as agent.cmd; ArgumentList on a .cmd file needs cmd.exe /c.
@@ -875,6 +882,23 @@ static class Program
         using var p = Process.Start(psi)!;
         p.WaitForExit();
         Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode}");
+        if (p.ExitCode != 0)
+        {
+            if (ChosenCli == CliKind.Grok && !string.IsNullOrEmpty(sessionDir))
+            {
+                string debugLog = Path.Combine(sessionDir, "grok-debug.log");
+                string tail = LauncherSupport.ReadGrokDebugTail(debugLog);
+                if (tail.Length > 0)
+                {
+                    Log("grok debug log (" + debugLog + "):\n" + tail);
+                    Warn(Trunc(Regex.Replace(tail, @"\s+", " "), 500));
+                }
+                else
+                    Warn($"grok exit {p.ExitCode}; no diagnostics in {debugLog}");
+            }
+            else
+                Warn($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode} (no captured stderr; interactive CLI).");
+        }
         Info($"{CliLaunch.KindName(ChosenCli)} exited ({p.ExitCode}).");
         return p.ExitCode;
     }
@@ -1257,6 +1281,31 @@ static class Program
         }
     }
 
+    /// <summary>FR #1022: mcp add can fail with config lock while the server is already registered.</summary>
+    static void CheckGrokMcpAdd(int addExitCode, string grok, string action, string localWant, string successMessage)
+    {
+        if (addExitCode == 0)
+        {
+            Check(true, successMessage);
+            return;
+        }
+        var (_, outp, err) = Capture(grok, null, "mcp", "list");
+        string listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
+        if (LauncherSupport.GrokMcpListShowsWantedRegistration(listed, action, localWant))
+        {
+            string detail = string.IsNullOrWhiteSpace(err) ? $"mcp add exit {addExitCode}" : Trunc(err.Trim(), 200);
+            Warn($"mcp add failed ({detail}) but {McpName} is already registered: {listed}");
+            Check(true, $"MCP '{McpName}' present after add failure (soft-ok): {listed}");
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(err))
+        {
+            Log(err.Trim());
+            Warn(Trunc(err.Trim(), 300));
+        }
+        Check(false, successMessage + $" (mcp add exit {addExitCode})");
+    }
+
     // ------------------------------------------------------------------ grok config
     // FR #669: default MCP is the hosted catalog at https://mcp.ntsa.uk/mcp. An existing
     // hosted URL must stay. Local stdio (node stdio.mjs / PriorityAgent.exe --mcp-catalog)
@@ -1284,8 +1333,7 @@ static class Program
         // FR #618 / S3: spinner on the console UI while grok mcp list/add/doctor run.
         // Quiet and redirected stdout (including --mcp-catalog) write nothing (S5).
         var (rc, outp, _) = ConsoleWait.WithWait("mcp register", () => Capture(grok, null, "mcp", "list"));
-        string line = outp.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith(McpName + ":", StringComparison.OrdinalIgnoreCase)) ?? "";
-        string current = line == "" ? "" : line[(McpName.Length + 1)..].Trim();
+        string current = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
         string action = LauncherSupport.DecideGrokMcpAction(current, localWant, preferLocal);
         if (action == "keep-hosted")
             Check(true, $"MCP '{McpName}' kept (hosted): {current}");
@@ -1302,7 +1350,7 @@ static class Program
             }
             int arc = ConsoleWait.WithWait("mcp register", () =>
                 RunTo(grok, null, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
-            Check(arc == 0, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
+            CheckGrokMcpAdd(arc, grok, action, localWant, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
         }
         else if (action == "register-local")
         {
@@ -1319,7 +1367,7 @@ static class Program
             });
             // Never claim we replaced a hosted URL when preferLocal forced a swap — log previous for operators.
             string suffix = current == "" ? "" : $" (was: {current})";
-            Check(arc == 0, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
+            CheckGrokMcpAdd(arc, grok, action, localWant, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
         }
         else
             Check(false, $"MCP '{McpName}': unknown ensure action {action}");
@@ -1674,7 +1722,16 @@ static class Program
     {
         var (rc, o, e) = Capture(exe, cwd, args);
         if (!string.IsNullOrWhiteSpace(o)) Log(o.Trim());
-        if (rc != 0 && !string.IsNullOrWhiteSpace(e)) { Warn(e.Trim()); }
+        if (rc != 0)
+        {
+            if (!string.IsNullOrWhiteSpace(e))
+            {
+                Log(e.Trim());
+                Warn(Trunc(e.Trim(), 300));
+            }
+            if (!string.IsNullOrWhiteSpace(o))
+                Log("stdout on failure: " + Trunc(o.Trim(), 500));
+        }
         return rc;
     }
 

@@ -102,8 +102,8 @@ PriorityAgent.exe --uninstall
      `%USERPROFILE%\.grok\bin\agent.exe`; FR #568).
    - **`--cli grok|cursor|opencode`** (env `PRIORITY_AGENT_CLI`) skips the chooser and
      starts that CLI. The selected work directory is always `ProcessStartInfo.WorkingDirectory`.
-   - **Grok** keeps `RunGrok`: `grok --cwd <context> --session-id <new uuid> --trust --rules <agent rules> "<context brief>"`
-     plus MCP registration / fuel checks.
+   - **Grok** keeps `RunGrok`: `grok --cwd <context> --session-id <new uuid> --trust --debug-file <session>/grok-debug.log --rules <session>/rules.md "<context brief>"`
+     plus MCP registration / fuel checks. Session `rules.md` is written before start (FR #1022); the launcher passes that path instead of inlining rules. On non-zero grok exit, the launcher logs the tail of `grok-debug.log`. If `grok mcp add` fails with a config lock but `grok mcp list` already shows `priority-catalog`, registration is a soft-ok and doctor still runs.
    - **Cursor** starts `%LOCALAPPDATA%\cursor-agent\agent.cmd` (never `%USERPROFILE%\.grok\bin\agent.exe`).
      **OpenCode** starts a standalone `opencode.exe`. Neither receives Grok MCP /
      `--cwd` / `--session-id` / `--rules` flags. The launcher reads `agent --help` /
