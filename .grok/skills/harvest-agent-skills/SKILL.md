@@ -349,4 +349,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Launcher FR MRB: merge origin/main keep-both when sibling intake merges touch same launcher files; seat without dotnet cites CI validate plus static FR hostile pins.
 <!-- harvest-tip:intake-in_ens_f231dc7f4e9b -->
 - Fold main into launcher MCP add: GrokMcpAddWithConfigLockRetry must return Capture-shaped tuple so CheckGrokMcpAdd gets add stderr on both hosted and local paths.
+<!-- harvest-tip:intake-in_ens_09357f9ac4b0 -->
+- Twin already-fixed FR: verify merged Closes PR on main, DONE with that PR URL, close duplicate issue #1034 referencing #1030/#1032; no second implement PR.
 <!-- harvest-lessons-eof -->
