@@ -96,6 +96,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-618: grok inspect skills check uses WithWait", TestFr618SkillsInspectWired),
     ("FR-669: hosted MCP URL is kept; local stdio only when opted in", TestFr669HostedMcpPreserved),
     ("FR-669: EnsureGrokMcp no longer replaces hosted with local by default", TestFr669EnsureGrokMcpSource),
+    ("FR-1022: mcp add soft-ok when list already shows wanted registration", TestFr1022McpAddSoftOkHelpers),
+    ("FR-1022: grok argv uses rules.md path and --debug-file", TestFr1022RulesPathAndDebugFile),
+    ("FR-1022: launcher wires CheckGrokMcpAdd, rulesFile, grok-debug.log", TestFr1022EnsureGrokMcpSource),
     ("FR-616: fuel report TTY spinner settles done on success", TestFr616FuelReportTtyDone),
     ("FR-616: fuel report failure keeps detail and does not print done", TestFr616FuelReportFailNoDone),
     ("FR-616: fuel report source wraps GET; --no-fuel-check and Continue stay", TestFr616FuelReportWired),
@@ -1806,6 +1809,44 @@ static void TestFr669EnsureGrokMcpSource()
         "old replace-remote comment must not remain");
     Assert(!window.Contains("(replaced: {current})", StringComparison.Ordinal),
         "must not log replaced: for the default path");
+}
+
+static void TestFr1022McpAddSoftOkHelpers()
+{
+    const string hosted = "http https://mcp.ntsa.uk/mcp";
+    string list = "priority-catalog: " + hosted + "\nother: x\n";
+    Assert(LauncherSupport.ParseGrokMcpListValue(list, "priority-catalog") == hosted, "parse mcp list line");
+    Assert(LauncherSupport.GrokMcpListShowsWantedRegistration(hosted, "register-hosted", ""), "hosted soft-ok");
+    Assert(!LauncherSupport.GrokMcpListShowsWantedRegistration("", "register-hosted", ""), "empty not ok");
+    string local = @"C:\node\node.exe C:\AI\priority-mcp\v2\apps\mcp-catalog\stdio.mjs";
+    Assert(LauncherSupport.GrokMcpListShowsWantedRegistration(local, "register-local", local), "local match");
+}
+
+static void TestFr1022RulesPathAndDebugFile()
+{
+    string root = NewTemp();
+    try
+    {
+        string rulesPath = Path.Combine(root, "rules.md");
+        File.WriteAllText(rulesPath, new string('r', 20_000));
+        var args = LauncherSupport.BuildGrokArguments(root, Guid.NewGuid().ToString(), rulesPath, "brief", false);
+        LauncherSupport.InsertGrokDebugFile(args, Path.Combine(root, "grok-debug.log"));
+        int rulesIdx = args.IndexOf("--rules");
+        Assert(rulesIdx >= 0 && args[rulesIdx + 1] == rulesPath, "--rules uses file path");
+        Assert(args.Contains("--debug-file"), "debug-file present");
+        int length = LauncherSupport.WindowsCommandLineLength("grok.exe", args);
+        Assert(length < 2000, "argv stays small with rules file path");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr1022EnsureGrokMcpSource()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("CheckGrokMcpAdd", StringComparison.Ordinal), "soft-ok helper");
+    Assert(src.Contains("rulesFile", StringComparison.Ordinal) && src.Contains("FR #1022", StringComparison.Ordinal), "rules file path");
+    Assert(src.Contains("grok-debug.log", StringComparison.Ordinal), "debug log path");
+    Assert(src.Contains("ParseGrokMcpListValue", StringComparison.Ordinal), "shared mcp list parse");
 }
 
 static void TestFr618SkillsInspectWired()

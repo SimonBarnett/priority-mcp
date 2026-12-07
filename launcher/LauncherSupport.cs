@@ -58,6 +58,52 @@ public static class LauncherSupport
             System.Text.Json.JsonSerializer.Serialize(launchMetadata, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
+    /// <summary>FR #1022: parse "priority-catalog: …" from grok mcp list output.</summary>
+    public static string? ParseGrokMcpListValue(string listOutput, string mcpName)
+    {
+        string line = (listOutput ?? "").Split('\n').Select(l => l.Trim())
+            .FirstOrDefault(l => l.StartsWith(mcpName + ":", StringComparison.OrdinalIgnoreCase)) ?? "";
+        return line.Length == 0 ? null : line[(mcpName.Length + 1)..].Trim();
+    }
+
+    /// <summary>FR #1022: after mcp add fails (e.g. config lock), treat existing registration as success.</summary>
+    public static bool GrokMcpListShowsWantedRegistration(string? current, string ensureAction, string localWant)
+    {
+        string cur = (current ?? "").Trim();
+        if (cur.Length == 0) return false;
+        return ensureAction switch
+        {
+            "register-hosted" => IsHostedMcpRegistration(cur) || cur.Contains(HostedMcpUrl, StringComparison.OrdinalIgnoreCase),
+            "register-local" => cur.Equals((localWant ?? "").Trim(), StringComparison.OrdinalIgnoreCase),
+            _ => false,
+        };
+    }
+
+    /// <summary>FR #1022: grok --debug-file under the session dir (after --trust).</summary>
+    public static void InsertGrokDebugFile(List<string> grokArgs, string debugLogPath)
+    {
+        if (string.IsNullOrWhiteSpace(debugLogPath)) return;
+        int trust = grokArgs.FindIndex(a => a.Equals("--trust", StringComparison.OrdinalIgnoreCase));
+        int insertAt = trust >= 0 ? trust + 1 : grokArgs.Count;
+        grokArgs.Insert(insertAt, debugLogPath);
+        grokArgs.Insert(insertAt, "--debug-file");
+    }
+
+    public static string ReadGrokDebugTail(string debugLogPath, int maxChars = 8000)
+    {
+        if (string.IsNullOrWhiteSpace(debugLogPath) || !File.Exists(debugLogPath)) return "";
+        try
+        {
+            string text = File.ReadAllText(debugLogPath);
+            if (text.Length <= maxChars) return text.Trim();
+            return text[^maxChars..].Trim();
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
     public static List<string> BuildGrokArguments(string workDir, string sessionId, string rules, string brief, bool smoke, string model = "", string effort = "")
     {
         var args = new List<string> { "--cwd", workDir, "--session-id", sessionId, "--trust", "--rules", rules };
