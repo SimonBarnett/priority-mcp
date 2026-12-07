@@ -39,9 +39,10 @@ somewhere durable (for example a tools folder), run:
 PriorityAgent.exe --install
 ```
 
-That creates or updates a **per-user** Desktop shortcut named `Priority Agent` that targets this exe
-(using the current user's Desktop folder from the OS — no machine-specific path is hard-coded). A
-second `--install` overwrites the same `.lnk` (idempotent; no duplicate shortcuts). Rollback:
+That creates or updates **per-user** Desktop and Start Menu shortcuts named `Priority Agent` that
+target this exe. Both use the **embedded** icon in the exe (`PriorityAgent.exe,0`) — not a sidecar
+`.ico`. Paths come from the OS Desktop / Start Menu folders (no machine-specific path is hard-coded).
+A second `--install` overwrites the same `.lnk` files (idempotent; no duplicate shortcuts). Rollback:
 
 ```
 PriorityAgent.exe --uninstall

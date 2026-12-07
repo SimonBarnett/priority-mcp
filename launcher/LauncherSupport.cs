@@ -45,6 +45,34 @@ public static class LauncherSupport
         return "register-hosted";
     }
 
+    /// <summary>Windows signed-in user as DOMAIN\user (for the launch brief / hours context).</summary>
+    public static string WindowsLoggedInUser()
+    {
+        try
+        {
+            string domain = (Environment.UserDomainName ?? "").Trim();
+            string user = (Environment.UserName ?? "").Trim();
+            if (domain.Length > 0 && user.Length > 0
+                && !domain.Equals(user, StringComparison.OrdinalIgnoreCase))
+                return domain + "\\" + user;
+            return user.Length > 0 ? user : "(unknown)";
+        }
+        catch
+        {
+            return "(unknown)";
+        }
+    }
+
+    /// <summary>One line for the agent brief: who must be used when recording hours.</summary>
+    public static string HoursRecordingUserBriefLine(string priorityUserLogin, string? windowsLoggedInUser = null)
+    {
+        string login = (priorityUserLogin ?? "").Trim();
+        if (login.Length == 0) login = "(unknown)";
+        string win = string.IsNullOrWhiteSpace(windowsLoggedInUser) ? WindowsLoggedInUser() : windowsLoggedInUser.Trim();
+        return "Hours recording user: use on_behalf_of and username = " + login
+            + " (this session's Medatech / Priority login; Windows signed-in user is " + win + ").";
+    }
+
     public static bool ConnectionFileExists(string path) => File.Exists(path);
 
     public static string ConnectionFileStatus(string customer, string path, bool exists) =>
