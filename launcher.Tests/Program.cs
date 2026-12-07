@@ -80,6 +80,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-668: desktop shortcut create idempotent and remove", TestFr668DesktopShortcut),
     ("FR-668: README documents --install and Desktop shortcut", TestFr668ReadmeDesktopShortcut),
     ("install: Start Menu uses embedded exe icon; hours brief names login", TestStartMenuIconAndHoursBrief),
+    ("login: banner shows title + version before Bind", TestLoginScreenBannerWired),
     ("FR-613: wait spinner preview has >=2 distinct glyphs", TestFr613WaitSpinnerGlyphs),
     ("FR-613: redirected / Quiet WithWait writes nothing", TestFr613WaitQuietNoWrites),
     ("FR-613: Program sets Quiet before --mcp-catalog serve", TestFr613McpCatalogSetsQuiet),
@@ -1495,8 +1496,20 @@ static void TestFr668DesktopShortcut()
     }
 }
 
+static void TestLoginScreenBannerWired()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("ShowLoginScreenBanner", StringComparison.Ordinal), "login banner helper");
+    Assert(src.Contains("askLogin:", StringComparison.Ordinal)
+           && src.IndexOf("ShowLoginScreenBanner", StringComparison.Ordinal)
+              < src.IndexOf("MedatechErpLogin.Bind", StringComparison.Ordinal),
+        "banner must run before Medatech login Bind");
+    Assert(src.Contains("ConsoleWindowIcon.TryApplyFromExe", StringComparison.Ordinal), "console icon from exe");
+}
+
 static void TestStartMenuIconAndHoursBrief()
 {
+
     string desktop = Path.Combine(Path.GetTempPath(), "pa-desk-" + Guid.NewGuid().ToString("N"));
     string programs = Path.Combine(Path.GetTempPath(), "pa-menu-" + Guid.NewGuid().ToString("N"));
     string install = Path.Combine(Path.GetTempPath(), "pa-bin-" + Guid.NewGuid().ToString("N"));
@@ -1508,14 +1521,18 @@ static void TestStartMenuIconAndHoursBrief()
     var writer = new FakeShortcutWriter();
     try
     {
-        var (desk, menu) = DesktopShortcut.EnsureAll(exe, desktop, programs, writer);
-        Assert(writer.Writes == 2, "EnsureAll writes Desktop + Start Menu");
+        var (desk, menu, bobiverse) = DesktopShortcut.EnsureAll(exe, desktop, programs, writer);
+        Assert(writer.Writes == 3, "EnsureAll writes Desktop + Start Menu + Bobiverse");
         Assert(menu.LinkPath == Path.Combine(programs, "Priority Agent.lnk"), "Start Menu link name");
         Assert(menu.IconLocation == Path.GetFullPath(exe) + ",0", "Start Menu uses embedded exe icon, not sidecar .ico");
         Assert(desk.IconLocation == menu.IconLocation, "Desktop and Start Menu share embedded icon");
+        Assert(bobiverse.LinkPath == Path.Combine(programs, "Bobiverse", "Priority.lnk"), "Bobiverse Priority.lnk path");
+        Assert(bobiverse.IconLocation == Path.GetFullPath(exe) + ",0", "Bobiverse Start Menu uses embedded exe icon");
         Assert(!menu.IconLocation.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)
                && !menu.IconLocation.Contains(".ico,", StringComparison.OrdinalIgnoreCase),
             "must not point IconLocation at priority.ico");
+        Assert(!bobiverse.IconLocation.Contains("bob-systray", StringComparison.OrdinalIgnoreCase),
+            "Bobiverse link must not use bob-systray.ico");
 
         string line = LauncherSupport.HoursRecordingUserBriefLine("SimonB", @"WONDERLAND\Administrator");
         Assert(line.Contains("SimonB", StringComparison.Ordinal), "brief names Priority login");

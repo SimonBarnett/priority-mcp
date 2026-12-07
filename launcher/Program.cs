@@ -72,6 +72,18 @@ static class Program
         return v is null ? "0.0.0" : $"{v.Major}.{v.Minor}.{v.Build}";
     }
 
+    /// <summary>Clear console and show title + version on the same screen as the login prompt.</summary>
+    static void ShowLoginScreenBanner()
+    {
+        if (Console.IsInputRedirected || Console.IsOutputRedirected) return;
+        try { Console.Clear(); } catch { }
+        string ver = LauncherBannerVersion();
+        try { Console.Title = "Priority Agent " + ver; } catch { }
+        Color(ConsoleColor.Cyan, "Priority Agent");
+        Color(ConsoleColor.Cyan, ver);
+        Console.WriteLine();
+    }
+
     static int Main(string[] args)
     {
         try { return Run(args); }
@@ -222,9 +234,11 @@ static class Program
             Path.Combine(localAppData, "PriorityAgent", "logs"),
             "logs");
         LogFile = Path.Combine(logDir, $"launcher-{DateTime.Now:yyyyMMdd}.log");
-        try { Console.Title = "Priority Agent"; } catch { }
+        string bannerVer = LauncherBannerVersion();
+        try { Console.Title = "Priority Agent " + bannerVer; } catch { }
+        ConsoleWindowIcon.TryApplyFromExe(Environment.ProcessPath);
 
-        Header($"Priority Agent launcher {LauncherBannerVersion()}  " +
+        Header($"Priority Agent launcher {bannerVer}  " +
                (DryRun ? "[DRY RUN] " : "") + (ListOnly ? "[LIST] " : "") + (Smoke ? "[SMOKE] " : ""));
         string logArgs = string.Join(' ', args);
         Log($"=== start args: {logArgs}");
@@ -329,6 +343,8 @@ static class Program
         string escTarget = "quit";
         MedatechErpLogin.BindResult medatechBind;
         askLogin:
+        // Title + version on the same screen as the Medatech login prompt (not scrolled away).
+        ShowLoginScreenBanner();
         medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
         if (medatechBind.Detail == "esc-back")
         {
@@ -2002,9 +2018,18 @@ static class Program
     {
         string exe = Environment.ProcessPath
             ?? Path.Combine(AppContext.BaseDirectory, "PriorityAgent.exe");
-        var (desktop, startMenu) = DesktopShortcut.EnsureAll(exe);
+        // Prefer newest tools install when this process is a stale vendor copy (FR #1026).
+        try
+        {
+            string? newest = InstallPathDiscovery.PickNewestExistingExe(InstallPathDiscovery.CollectInstallCandidates());
+            if (!string.IsNullOrWhiteSpace(newest) && File.Exists(newest))
+                exe = newest!;
+        }
+        catch { /* keep ProcessPath */ }
+        var (desktop, startMenu, bobiverse) = DesktopShortcut.EnsureAll(exe);
         Console.WriteLine("Desktop shortcut: " + desktop.LinkPath);
         Console.WriteLine("Start Menu shortcut: " + startMenu.LinkPath);
+        Console.WriteLine("Bobiverse Start Menu: " + bobiverse.LinkPath);
         Console.WriteLine("Target: " + desktop.TargetExe);
         Console.WriteLine("Icon: " + desktop.IconLocation + " (embedded exe icon)");
         return 0;
@@ -2012,7 +2037,7 @@ static class Program
 
     static int RunDesktopUninstall()
     {
-        var (deskRemoved, menuRemoved) = DesktopShortcut.RemoveAll();
+        var (deskRemoved, menuRemoved, bobRemoved) = DesktopShortcut.RemoveAll();
         if (deskRemoved)
             Console.WriteLine("Removed desktop shortcut: " + DesktopShortcut.LinkPath());
         else
@@ -2021,6 +2046,10 @@ static class Program
             Console.WriteLine("Removed Start Menu shortcut: " + DesktopShortcut.StartMenuLinkPath());
         else
             Console.WriteLine("No Start Menu shortcut to remove (" + DesktopShortcut.StartMenuLinkPath() + ")");
+        if (bobRemoved)
+            Console.WriteLine("Removed Bobiverse Start Menu: " + DesktopShortcut.BobiverseStartMenuLinkPath());
+        else
+            Console.WriteLine("No Bobiverse Start Menu to remove (" + DesktopShortcut.BobiverseStartMenuLinkPath() + ")");
         return 0;
     }
 
