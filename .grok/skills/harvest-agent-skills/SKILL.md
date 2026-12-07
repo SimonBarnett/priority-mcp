@@ -350,5 +350,5 @@ books use `harvest-agent-skills` pointing at their home.)
 <!-- harvest-tip:intake-in_ens_f231dc7f4e9b -->
 - Fold main into launcher MCP add: GrokMcpAddWithConfigLockRetry must return Capture-shaped tuple so CheckGrokMcpAdd gets add stderr on both hosted and local paths.
 <!-- harvest-tip:intake-in_ens_09357f9ac4b0 -->
-- Twin already-fixed FR: verify merged Closes PR on main, DONE with that PR URL, close duplicate issue #1034 referencing #1030/#1032; no second implement PR.
+- Duplicate twin FR after fix already on main: verify merged Closes PR on origin/main, DONE MRB with that PR URL, close the duplicate issue; do not open a second implement PR.
 <!-- harvest-lessons-eof -->
