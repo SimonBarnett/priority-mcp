@@ -1345,11 +1345,13 @@ static void TestFr687PickListNoClearWhenRedirected()
 static void TestFr687AskAndReadme()
 {
     string src = ReadLauncherProgram();
-    int ask = src.IndexOf("static string Ask(string prompt)", StringComparison.Ordinal);
+    int ask = src.IndexOf("static string Ask(string prompt", StringComparison.Ordinal);
     Assert(ask >= 0, "Ask helper missing");
-    string window = src.Substring(ask, Math.Min(900, src.Length - ask));
+    string window = src.Substring(ask, Math.Min(1200, src.Length - ask));
     Assert(window.Contains("Console.Clear()", StringComparison.Ordinal),
         "Ask must Console.Clear between questions on TTY");
+    Assert(window.Contains("screenHeader", StringComparison.Ordinal),
+        "Ask may draw optional screenHeader after clear (login title+version)");
     Assert(window.Contains("IsInputRedirected", StringComparison.Ordinal)
         && window.Contains("IsOutputRedirected", StringComparison.Ordinal),
         "Ask clear must skip redirected stdin/stdout");
@@ -1499,11 +1501,13 @@ static void TestFr668DesktopShortcut()
 static void TestLoginScreenBannerWired()
 {
     string src = ReadLauncherProgram();
-    Assert(src.Contains("ShowLoginScreenBanner", StringComparison.Ordinal), "login banner helper");
-    Assert(src.Contains("askLogin:", StringComparison.Ordinal)
-           && src.IndexOf("ShowLoginScreenBanner", StringComparison.Ordinal)
-              < src.IndexOf("MedatechErpLogin.Bind", StringComparison.Ordinal),
-        "banner must run before Medatech login Bind");
+    Assert(src.Contains("AskLogin", StringComparison.Ordinal), "login Ask wrapper");
+    Assert(src.Contains("LoginScreenHeaderLines", StringComparison.Ordinal), "title + version header lines");
+    Assert(src.Contains("MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, AskLogin)", StringComparison.Ordinal),
+        "Bind must use AskLogin so header survives Ask clear");
+    Assert(src.Contains("screenHeader", StringComparison.Ordinal)
+           && src.Contains("AFTER clear", StringComparison.OrdinalIgnoreCase),
+        "Ask must print header after clear");
     Assert(src.Contains("ConsoleWindowIcon.TryApplyFromExe", StringComparison.Ordinal), "console icon from exe");
 }
 
