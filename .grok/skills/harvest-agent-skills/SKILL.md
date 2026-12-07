@@ -339,4 +339,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When fr-863 stacks on merged D1 main, MRB fold ask/README keep-both D1 SC context + D2 Cursor sections before PASS.
 <!-- harvest-tip:intake-in_ens_590592b7365c -->
 - Hot-assign MRB: zipball worktree when FETCH_HEAD locked; pytest at head SHA; board + DONE PASS without merge gate
+<!-- harvest-tip:intake-in_ens_d91e89ebf0d7 -->
+- PriorityAgent marchhare install: D:\dotnet on PATH, launcher/build.ps1 -Version -Install to D:\tools\PriorityAgent and mirror C:\ai\bob\vendor\priority; tag launcher-vX.Y.Z for gh release
 <!-- harvest-lessons-eof -->
