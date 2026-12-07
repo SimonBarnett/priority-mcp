@@ -102,6 +102,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-1026: mcp add config-lock detection and retry gate", TestFr1026McpAddConfigLockRetry),
     ("FR-1026: install path discovery picks newest version", TestFr1026InstallPathDiscovery),
     ("FR-1026: EnsureGrokMcp uses config-lock retry helper", TestFr1026EnsureGrokMcpSource),
+    ("launch: Access denied + config.toml soft-ok helpers", TestMcpAccessDeniedConfigSoftOk),
+    ("launch: sanitize TERM + immediate grok failure retry gate", TestGrokLaunchRetryHelpers),
     ("FR-616: fuel report TTY spinner settles done on success", TestFr616FuelReportTtyDone),
     ("FR-616: fuel report failure keeps detail and does not print done", TestFr616FuelReportFailNoDone),
     ("FR-616: fuel report source wraps GET; --no-fuel-check and Continue stay", TestFr616FuelReportWired),
@@ -1850,6 +1852,30 @@ static void TestFr1022EnsureGrokMcpSource()
     Assert(src.Contains("rulesFile", StringComparison.Ordinal) && src.Contains("FR #1022", StringComparison.Ordinal), "rules file path");
     Assert(src.Contains("grok-debug.log", StringComparison.Ordinal), "debug log path");
     Assert(src.Contains("ParseGrokMcpListValue", StringComparison.Ordinal), "shared mcp list parse");
+    Assert(src.Contains("SoftOkMcpDoctor", StringComparison.Ordinal), "doctor soft-ok");
+    Assert(src.Contains("SanitizeGrokChildEnvironment", StringComparison.Ordinal), "TERM sanitize");
+    Assert(src.Contains("IsImmediateGrokFailure", StringComparison.Ordinal), "immediate-exit retry");
+}
+
+static void TestMcpAccessDeniedConfigSoftOk()
+{
+    Assert(LauncherSupport.IsMcpAddAccessDenied("Error: Access is denied. (os error 5)"), "access denied detect");
+    Assert(!LauncherSupport.IsMcpAddAccessDenied("server already exists"), "other errors not access denied");
+    string toml = "[mcp_servers.teams]\nurl = \"https://example\"\n\n[mcp_servers.priority-catalog]\nurl = \"https://mcp.ntsa.uk/mcp\"\n";
+    Assert(LauncherSupport.ReadMcpUrlFromGrokConfigToml(toml, "priority-catalog") == "https://mcp.ntsa.uk/mcp", "config url");
+    Assert(LauncherSupport.SoftOkMcpDoctor(false, "https://mcp.ntsa.uk/mcp", "register-hosted", ""), "doctor soft-ok hosted");
+    Assert(!LauncherSupport.SoftOkMcpDoctor(false, "", "register-hosted", ""), "doctor hard-fail when missing");
+}
+
+static void TestGrokLaunchRetryHelpers()
+{
+    Assert(LauncherSupport.IsImmediateGrokFailure(1, 200), "200ms exit 1 is immediate");
+    Assert(!LauncherSupport.IsImmediateGrokFailure(1, 10_000), "long run not immediate");
+    Assert(!LauncherSupport.IsImmediateGrokFailure(0, 100), "success not failure");
+    var psi = new System.Diagnostics.ProcessStartInfo("grok.exe") { UseShellExecute = false };
+    psi.Environment["TERM"] = "dumb";
+    LauncherSupport.SanitizeGrokChildEnvironment(psi);
+    Assert(psi.Environment["TERM"] == "xterm-256color", "dumb TERM rewritten");
 }
 
 static void TestFr1026McpAddConfigLockRetry()

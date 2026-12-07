@@ -97,6 +97,84 @@ public static class LauncherSupport
         };
     }
 
+    /// <summary>True when mcp add stderr looks like a config.toml lock / ACL denial (os error 5).</summary>
+    public static bool IsMcpAddAccessDenied(string? stderrOrMessage)
+    {
+        string t = (stderrOrMessage ?? "").Trim();
+        if (t.Length == 0) return false;
+        if (t.Contains("Access is denied", StringComparison.OrdinalIgnoreCase)) return true;
+        if (t.Contains("os error 5", StringComparison.OrdinalIgnoreCase)) return true;
+        if (t.Contains("error 5", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Fallback when mcp list is empty under a lock: read ~/.grok/config.toml for [mcp_servers.&lt;name&gt;] url.
+    /// Never logs file contents beyond the URL line value.
+    /// </summary>
+    public static string? ReadMcpUrlFromGrokConfigToml(string? configTomlText, string mcpName)
+    {
+        if (string.IsNullOrWhiteSpace(configTomlText) || string.IsNullOrWhiteSpace(mcpName)) return null;
+        string needle = "[mcp_servers." + mcpName.Trim() + "]";
+        string[] lines = configTomlText.Replace("\r\n", "\n").Split('\n');
+        bool inSection = false;
+        foreach (string raw in lines)
+        {
+            string line = raw.Trim();
+            if (line.StartsWith("[", StringComparison.Ordinal))
+            {
+                inSection = line.Equals(needle, StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+            if (!inSection) continue;
+            if (!line.StartsWith("url", StringComparison.OrdinalIgnoreCase)) continue;
+            int eq = line.IndexOf('=');
+            if (eq < 0) continue;
+            string val = line[(eq + 1)..].Trim().Trim('"').Trim('\'');
+            return string.IsNullOrWhiteSpace(val) ? null : val;
+        }
+        return null;
+    }
+
+    public static string? TryReadGrokConfigToml(string? grokHome)
+    {
+        try
+        {
+            string home = string.IsNullOrWhiteSpace(grokHome)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".grok")
+                : grokHome.Trim();
+            string path = Path.Combine(home, "config.toml");
+            if (!File.Exists(path)) return null;
+            return File.ReadAllText(path);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Doctor soft-ok when handshake fails but the wanted MCP is already registered (list or config).</summary>
+    public static bool SoftOkMcpDoctor(bool doctorHandshakeOk, string? listedOrConfigUrl, string ensureAction, string localWant) =>
+        doctorHandshakeOk || GrokMcpListShowsWantedRegistration(listedOrConfigUrl, ensureAction, localWant);
+
+    /// <summary>Child grok inherits tray TERM=dumb / empty; force a usable terminal type.</summary>
+    public static void SanitizeGrokChildEnvironment(System.Diagnostics.ProcessStartInfo psi)
+    {
+        if (psi?.Environment == null) return;
+        try
+        {
+            string term = "";
+            if (psi.Environment.ContainsKey("TERM")) term = psi.Environment["TERM"] ?? "";
+            if (string.IsNullOrWhiteSpace(term) || term.Equals("dumb", StringComparison.OrdinalIgnoreCase))
+                psi.Environment["TERM"] = "xterm-256color";
+        }
+        catch { /* Environment block may be locked on some hosts */ }
+    }
+
+    /// <summary>True when grok died before a real session (typical Access-denied / bad console race).</summary>
+    public static bool IsImmediateGrokFailure(int exitCode, long elapsedMs) =>
+        exitCode != 0 && elapsedMs >= 0 && elapsedMs < 4000;
+
     /// <summary>FR #1022: grok --debug-file under the session dir (after --trust).</summary>
     public static void InsertGrokDebugFile(List<string> grokArgs, string debugLogPath)
     {
