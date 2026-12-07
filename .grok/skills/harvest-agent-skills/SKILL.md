@@ -343,4 +343,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - PriorityAgent marchhare install: D:\dotnet on PATH, launcher/build.ps1 -Version -Install to D:\tools\PriorityAgent and mirror C:\ai\bob\vendor\priority; tag launcher-vX.Y.Z for gh release
 <!-- harvest-tip:intake-in_ens_a3da7eb21b67 -->
 - PriorityAgent must log grok stderr on nonzero exit; soft-ok mcp add when list already has priority-catalog; pass --rules session rules.md path not inline body
+<!-- harvest-tip:intake-in_ens_6fdd5524d1fc -->
+- Late-merged MRB: skip merge gate; post PASS @ head SHA; keep issue open when Closes missing and scope is partial (#1026 vendor copy).
 <!-- harvest-lessons-eof -->
