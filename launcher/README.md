@@ -47,6 +47,10 @@ second `--install` overwrites the same `.lnk` (idempotent; no duplicate shortcut
 PriorityAgent.exe --uninstall
 ```
 
+**FR #1026:** bob-ear tray and other consumers should start the newest tools install, not a stale
+`vendor\priority` copy. Resolve the path with `PriorityAgent.exe --print-newest-install` (honours
+`PRIORITY_AGENT_EXE`, `PRIORITY_AGENT_TOOLS_ROOT`, then versioned `PriorityAgent*` under tools).
+
 `launcher\build.ps1 -Install` copies the build into `-Dest` and then runs the same `--install` path.
 
 ## What it does on every start
