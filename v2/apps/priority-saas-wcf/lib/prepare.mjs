@@ -317,15 +317,36 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
   return { errors, formprepErrsOmitted: omitted };
 }
 
-async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
-  const catalog = defaults.catalogForm;
-  const procName = procOverride || defaults.proc;
+function alreadyConnected(messages) {
+  const text = (messages || []).map((m) => String(m?.message || '')).join('\n');
+  return /already connected/i.test(text);
+}
+
+async function openNamedRow(priority, instance, catalog, field, name, messages) {
   const form = await formStart(priority, catalog, instance.company, { messages });
-  const field = defaults.searchField || 'ENAME';
   await form.setSearchFilter(enameSearchFilter(field, name));
   const got = await formGetRows(form, 1);
+  return { form, got };
+}
+
+async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
+  let catalog = defaults.catalogForm;
+  const procName = procOverride || defaults.proc;
+  const field = defaults.searchField || 'ENAME';
+  let { form, got } = await openNamedRow(priority, instance, catalog, field, name, messages);
+  if (got.count < 1 && catalog === 'EFORM') {
+    await safeEnd(form);
+    if (alreadyConnected(messages)) {
+      return { ok: false, reason: 'session_busy', catalog, name, message: 'already connected' };
+    }
+    catalog = 'EXEC';
+    ({ form, got } = await openNamedRow(priority, instance, catalog, field, name, messages));
+  }
   if (got.count < 1) {
     await safeEnd(form);
+    if (alreadyConnected(messages)) {
+      return { ok: false, reason: 'session_busy', catalog, name, message: 'already connected' };
+    }
     return { ok: false, reason: 'name_missing', catalog, name };
   }
   let idx = Number(got.rows[0]._idx);

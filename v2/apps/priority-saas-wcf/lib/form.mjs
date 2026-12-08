@@ -25,7 +25,7 @@ export function rowsFromGetRows(rows, preferred) {
 export async function formStart(priority, ename, company, { messages = [] } = {}) {
   const ref = { f: null };
   const onMsg = messageHandler(messages, ref);
-  const form = await priority.formStart(ename, onMsg, null, { company }, 0);
+  const form = await priority.formStart(ename, onMsg, null, { company }, 1);
   ref.f = form;
   return form;
 }
