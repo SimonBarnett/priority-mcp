@@ -26,14 +26,11 @@ export function extractUserLoginFromLoginResult(loginResult) {
   return '';
 }
 
-function usersFilterForAllowlistUser(user) {
+function usersFilterForAllowlistUser(user, field) {
   const u = String(user || '').trim();
   return {
-    or: 1,
-    QueryValues: [
-      { field: 'USERLOGIN', fromval: u, toval: '', op: '=', sort: 0, isdesc: 0 },
-      { field: 'USER', fromval: u, toval: '', op: '=', sort: 0, isdesc: 0 },
-    ],
+    or: 0,
+    QueryValues: [{ field, fromval: u, toval: '', op: '=', sort: 0, isdesc: 0 }],
   };
 }
 
@@ -68,10 +65,22 @@ export async function resolveWhoami(opts) {
   let form;
   try {
     form = await start(session.priority, 'USERS', instance.company, { messages: [] });
-    if (typeof form.setSearchFilter === 'function') {
-      await form.setSearchFilter(usersFilterForAllowlistUser(allowUser));
+    let got = { rows: [] };
+    let filterError = null;
+    for (const field of ['USERLOGIN', 'USER']) {
+      try {
+        if (typeof form.setSearchFilter === 'function') {
+          await form.setSearchFilter(usersFilterForAllowlistUser(allowUser, field));
+        }
+        got = await getRows(form, 5);
+        filterError = null;
+        break;
+      } catch (e) {
+        filterError = e;
+        if (!/invalid filter/i.test(errorText(e))) throw e;
+      }
     }
-    const got = await getRows(form, 1);
+    if (filterError) throw filterError;
     const row = (got?.rows || []).find((r) => {
       const login = String(r?.USERLOGIN || r?.userLogin || '').trim();
       const user = String(r?.USER || r?.user || '').trim();
