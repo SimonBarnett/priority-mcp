@@ -12,6 +12,7 @@ import {
   formStart,
   safeEnd,
 } from './form.mjs';
+import { alreadyConnectedFromMessages, reasonForEmptyNamedRow } from './session-connect.mjs';
 
 export { enameSearchFilter };
 
@@ -73,10 +74,11 @@ export async function editNamedEntity(session, instance, kind, name, fields, opt
   const save = opts.formSave || formSave;
   const end = opts.safeEnd || safeEnd;
   const searchField = catalog.searchField || 'ENAME';
+  const msgs = opts.messages || [];
   let form;
   try {
     form = await start(session.priority, catalog.catalogForm, instance?.company, {
-      messages: opts.messages || [],
+      messages: msgs,
     });
     let filterApplied = false;
     if (typeof form.setSearchFilter === 'function') {
@@ -89,6 +91,17 @@ export async function editNamedEntity(session, instance, kind, name, fields, opt
       count: got?.count ?? 0,
     });
     if (miss || !got?.rows?.length) {
+      if (alreadyConnectedFromMessages(msgs)) {
+        const busy = reasonForEmptyNamedRow(msgs);
+        return {
+          ok: false,
+          reason: busy.reason,
+          message: busy.message,
+          catalog: catalog.catalogForm,
+          name: ename,
+          kind: catalog.kind,
+        };
+      }
       return {
         ok: false,
         reason: miss || 'name_missing',

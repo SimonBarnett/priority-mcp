@@ -32,7 +32,7 @@ test('form prepare uses EXEC when EFORM has no row', async () => {
   assert.equal(r.catalog, 'EXEC');
 });
 
-test('already connected is session_busy, not a second catalog', async () => {
+test('already connected is login_already_connected, not a second catalog', async () => {
   const opened = [];
   const session = {
     priority: {
@@ -48,5 +48,5 @@ test('already connected is session_busy, not a second catalog', async () => {
     messages: [],
   });
   assert.deepEqual(opened, ['EFORM']);
-  assert.equal(r.reason, 'session_busy');
+  assert.equal(r.reason, 'login_already_connected');
 });
