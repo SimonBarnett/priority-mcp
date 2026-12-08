@@ -351,4 +351,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Fold main into launcher MCP add: GrokMcpAddWithConfigLockRetry must return Capture-shaped tuple so CheckGrokMcpAdd gets add stderr on both hosted and local paths.
 <!-- harvest-tip:intake-in_ens_09357f9ac4b0 -->
 - Duplicate twin FR after fix already on main: verify merged Closes PR on origin/main, DONE MRB with that PR URL, close the duplicate issue; do not open a second implement PR.
+<!-- harvest-tip:intake-in_ens_d0f5a8648f82 -->
+- New catalog leaflets need Foundation harvest-priority-skills line (CAT-T50); MRB tip-fix both catalog and .grok mirror before merge.
 <!-- harvest-lessons-eof -->
