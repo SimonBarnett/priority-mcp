@@ -7,6 +7,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 export const USER_LOGIN_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$/;
+export const INSTANCE_ID_PATTERN = USER_LOGIN_PATTERN;
+
+/** Shown when --instance id is empty or contains / or \\ (FR #1046). */
+export const INSTANCE_ID_REFUSAL_DETAIL =
+  'instance id must match ^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$; the SQL Server instance name is not the CLI --instance id';
 
 export function isPriorityUserLogin(value) {
   return typeof value === 'string' && value.length > 0 && USER_LOGIN_PATTERN.test(value);
@@ -27,8 +32,8 @@ export function rememberWhoami({
 } = {}) {
   const file = lastUserPath(userProfile);
   const instance = String(instanceId || '').trim();
-  if (!instance || /[\\/]/.test(instance)) {
-    return { ok: false, detail: 'instance id is not usable', path: file };
+  if (!INSTANCE_ID_PATTERN.test(instance)) {
+    return { ok: false, detail: INSTANCE_ID_REFUSAL_DETAIL, path: file };
   }
   const login = String(userLogin || '').trim();
   if (!isPriorityUserLogin(login)) {
