@@ -369,4 +369,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Form prep rejects ERRMSG string literals and GOTO WHERE NOT EXISTS; use ERRMSG n WHERE NOT EXISTS plus FORMMSG/TRIGMSG/TRIGCLMSG row (see FORM_PREP_ERRMSG_MESSAGES.md)
 <!-- harvest-tip:intake-in_ens_22691bc1d90d -->
 - When prepare messages include Priority program crashed, drop scraped FORMPREPERRS except open/getRows/no-rows meta rows; keep dump path in errors via mergeSdkCrashMessagesIntoErrors.
+<!-- harvest-tip:intake-in_ens_37dad5cadd30 -->
+- CHOSE-FIELD text is FORMCLTRIGTEXT; third sort literal fails prep on on-prem build; FORMPREPERRS /INSERT mislabel when prep.err cursor is FILL_CHOOSE_*
 <!-- harvest-lessons-eof -->
