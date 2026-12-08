@@ -361,4 +361,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Password WCF rows need wcfUrl set to the service.svc URL that returns HTTP 200 on that IIS site; public hostname often required; probe is skipped for password auth.
 <!-- harvest-tip:intake-in_ens_f935f6473933 -->
 - When FR #1044 stacks on merged #1043 prepare, fold prepare.mjs keep-both activatePrepareCatalog EXEC probe and session-connect login_already_connected; docs keep wcfUrl + devicename.
+<!-- harvest-tip:intake-in_ens_59144e423082 -->
+- When prepare walk fails, mergeSdkCrashMessagesIntoErrors copies Priority program crashed from messages into errors[] before ensurePrepareErrors; prepareFailExtra does the same for CLI prepare_walk_failed.
 <!-- harvest-lessons-eof -->
