@@ -233,3 +233,6 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 ## 2026-11-19
 - forms-code/sqli-ambiguous-curdate-nested-max.md - nested MAX(CURDATE) becomes SQL 209; two-step :VAR.
 
+## 2026-12-08
+- `FORM_PREP_FORM_A_KEY.md` + `priority-wcf-onprem` 0.2.0 (FR #1083). On-prem prep: dictionary TYPE A PRIO 1 must have one INDCLMNS column; composite ID+KLINE on A key emits `SELECT MAX(ID, KLINE)` parse error — keep composite on SQL/TYPE U.
+

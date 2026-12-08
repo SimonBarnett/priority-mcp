@@ -23,6 +23,7 @@ FR: `docs/feature-request-eshbel-priority-programming-harvest-2026-09-24.md`
 | FORMCLMNSA_JOINS.md | priority-dictionary-sql / priority-formprep | Child FORMCLMNSA `= :$$.COL`; joins survive Form Prep |
 | FORMTRIG_VAR_TYPES.md | priority-procedure-style | One type per :VAR; INT 0 vs REAL 0.0; TRIG -1 is CHOOSE-FIELD, PRE-FORM is 7 |
 | FORM_PREP_CHOOSE_FIELD.md | priority-formprep / priority-wcf-onprem | Column CHOOSE in FORMCLTRIGTEXT; two-column query; FILL_CHOOSE vs /INSERT mislabel |
+| FORM_PREP_FORM_A_KEY.md | priority-wcf-onprem / priority-dictionary-sql | TYPE A PRIO 1 = one INDCLMNS; composite key on SQL/TYPE U, not multi-column A key |
 | SHIFTED_INTEGERS.md | priority-procedure-style | INT precision 3 quantities; SUM stays shifted; do not divide by 1000 |
 | FORMPREP_SHADOW_TABLES.md | priority-formprep-shadow-tables | T$$ shadow; parent d{parent}.crs access denied (5); TYPE=F is not console prepare |
 | INDEXES_TYPE_A_IDENTITY.md | priority-dictionary-sql | IDENTITY columns keep INDEXES TYPE=A (8102 if U) |
