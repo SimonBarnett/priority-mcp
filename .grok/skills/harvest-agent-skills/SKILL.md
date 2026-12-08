@@ -359,4 +359,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - SDK formStart arg 5=1 for rows; catalog_query_empty vs name_missing
 <!-- harvest-tip:intake-in_ens_fe48762f7297 -->
 - Password WCF rows need wcfUrl set to the service.svc URL that returns HTTP 200 on that IIS site; public hostname often required; probe is skipped for password auth.
+<!-- harvest-tip:intake-in_ens_f935f6473933 -->
+- When FR #1044 stacks on merged #1043 prepare, fold prepare.mjs keep-both activatePrepareCatalog EXEC probe and session-connect login_already_connected; docs keep wcfUrl + devicename.
 <!-- harvest-lessons-eof -->
