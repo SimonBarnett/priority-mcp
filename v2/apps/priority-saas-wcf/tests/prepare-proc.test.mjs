@@ -13,6 +13,7 @@ import {
 import {
   prepareKindDefaults,
   rowToPrepError,
+  pickFormPrepErrText,
   rowsFromPack,
   collectFormPrepErrsFromRows,
 } from '../lib/prepare.mjs';
@@ -36,6 +37,21 @@ test('prepareKindDefaults procedure and report', () => {
   assert.equal(prepareKindDefaults('interface').catalogForm, 'EXEC');
   assert.equal(prepareKindDefaults('interface').proc, '');
   assert.throws(() => prepareKindDefaults('nope'), /unknown_prepare_kind/);
+});
+
+test('FR #1063: rowToPrepError prefers MESSAGE when longer than CMESSAGE', () => {
+  const row = {
+    TYPE: 'Error',
+    CMESSAGE: 'sing from MYFORM form.',
+    MESSAGE: 'ID key column (from A or U key of MYFORM base table) mis',
+  };
+  assert.equal(
+    pickFormPrepErrText(row),
+    'ID key column (from A or U key of MYFORM base table) mis',
+  );
+  const item = rowToPrepError(row, 'MYFORM');
+  assert.match(item.text, /ID key column/);
+  assert.doesNotMatch(item.text, /sing from MYFORM/);
 });
 
 test('rowToPrepError maps FORMPREPERRS columns', () => {
