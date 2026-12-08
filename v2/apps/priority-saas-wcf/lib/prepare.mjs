@@ -8,7 +8,10 @@ import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
-import { appendErrmsgDictionaryHint } from '../../../lib/form-prep-errmsg-hint.mjs';
+import {
+  appendFormPrepLineHints,
+  buildFormPrepHintContext,
+} from '../../../lib/form-prep-errmsg-hint.mjs';
 
 /**
  * FR #854: prepare and post-edit flows accept exactly one ENAME — never bulk pending.
@@ -296,7 +299,7 @@ export function pickFormPrepErrText(row) {
   return order.find((v) => trimFormPrepField(v) !== '');
 }
 
-export function rowToPrepError(row, wantedName) {
+export function rowToPrepError(row, wantedName, hintContext = '') {
   const type = row.TYPE;
   const msg = pickFormPrepErrText(row);
   const blob = Object.keys(row)
@@ -309,7 +312,7 @@ export function rowToPrepError(row, wantedName) {
   const text = msg ? String(msg).trim() : blob;
   if (!text) return null;
   let line = type ? String(type).trim() + ': ' + text : text;
-  line = appendErrmsgDictionaryHint(line);
+  line = appendFormPrepLineHints(line, hintContext);
   const mentions = wantedName ? new RegExp(wantedName, 'i').test(line) : false;
   return {
     source: 'FORMPREPERRS',
@@ -330,7 +333,11 @@ export function rowMatchesPrepareScope(row, wantedName) {
   return Boolean(item.formHint);
 }
 
-export function collectFormPrepErrsFromRows(rows, wantedName, { scoped = true } = {}) {
+export function collectFormPrepErrsFromRows(
+  rows,
+  wantedName,
+  { scoped = true, hintContext = '' } = {},
+) {
   const out = [];
   let omitted = 0;
   for (const row of rows || []) {
@@ -338,7 +345,7 @@ export function collectFormPrepErrsFromRows(rows, wantedName, { scoped = true } 
       omitted += 1;
       continue;
     }
-    const item = rowToPrepError(row, wantedName);
+    const item = rowToPrepError(row, wantedName, hintContext);
     if (item) out.push(item);
   }
   if (scoped && omitted > 0) {
@@ -370,7 +377,7 @@ async function collectAllRows(form) {
   return all;
 }
 
-async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
+async function scrapeFormPrepErrs(priority, company, wantedName, messages, hintContext = '') {
   const errors = [];
   let errForm = null;
   const ref = { f: null };
@@ -391,7 +398,10 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
   }
   try {
     const rows = await collectAllRows(errForm);
-    const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, { scoped: true });
+    const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, {
+      scoped: true,
+      hintContext,
+    });
     const omitted = scopedErrs.omittedUnscoped || 0;
     errors.push(...scopedErrs.filter((e) => e && e.source));
     if (omitted > 0) errors._formprepOmitted = omitted;
@@ -613,9 +623,17 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
   }
   errors.push(...walk.errors);
 
+  const formPrepHintContext = buildFormPrepHintContext([...messages, ...walk.errors]);
+
   let formprepErrsOmitted = 0;
   if (defaults.errorForm === 'FORMPREPERRS') {
-    const scraped = await scrapeFormPrepErrs(priority, instance.company, name, messages);
+    const scraped = await scrapeFormPrepErrs(
+      priority,
+      instance.company,
+      name,
+      messages,
+      formPrepHintContext,
+    );
     formprepErrsOmitted = scraped.formprepErrsOmitted || 0;
     errors.push(...scraped.errors);
     if (!walk.ended && scraped.errors.length === 0) {

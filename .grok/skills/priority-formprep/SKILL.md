@@ -77,6 +77,14 @@ Use **NUM > 500** for new custom messages. Named Form Prep / SaaS WCF append an
 FR #1070 hint on matching FORMPREPERRS lines. Playbook:
 `docs/skill-sources/programming/FORM_PREP_ERRMSG_MESSAGES.md`.
 
+### Column CHOOSE-FIELD parse error (FR #1080)
+
+`FORM/INSERT, line N: parse error` with **`FILL_CHOOSE_*`** in `prep.err` or walk text
+is **CHOOSE-FIELD** on **`FORMCLTRIGTEXT`**, not row INSERT. Use **two** columns per
+`SELECT` in the CHOOSE query (no third sort literal on this build). SaaS WCF / runners
+relabel `/INSERT` when context includes `FILL_CHOOSE_*`. Playbook:
+`docs/skill-sources/programming/FORM_PREP_CHOOSE_FIELD.md`.
+
 Proc default `FORMPREPDRCT2` (Reprepare Form). Do not switch to `FORMPREPDRCT` unless the user pinned it; that proc can claim success without moving LASTPREPDATE.
 
 ## Procedures / reports (TYPE=P / R)

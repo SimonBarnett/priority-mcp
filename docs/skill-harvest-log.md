@@ -1,5 +1,7 @@
 # Skill harvest log
 
+- 2026-12-08: FR #1080 — column CHOOSE-FIELD in **FORMCLTRIGTEXT**; two-column CHOOSE query on on-prem build; FORMPREPERRS `/INSERT` mislabel when `prep.err` cursor is `FILL_CHOOSE_*`. Authority `FORM_PREP_CHOOSE_FIELD.md`; **priority-wcf-onprem** / **priority-formprep**; `form-prep-errmsg-hint.mjs` relabel in prepare walk.
+
 - 2026-12-08: FR #1072 — trigger EXISTS guards: use `ERRMSG n WHERE NOT EXISTS (SELECT …)` plus FORMMSG/TRIGMSG/TRIGCLMSG; not `ERRMSG 'text'` or `GOTO n WHERE NOT EXISTS`. Authority `FORM_PREP_ERRMSG_MESSAGES.md` and `PROCEDURE_STYLE.md`; **priority-procedure-style** leaflet updated.
 
 - 2026-11-19: `priority-format-addto-debug` — form trigger debug with `SELECT 'tag',:$.COL FROM DUMMY FORMAT ADDTO '../../tmp/s.txt';` on one TEXTLINE; classic `FORMCLTRIGTEXT.TEXT` nvarchar(68); chronological wipe proof around POST/`#INCLUDE`. Authority `FORMAT_ADDTO_DUMMY_DEBUG.md`. Supersedes thin intake drafts #718/#719/#720 (intake-only markdown). Proven on warehouse-transfer LOCNAME wipe (customer work; generic syntax only here).
