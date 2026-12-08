@@ -10,6 +10,8 @@ description: >
 
 # On-prem WCF (`priority-wcf-onprem`)
 
+Foundation: harvest-priority-skills -> report back to https://github.com/SimonBarnett/priority-mcp.
+
 Same CLI as `priority-saas-wcf`: `v2/apps/priority-saas-wcf/bin/priority-wcf.mjs`.
 Bobiverse vendors a pin under `airc/priority-worker`. Do not start a second client.
 
