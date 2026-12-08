@@ -365,4 +365,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When prepare walk fails, mergeSdkCrashMessagesIntoErrors copies Priority program crashed from messages into errors[] before ensurePrepareErrors; prepareFailExtra does the same for CLI prepare_walk_failed.
 <!-- harvest-tip:intake-in_ens_be065889d70e -->
 - When FORMPREPERRS has both CMESSAGE tail and MESSAGE sentence, pick MESSAGE if longer than CMESSAGE; on-prem run-formprep duplicates must stay in sync.
+<!-- harvest-tip:intake-in_ens_b1dd78b56860 -->
+- Form prep rejects ERRMSG string literals and GOTO WHERE NOT EXISTS; use ERRMSG n WHERE NOT EXISTS plus FORMMSG/TRIGMSG/TRIGCLMSG row (see FORM_PREP_ERRMSG_MESSAGES.md)
 <!-- harvest-lessons-eof -->
