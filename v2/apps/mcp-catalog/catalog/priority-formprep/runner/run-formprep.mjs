@@ -4,7 +4,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { appendErrmsgDictionaryHint } from './lib/form-prep-errmsg-hint.mjs';
+import {
+  appendFormPrepLineHints,
+  buildFormPrepHintContext,
+} from './lib/form-prep-errmsg-hint.mjs';
 
 function arg(name, fallback = '') {
   const i = process.argv.indexOf(name);
@@ -104,7 +107,7 @@ function pickFormPrepErrText(row) {
   return order.find((v) => trimFormPrepField(v) !== '');
 }
 
-function rowToPrepError(row, wantedName) {
+function rowToPrepError(row, wantedName, hintContext = '') {
   const type = row.TYPE;
   const msg = pickFormPrepErrText(row);
   const blob = Object.keys(row)
@@ -114,7 +117,7 @@ function rowToPrepError(row, wantedName) {
   const text = msg ? String(msg).trim() : blob;
   if (!text) return null;
   let line = type ? (String(type).trim() + ': ' + text) : text;
-  line = appendErrmsgDictionaryHint(line);
+  line = appendFormPrepLineHints(line, hintContext);
   const mentions = new RegExp(wantedName, 'i').test(line);
   return {
     source: 'FORMPREPERRS',
@@ -245,8 +248,9 @@ async function scrapeFormPrepErrs() {
   try {
     const errRows = await collectRows(errForm);
     dump('formprep-errs-rows.json', errRows);
+    const hintContext = buildFormPrepHintContext(errors);
     for (const row of errRows) {
-      const item = rowToPrepError(row, formName);
+      const item = rowToPrepError(row, formName, hintContext);
       if (item) errors.push(item);
     }
   } catch (e) {
