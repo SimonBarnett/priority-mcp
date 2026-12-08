@@ -1,4 +1,4 @@
-import { errorText } from './json-out.mjs';
+﻿import { errorText } from './json-out.mjs';
 /**
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
@@ -7,6 +7,7 @@ import { catalogLookupMissReason, formGetRows, formStart } from './form.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
+import { alreadyConnectedFromMessages, reasonForEmptyNamedRow } from './session-connect.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
 
 /**
@@ -330,11 +331,6 @@ function pickNamedRowIndex(rows, name) {
   return idx;
 }
 
-function alreadyConnected(messages) {
-  const text = (messages || []).map((m) => String(m?.message || '')).join('\n');
-  return /already connected/i.test(text);
-}
-
 function execRowType(row) {
   return String(row?.TYPE || '')
     .trim()
@@ -410,8 +406,9 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
     primary.reason === 'name_missing';
   if (!eformMiss) return primary;
 
-  if (alreadyConnected(messages)) {
-    return { ok: false, reason: 'session_busy', catalog, name, message: 'already connected' };
+  if (alreadyConnectedFromMessages(messages)) {
+    const busy = reasonForEmptyNamedRow(messages);
+    return { ok: false, reason: busy.reason, message: busy.message, catalog, name };
   }
 
   const execProbe = await activatePrepareCatalog(priority, instance, messages, {

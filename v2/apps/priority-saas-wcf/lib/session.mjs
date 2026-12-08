@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeTenant, probeTenantCached } from './probe.mjs';
 import { redact, errorText } from './json-out.mjs';
+import { isAlreadyConnectedMessage, resolveDeviceName } from './session-connect.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.join(__dirname, '..', 'package.json'));
@@ -73,7 +74,7 @@ export function buildLoginConfig(instance, authInput, { tabulaini, appname, devi
     profile: { company: instance.company },
     appname: appname || `priority-saas-wcf-${runId}`,
     username: formatWcfUsername(instance, ini, auth),
-    devicename: devicename || `agent-${runId}`,
+    devicename: devicename || resolveDeviceName(instance),
     appid: '',
     appkey: '',
   };
@@ -108,6 +109,13 @@ function classifyLoginError(message) {
     return {
       reason: 'login_connect',
       hint: 'Pass probed tenant.wcf (…/wcf/service.svc) as login url; host-only URL appends /wcf/wcf/Service.svc.',
+    };
+  }
+  if (isAlreadyConnectedMessage(m)) {
+    return {
+      reason: 'login_already_connected',
+      hint:
+        'Prior WCF session still registered. CLI defaults to a stable devicename per allowlist id; set a unique devicename per parallel seat.',
     };
   }
   if (/auth|password|credential|login reject|invalid user/i.test(m)) {
@@ -204,6 +212,7 @@ export async function loginSession(instance, authInput, opts = {}) {
     company: instance.company,
     url: urlRes.url,
     loginUrlSource: urlRes.source,
+    devicename: config.devicename,
     probe: probe?.ok ? probe : iniRes.probe || null,
     loginAttempts,
   };
@@ -228,11 +237,24 @@ export function messageHandler(bag, formRef, opts = {}) {
       bag.push({
         type: sr?.type,
         message: String(sr?.message || sr?.text || '').slice(0, 400),
+        code: sr?.code != null ? String(sr.code) : undefined,
       });
     } catch {
       /* ignore */
     }
     const form = formRef?.f || formRef?.current || null;
+    const msgText = String(sr?.message || sr?.text || '');
+    const code = String(sr?.code || '');
+    if (
+      form?.warningConfirm &&
+      (code === 'ipwarning' || isAlreadyConnectedMessage(msgText))
+    ) {
+      try {
+        form.warningConfirm(1);
+      } catch {
+        /* ignore */
+      }
+    }
     if (sr?.type === 'warning' && form?.warningConfirm) {
       try {
         form.warningConfirm(1);
@@ -270,6 +292,7 @@ export async function safeEnd(form) {
   }
 }
 
+/** priority-web-sdk 3.0.x has no server logout; stable devicename lets the next login take over. */
 export async function logout(priority) {
   try {
     await priority?.logout?.();

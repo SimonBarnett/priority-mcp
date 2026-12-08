@@ -24,7 +24,7 @@ LocalSystem / Airc console (not the logged-on user): default file is
 `systemprofile`. See skill `priority-wcf-onprem`.
 
 Required per row: `id`, `host`, `tenant`, `company` (DNAME), `user`.
-Optional: `tokenFile`, `tabulaini`, `wcfUrl`, `language`, `allowLive`.
+Optional: `tokenFile`, `tabulaini`, `wcfUrl`, `language`, `allowLive`, **`devicename`** (stable WCF seat; default `priority-saas-wcf-<id>`).
 
 On-prem **password** rows (`auth: password` / `passwordFile` / `credentialTarget`):
 set **`wcfUrl`** to the full `https://…/service.svc` that returns **HTTP 200** on
@@ -58,13 +58,19 @@ await priority.login({
   appname: 'priority-saas-wcf-<run>',
   username: '<user>',
   accessToken: '<bearer>',
-  devicename: 'agent-<run>',
+  // FR #1044: stable per allowlist id so the next CLI login can take over the seat.
+  // Set a unique devicename per parallel seat; do not use a fresh random name every run.
+  devicename: 'priority-saas-wcf-<instance-id>',
   appid: '',
   appkey: '',
 });
 ```
 
 When `accessToken` is set, the SDK uses it as the WCF UsernameToken password.
+
+`priority-web-sdk` 3.0.x exports **no server `logout`**. `withSession` still calls
+`logout` in `finally`; it is a no-op. Session cleanup relies on the next login
+reusing the same `devicename` (or operator disconnect in the UI).
 
 This client resolves `url` from tenant probe `wcf` (preferred) before login.
 A successful probe stores `wcf` and `tabulaini` in `%USERPROFILE%\.priority-agent\probe-cache.json` keyed by instance id with `cachedAt` (FR-041). Later logins within 60 minutes reuse that cache and skip the network probe. The cache never stores a token.
@@ -81,6 +87,7 @@ A successful probe stores `wcf` and `tabulaini` in `%USERPROFILE%\.priority-agen
 | `token_expired` | OIDC `expires_in` ~1800s elapsed | Re-run `priority-saas-oidc-login` (`retryable: false`) |
 | `login_connect` | `Can't connect to server.` | URL must end in `.svc` (probed `wcf` on Bearer rows; explicit `wcfUrl` on password rows). Wrong IIS path or non-public host → fix `wcfUrl` / hostname (`retryable: true` on fail JSON; caller retries, not this client) |
 | `api_licence` | API License flag missing | Tick USERSB.REST (`retryable: false`, hint on fail JSON) |
+| `login_already_connected` (exit 3) | Prior WCF session still registered; empty catalog rows after `ipwarning` | Use default stable `devicename` per id, or set distinct `devicename` per parallel seat; not `name_missing` |
 
 **Scope:** use this client for **Web SDK form walks** (and Phase 2 prepare). For Cloud **dictionary / FORMTRIG / EFORM** archaeology, prefer `priority-odata-dev` (PAT) or `priority-mcp-forms` first — do not burn MFA on WCF when PAT already works.
 
