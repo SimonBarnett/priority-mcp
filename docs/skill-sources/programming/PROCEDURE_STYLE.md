@@ -161,6 +161,22 @@ lookup, or only the first character of a work-order / part name is kept.
   no corresponding LABEL* (message may truncate the procedure name).
 - Prefer high numeric LABEL / GOTO / LOOP ids (1000+, 50000+) so prep errors
   are not confused with procedure step numbers (10 / 20 / 30).
+- **`GOTO n WHERE NOT EXISTS (SELECT …)` does not compile** on current on-prem
+  triggers (FR #1072). Use **`ERRMSG n WHERE NOT EXISTS (SELECT …)`** for
+  conditional failure when a lookup row is missing, plus the matching
+  **FORMMSG** / **TRIGMSG** / **TRIGCLMSG** row. See
+  `FORM_PREP_ERRMSG_MESSAGES.md`.
+
+## ERRMSG in triggers (CAST IRON)
+
+- Syntax is **`ERRMSG number [ WHERE condition ];`** — **not** a string literal.
+  `ERRMSG 'text'` fails at prepare with a parse error.
+- **`ERRMSG n WHERE NOT EXISTS (SELECT 'X' FROM …)`** is the estate pattern for
+  “abort when no matching row” (e.g. procedure name missing from `EXEC`).
+- Dictionary text for **n** lives in **FORMMSG**, **TRIGMSG**, or **TRIGCLMSG**
+  in the **system** database depending on trigger kind (FR #1070 / #1072).
+- Prefer custom message numbers **> 500**; low numbers such as **1** are common
+  on standard forms when **FORMMSG** already defines them.
 
 ## Report work tables: no FILE / no LINK (common pattern)
 

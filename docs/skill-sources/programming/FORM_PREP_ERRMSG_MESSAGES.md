@@ -77,6 +77,47 @@ SELECT 'FORMMSG', NUM, MESSAGE FROM FORMMSG WHERE EXEC = @exec AND NUM = 1;
 
 Adjust `NUM` and `ENAME` for the failing form.
 
+## Trigger compile: EXISTS checks (FR #1072)
+
+Use a **numbered** `ERRMSG` / `WRNMSG` with an optional `WHERE` — not a string
+literal, and not `GOTO` as a stand-in for conditional failure.
+
+### Pattern form prep accepts
+
+Row/form or column trigger that must fail when a lookup row is missing (e.g.
+named procedure not in `EXEC`):
+
+```text
+ERRMSG 1 WHERE NOT EXISTS
+(SELECT 'X' FROM EXEC WHERE ENAME = :$.PROCNAME AND TYPE = 'P');
+```
+
+- **`ERRMSG` / `WRNMSG` take a message number only** (`ERRMSG 1`, not
+  `ERRMSG 'Unknown procedure'`). A quoted literal yields a **parse error** at
+  prepare time (message tail often shows `sy` when the lexer hits the string).
+- **`ERRMSG n WHERE NOT EXISTS (SELECT …)`** is valid Priority trigger syntax
+  (same shape as estate `WRNMSG` / `ERRMSG` guards in the SDK BPM example).
+- Keep each `FORMTRIGTEXT` / `FORMCLTRIGTEXT` line within the usual **~68**
+  character limit; continue the `SELECT` on the next line.
+
+Pair the trigger with dictionary text for that **NUM** (see tables above). For
+**message 1** on a new form, add the row via **Form Generator → Error &
+Warning Messages (FORMMSG)** when the `ERRMSG` sits in a row/form trigger such
+as POST-INSERT / POST-UPDATE; use **TRIGCLMSG** only when the command is in a
+column trigger. Estate forms such as **ACT** ship `ERRMSG 1` with no
+`TRIGMSG` row — prep still resolves message **1** from **FORMMSG** when present.
+
+### Patterns that do not compile (on-prem evidence 2026-12-08)
+
+| Attempt | Result |
+|---------|--------|
+| `ERRMSG '…' WHERE NOT EXISTS (SELECT …)` | Parse error (invalid `ERRMSG` operand) |
+| `GOTO 90 WHERE NOT EXISTS (SELECT …)` then `LABEL 90;` `ERRMSG 1;` | Parse error on the `GOTO` line — **GOTO** `WHERE` does not accept `NOT EXISTS (SELECT …)` on this compiler; use **`ERRMSG n WHERE NOT EXISTS`** directly |
+| `ERRMSG 1` with no **FORMMSG** / **TRIGMSG** / **TRIGCLMSG** row | `There is no message number 1 for … form` (dictionary gap, not a syntax error) |
+
+Simple scalar guards on **GOTO** remain valid (`GOTO 90001 WHERE :WOIN = '';`).
+For “fail when subquery returns no row”, prefer **`ERRMSG n WHERE NOT EXISTS`**.
+
 ## Related skills
 
 - **priority-formprep** — FORMPREPERRS scrape and SQL gate
