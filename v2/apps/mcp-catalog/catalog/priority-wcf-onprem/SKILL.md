@@ -62,12 +62,13 @@ Worked:
 - Public host plus the `service.svc` path that returned HTTP 200 (`/wcf/wcf/service.svc` on that IIS site).
 - CLI id with no backslash. The SQL instance name stayed the SQL instance name.
 - `formStart(..., 1)` and the `EXEC` fallback. The walk then reached `FORMPREPDRCT2` and `lastType: end`.
-- A unique index the loader can open: `INDEXES` (`T$TABLE`, `TYPE`, `PRIO`) and `INDCLMNS` (`T$KEY`, `T$COLUMN`, `PRIO`). The primary unique key on this company is `TYPE` `A`, `PRIO` `1`. `T$KEY` on `INDEXES` is an identity; insert the parent without it, then insert `INDCLMNS` for that key. Column priority `1` matched existing `A` keys.
+- Dictionary **TYPE `A`, PRIO `1`** (form key) that prep can open: `INDEXES` (`T$TABLE`, `TYPE`, `PRIO`) and **one** `INDCLMNS` row per that key (`T$KEY`, `T$COLUMN`, `PRIO`). `T$KEY` on `INDEXES` is an identity; insert the parent without it, then insert `INDCLMNS`. **Do not** put a composite (e.g. ID + KLINE) on TYPE A PRIO 1 — prep emits `SELECT MAX(col1, col2)` and fails to parse. Composite uniqueness stays on the physical/SQL unique index and TYPE U, not extra A-key columns. Playbook: `docs/skill-sources/programming/FORM_PREP_FORM_A_KEY.md` (FR #1083).
 - The form's own key column on working forms had `FORMCLMNS.IDCOLUMN` `0` and `ORD` `0`. This form's `ID` had `IDCOLUMN` `1` and `ORD` `1`. Prep said the ID key column was missing from the form. Setting `IDCOLUMN` and `ORD` to `0` got prep past that message and into trigger compile.
 
 Did not prepare the form:
 
 - An `INDEXES` row with no `INDCLMNS` child. `prep.q` crashed: `KEYCOL Cannot fetch unopened cursor`.
+- **Two-column TYPE A PRIO 1** (`INDCLMNS` for ID and KLINE). `prep.err` contained `SELECT MAX( ID, KLINE) INTO …` and the walk reported `/INSERT`, line 7: parse error at comma. Single-column A key prepared past that step; see FR #1083.
 - `EXECMODULE` alone, as a way to make `EFORM` list the form.
 - `TRIGMSG` number `1` inserted for the form. Prep still said there is no message number `1`.
 - Trigger SQL that names `PROGPARAM.EXEC` and `PROGPARAM.VALUE`. That table's columns are `COLUMN`, `EXPR`, `HIDE`, `NAME`, `POS`, `PROG`, `TITLE`, `TYPE`, `WIDTH`. Replacing `WHERE EXEC` with `WHERE PROG` and `VALUE` with `EXPR` did not clear the compile errors in the next walk. `FORMPREP` then crashed. `UPD` stayed `Y`.
