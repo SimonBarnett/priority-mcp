@@ -32,3 +32,4 @@ FR: `docs/feature-request-eshbel-priority-programming-harvest-2026-09-24.md`
 | WINHTML_DOWNLOAD_PATHS.md | priority-winhtml-download | WINHTML last-arg paths; prefer ../../system/mail when DOWNLOAD/MAILMSG; PDF vs Excel |
 | SAAS_PREP_GATE_ODATA_404.md | priority-saas-wcf (docs) | prepare ok needs walkOk + preparedClaim; odata_http_404 gate |
 | PROC_TEXT_VIA_EPROG_SUBFORM.md | priority-saas-wcf (docs) | EPROG→PROG→PROGTEXT when PROG unprepared / EXEC TEXT empty |
+| ON_PREM_BOB_EAR_OUTBOX.md | priority-airc-console | Ear `outbox.txt` / `outbox.txt.pos`; pad past truncate when stuck past EOF |

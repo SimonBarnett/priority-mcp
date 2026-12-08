@@ -29,6 +29,7 @@ AIRC is the bobiverse console (`SimonBarnett/bobiverse`, tree `airc`). The shell
 - Do not `Invoke-AircRemote -MachineId airc`. That is not a host. `{machine}_console` is only the console on the agent machine.
 - The PowerShell text must be 400 bytes or under. `$` is expanded on the far side. Escape it as `` `$ ``.
 - A large reply is cut at about 48 lines.
+- If truncating `outbox.txt` to `outbox.txt.pos` does not resume sending, pad the file past its length before the truncate, then append the `PRIVMSG` again; do not keep truncating to the same pos (FR #1075).
 - Priority code is in database `system`, not the company database. A `.prp` file is binary. Procedures: `PROGRAMSTEXT` via `PROGRAMS.PROG` (`PROG` is not `T$EXEC`). Forms: `FORMTRIGTEXT` (`FORM` is `T$EXEC`). Reports: `REPCLMNSTEXT`. Interfaces: `LOADTEXT` via `T$LOAD`. Skill `priority-read-procedure-code`.
 
 ## Docs

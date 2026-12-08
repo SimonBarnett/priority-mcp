@@ -89,6 +89,7 @@ until the user allowlists an instance for this session.
    - Do not `Invoke-AircRemote -MachineId airc`. That is not a host. `{machine}_console` is only the console on the agent machine.
    - The PowerShell text must be **400 bytes or under**. `$` is expanded on the far side. Escape it as `` `$ ``.
    - A large reply is cut at about 48 lines.
+   - If a truncate of `outbox.txt` to `outbox.txt.pos` does not resume sending, pad the file past its pre-truncate length, then append the line again; do not repeat the same truncate (FR #1075, `ON_PREM_BOB_EAR_OUTBOX.md`).
 9. **Priority code** is read from the `system` database, not the company database, and not from a `.prp` file. Procedures: `PROGRAMSTEXT` via `PROGRAMS.PROG` (`PROG` is not `T$EXEC`). Forms: `FORMTRIGTEXT` (`FORM` is `T$EXEC`). Reports: `REPCLMNSTEXT`. Interfaces: `LOADTEXT` via `T$LOAD`. Skill: `priority-read-procedure-code`.
 10. **Thin WCF CLI `ok: false` (FR #858):** when `priority-wcf.mjs` or an MCP tool bound to it returns **`ok: false`**, stop — do not hand-walk SOAP or invent WCF envelopes. File an FR or issue on **`SimonBarnett/priority-mcp`** via `tools\Report-FomprepIntakeIssue.ps1` with verb, instance id, and redacted stdout JSON; extend `v2/apps/priority-saas-wcf/` in a PR if a verb is missing. Skill: `priority-saas-wcf`.
 11. **Hours + project work log:** hours are ALWAYS reported through the Bob hours
