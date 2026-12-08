@@ -1,4 +1,4 @@
-/** Stable JSON stdout helpers. Never print tokens. */
+﻿/** Stable JSON stdout helpers. Never print tokens. */
 
 const SECRET_KEYS = new Set([
   'access_token',
@@ -81,6 +81,7 @@ export function classifyFailRetry(reason) {
 /** Auth / identity failures the agent should treat as credential problems. */
 const EXIT3_REASONS = new Set([
   'login_failed',
+  'login_already_connected',
   'api_licence',
   'login_connect',
   'token_expired',
