@@ -1,0 +1,6 @@
+{
+  "name": "priority-wcf-onprem",
+  "title": "On-prem WCF allowlist and form lookup",
+  "description": "Set up priority-wcf.mjs against an on-prem tabula host: allowlist path, wcfUrl, instance id, whoami, and why EFORM prepare can miss a form that EXEC can see.",
+  "version": "0.1.0"
+}
