@@ -353,4 +353,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Duplicate twin FR after fix already on main: verify merged Closes PR on origin/main, DONE MRB with that PR URL, close the duplicate issue; do not open a second implement PR.
 <!-- harvest-tip:intake-in_ens_d0f5a8648f82 -->
 - New catalog leaflets need Foundation harvest-priority-skills line (CAT-T50); MRB tip-fix both catalog and .grok mirror before merge.
+<!-- harvest-tip:intake-in_ens_427c59d0efef -->
+- Custom reports may exist on EXEC without an EFORM row; prepare walk should fall back to EXEC catalog and treat already-connected as session_busy not name_missing.
 <!-- harvest-lessons-eof -->
