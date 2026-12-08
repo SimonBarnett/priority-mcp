@@ -8,6 +8,7 @@ import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
+import { appendErrmsgDictionaryHint } from '../../../lib/form-prep-errmsg-hint.mjs';
 
 /**
  * FR #854: prepare and post-edit flows accept exactly one ENAME — never bulk pending.
@@ -256,7 +257,8 @@ export function rowToPrepError(row, wantedName) {
     .join('; ');
   const text = msg ? String(msg).trim() : blob;
   if (!text) return null;
-  const line = type ? String(type).trim() + ': ' + text : text;
+  let line = type ? String(type).trim() + ': ' + text : text;
+  line = appendErrmsgDictionaryHint(line);
   const mentions = wantedName ? new RegExp(wantedName, 'i').test(line) : false;
   return {
     source: 'FORMPREPERRS',

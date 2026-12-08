@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { appendErrmsgDictionaryHint } from '../../v2/lib/form-prep-errmsg-hint.mjs';
 
 function arg(name, fallback = '') {
   const i = process.argv.indexOf(name);
@@ -112,7 +113,8 @@ function rowToPrepError(row, wantedName) {
     .join('; ');
   const text = msg ? String(msg).trim() : blob;
   if (!text) return null;
-  const line = type ? (String(type).trim() + ': ' + text) : text;
+  let line = type ? (String(type).trim() + ': ' + text) : text;
+  line = appendErrmsgDictionaryHint(line);
   const mentions = new RegExp(wantedName, 'i').test(line);
   return {
     source: 'FORMPREPERRS',
