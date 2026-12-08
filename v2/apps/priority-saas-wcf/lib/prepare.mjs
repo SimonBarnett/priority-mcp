@@ -317,24 +317,55 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
   return { errors, formprepErrsOmitted: omitted };
 }
 
-async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
-  const catalog = defaults.catalogForm;
-  const procName = procOverride || defaults.proc;
-  const form = await formStart(priority, catalog, instance.company, { messages });
-  const field = defaults.searchField || 'ENAME';
-  await form.setSearchFilter(enameSearchFilter(field, name));
-  const got = await formGetRows(form, 1);
-  if (got.count < 1) {
-    await safeEnd(form);
-    return { ok: false, reason: 'name_missing', catalog, name };
-  }
-  let idx = Number(got.rows[0]._idx);
-  for (const row of got.rows) {
-    if (String(row.ENAME || row.NAME || '').trim() === name) {
+function pickNamedRowIndex(rows, name) {
+  const want = String(name || '').trim();
+  let idx = Number(rows?.[0]?._idx);
+  if (!rows?.length) return idx;
+  for (const row of rows) {
+    if (String(row.ENAME || row.NAME || '').trim() === want) {
       idx = Number(row._idx);
       break;
     }
   }
+  return idx;
+}
+
+function execRowType(row) {
+  return String(row?.TYPE || '')
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * FR #1043: shared catalog open + activate for prepare.
+ * @param {{ catalog: string, procName: string, field: string, name: string, requireExecType?: string }} ctx
+ */
+export async function activatePrepareCatalog(priority, instance, messages, ctx) {
+  const { catalog, procName, field, name, requireExecType } = ctx;
+  const form = await formStart(priority, catalog, instance.company, { messages });
+  await form.setSearchFilter(enameSearchFilter(field, name));
+  const got = await formGetRows(form, 1);
+  if (got.count < 1 || !got.rows?.length) {
+    await safeEnd(form);
+    return { ok: false, reason: 'name_missing', catalog, name };
+  }
+  const row = got.rows.find(
+    (r) => String(r.ENAME || r.NAME || '').trim() === String(name || '').trim(),
+  );
+  if (requireExecType) {
+    const rowType = execRowType(row || got.rows[0]);
+    if (rowType !== requireExecType) {
+      await safeEnd(form);
+      return {
+        ok: false,
+        reason: 'name_missing',
+        catalog,
+        name,
+        execType: rowType || undefined,
+      };
+    }
+  }
+  const idx = pickNamedRowIndex(got.rows, name);
   if (typeof form.setActiveRow === 'function') {
     await form.setActiveRow(idx);
   }
@@ -353,6 +384,52 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
     };
   }
   return { ok: true, form, step, catalog, proc: procName };
+}
+
+async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
+  const catalog = defaults.catalogForm;
+  const procName = procOverride || defaults.proc;
+  const field = defaults.searchField || 'ENAME';
+  const primary = await activatePrepareCatalog(priority, instance, messages, {
+    catalog,
+    procName,
+    field,
+    name,
+  });
+  if (primary.ok) return primary;
+
+  const eformMiss =
+    defaults.kind === 'form' &&
+    catalog === 'EFORM' &&
+    primary.reason === 'name_missing';
+  if (!eformMiss) return primary;
+
+  const execProbe = await activatePrepareCatalog(priority, instance, messages, {
+    catalog: 'EXEC',
+    procName,
+    field,
+    name,
+    requireExecType: 'F',
+  });
+  if (execProbe.ok) {
+    return { ...execProbe, eformAbsent: true, catalogSearched: 'EFORM' };
+  }
+  if (execProbe.reason === 'name_missing') {
+    return primary;
+  }
+  return {
+    ok: false,
+    reason: 'form_on_exec_not_eform',
+    stage: execProbe.reason || 'form_on_exec_not_eform',
+    message:
+      'Form exists on EXEC (TYPE=F) but not on EFORM; not reported as name_missing.',
+    catalog: 'EFORM',
+    activateCatalog: 'EXEC',
+    name,
+    proc: procName,
+    detail: execProbe.reason,
+    ...(execProbe.message ? { activateMessage: execProbe.message } : {}),
+  };
 }
 
 /**
