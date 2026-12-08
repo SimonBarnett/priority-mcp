@@ -1,0 +1,6 @@
+{
+  "name": "priority-wcf-setup",
+  "title": "Set up the WCF allowlist",
+  "description": "Fill instances.json for priority-saas-wcf, including the Airc LocalSystem profile, passwordFile, host, and wcfUrl. No secrets in the allowlist.",
+  "version": "0.1.0"
+}
