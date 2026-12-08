@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { readAllowlist, selectInstance, defaultInstancesPath } from './allowlist.mjs';
 import { inferAuthMode } from './credentials.mjs';
 import { planDryRun } from './dry-run.mjs';
-import { redact } from './json-out.mjs';
+import { redact, errorText } from './json-out.mjs';
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, '..', '..', '..');
@@ -34,7 +34,7 @@ export function loadPins(pinsPath = DEFAULT_PINS_FILE) {
   try {
     doc = JSON.parse(fs.readFileSync(p, 'utf8'));
   } catch (e) {
-    return { ok: false, reason: 'pins_invalid_json', path: p, message: String(e.message || e) };
+    return { ok: false, reason: 'pins_invalid_json', path: p, message: errorText(e) };
   }
   const formName = String(doc.formName || 'WWWSHOWCUST').trim();
   const proofs = Array.isArray(doc.proofs) ? doc.proofs : [];

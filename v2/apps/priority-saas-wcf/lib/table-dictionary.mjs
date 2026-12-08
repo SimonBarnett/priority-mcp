@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #852: table create via Web SDK dictionary forms (no MSSQL sqlProfile).
  * Instance pins form names in allowlist `dictionaryForms.tableCreate` — never invent ENAMEs.
@@ -122,7 +123,7 @@ export async function createTableViaDictionaryForms(session, instance, spec = {}
     return {
       ok: false,
       reason: 'table_create_walk_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
       walk,
     };
   } finally {

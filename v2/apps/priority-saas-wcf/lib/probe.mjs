@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * Tenant probe: POST https://<host>/webui/<tenant>
  * Returns wcf URL, tabulaini (_tabulaini=), authority. No secrets.
@@ -32,8 +33,12 @@ export function summarizeTenantJson(body) {
   };
 }
 
-export async function probeTenant(instance, { accessToken = '', fetchImpl = fetch } = {}) {
+export async function probeTenant(instance, { accessToken = '', fetchImpl } = {}) {
   const url = instance.webuiUrl;
+  if (typeof fetchImpl !== 'function') fetchImpl = globalThis.fetch;
+  if (typeof fetchImpl !== 'function') {
+    return { ok: false, reason: 'probe_network', message: 'fetch is not defined', url };
+  }
   const headers = {
     Accept: 'application/json',
     'User-Agent': UA,
@@ -43,7 +48,7 @@ export async function probeTenant(instance, { accessToken = '', fetchImpl = fetc
   try {
     res = await fetchImpl(url, { method: 'POST', headers });
   } catch (e) {
-    return { ok: false, reason: 'probe_network', message: String(e.message || e), url };
+    return { ok: false, reason: 'probe_network', message: errorText(e), url };
   }
   const text = await res.text();
   let body;

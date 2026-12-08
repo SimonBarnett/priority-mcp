@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,7 +17,7 @@ export function scanFileForCommittedSecrets(filePath) {
   try {
     text = fs.readFileSync(filePath, 'utf8');
   } catch (e) {
-    return { ok: false, file: rel, reason: 'unreadable', message: String(e.message || e) };
+    return { ok: false, file: rel, reason: 'unreadable', message: errorText(e) };
   }
   if (JWT_RE.test(text)) {
     return { ok: false, file: rel, reason: 'jwt_like' };

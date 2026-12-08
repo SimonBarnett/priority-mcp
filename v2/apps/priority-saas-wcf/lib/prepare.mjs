@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
@@ -293,7 +294,7 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
     errors.push({
       source: 'FORMPREPERRS',
       severity: 'Info',
-      text: 'FORMPREPERRS open failed: ' + String(e.message || e),
+      text: 'FORMPREPERRS open failed: ' + errorText(e),
     });
     return { errors, formprepErrsOmitted: 0 };
   }
@@ -307,7 +308,7 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
     errors.push({
       source: 'FORMPREPERRS',
       severity: 'Info',
-      text: 'FORMPREPERRS getRows failed: ' + String(e.message || e),
+      text: 'FORMPREPERRS getRows failed: ' + errorText(e),
     });
   }
   await safeEnd(errForm);
@@ -345,7 +346,7 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
     return {
       ok: false,
       reason: 'activate_failed',
-      message: String(e.message || e),
+      message: errorText(e),
       catalog,
       proc: procName,
       name,

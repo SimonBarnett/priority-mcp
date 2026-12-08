@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #419 / FR-037: one mapping-row fieldUpdate. Does not prepare (FR-29).
  */
@@ -49,7 +50,7 @@ export async function setInterfaceMap(session, instance, spec = {}) {
     return {
       ok: false,
       reason: 'interface_map_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
     };
   } finally {
     if (form) await end(form);
