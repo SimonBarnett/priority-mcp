@@ -36,7 +36,7 @@ Allowlist row with `auth: "password"` (or `passwordFile` / `credentialTarget`):
 
 - `passwordFile` — path under `C:\passwords\` only; JSON `{"password":"..."}` or a single line in the file (never in git).
 - `credentialTarget` — Windows CredMan target (reads via `scripts/Read-CredmanTarget.ps1`; optional env `PRIORITY_SDK_PASSWORD` for automation on trusted hosts only).
-- Set `tabulaini` and usually `wcfUrl` (`…/wcf/service.svc`) on the row for on-prem hosts.
+- Set `tabulaini` and **`wcfUrl`** on the row for on-prem hosts: the **full** `https://…/service.svc` that answers on **your** IIS site. The sample `…/wcf/service.svc` in `instances.example.json` is not universal — some sites only return HTTP 200 at `…/wcf/wcf/service.svc`. Host-only login makes the SDK append `/wcf/wcf/Service.svc` and fails with `login_connect`. Prefer the **public hostname** the server is bound for; `127.0.0.1` and short internal names often fail even when the path is correct. Password auth **does not run probe**, so verify `wcfUrl` with an HTTP GET (or a Bearer `probe` on the same host) before relying on password login.
 
 Bearer rows (`tokenFile` / `PRIORITY_SAAS_TOKEN`) are unchanged.
 

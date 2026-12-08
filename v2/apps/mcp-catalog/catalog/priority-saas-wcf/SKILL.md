@@ -38,10 +38,11 @@ bodies), prefer **REST PAT + OData** (`priority-odata-dev`) or **Priority Cloud 
 2. Never commit or log tokens, passwords, or OTPs.
 3. OIDC + MFA first for Web SDK: `priority-saas-oidc-login` -> token file under `C:\passwords\` (UTF-8 no BOM; `expires_in` + `obtained_at` ok).
 4. This client reads `PRIORITY_SAAS_TOKEN` or `instance.tokenFile` (`access_token`); login URL = probed `wcf` (`…/service.svc`).
-5. Live writes need `allowLive: true` and explicit operator approval.
-6. REST `…/service.svc/formStart` 404 on SaaS is not proof auth failed; use this SDK.
-7. OIDC user needs API License (`USERSB.REST`) for WCF login; otherwise use PAT/MCP fallback (see `SAAS_WCF_CLIENT.md`).
-8. One thin CLI only: extend `bin/priority-wcf.mjs` / `lib/prepare.mjs` here; bobiverse copies the pin — do not add a parallel prepare implementation.
+5. **On-prem password rows:** set allowlist `wcfUrl` to the **`service.svc` URL that returns HTTP 200** on that IIS site. The example `…/wcf/service.svc` is a sample only — nested paths like `…/wcf/wcf/service.svc` are valid when that is what answers. Use the **public hostname** the site expects; loopback and short names often yield `login_connect` even with the right path. Password login **skips probe**, so wrong `wcfUrl` shows up only as `login_connect` — verify the URL before password sessions (HTTP GET or Bearer `probe` on the same host).
+6. Live writes need `allowLive: true` and explicit operator approval.
+7. REST `…/service.svc/formStart` 404 on SaaS is not proof auth failed; use this SDK.
+8. OIDC user needs API License (`USERSB.REST`) for WCF login; otherwise use PAT/MCP fallback (see `SAAS_WCF_CLIENT.md`).
+9. One thin CLI only: extend `bin/priority-wcf.mjs` / `lib/prepare.mjs` here; bobiverse copies the pin — do not add a parallel prepare implementation.
 
 ## CLI `ok: false` playbook (FR #858) — CAST IRON
 
