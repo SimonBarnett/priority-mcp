@@ -81,6 +81,10 @@ When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`**
 10. Prepare: `prepare form|procedure|report` and `prepare interface --name <ENAME>` (needs `allowLive`).
    Success = walk ended **and** independent gate (`odataBase` OData UPD/LASTPREPDATE
    when SQL unavailable). Without gate, `preparedClaim` stays false.
+    **FR #1043 — `prepare form`:** tries `EFORM` first; when empty but `EXEC` has
+    the same `ENAME` with `TYPE=F`, runs `FORMPREPDRCT2` from `EXEC` (`eformAbsent:
+    true`). If `EXEC` shows the form but prep cannot start, `reason` is
+    `form_on_exec_not_eform` (not `name_missing`).
 11. Proc: `proc start --name <ENAME> [--ptype P]`.
 12. Table: `table exists|columns --name <TNAME>` (reads). Writes: `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852).
 13. Interface: `interface list` (read) and `interface run --name <ENAME>` (write; `allowLive`).

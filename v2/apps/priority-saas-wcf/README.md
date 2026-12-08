@@ -170,7 +170,7 @@ node bin\priority-wcf.mjs interface run --instance customer-saas-dev --name MYIF
 node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name MYIFACE --fields-file C:\temp\map.json
 ```
 
-- Form prep: `EFORM` + `FORMPREPDRCT2`, then scrape `FORMPREPERRS`.
+- Form prep: `EFORM` + `FORMPREPDRCT2`, then scrape `FORMPREPERRS`. **FR #1043:** when `EFORM` has no row but `EXEC` lists the same `ENAME` with `TYPE=F`, prep runs from `EXEC` (`eformAbsent: true`); `form_on_exec_not_eform` when activation fails (not `name_missing`). Tests: `tests/fr-1043-prepare-eform-exec.test.mjs`.
 - Procedure/report prep: `EXEC` + `REPPREPDIRECT2`.
 - Interface prep: reads `config/interface-prep.json`. Empty/missing `proc` returns `interface_prep_unknown` (exit 2) before login. A pinned non-empty proc runs that prepare walk with the same OData gate as report prep. Do not invent an interface proc ENAME in the shipped config.
 - **OData prep gate (FR #698):** `preparedClaim` needs a successful OData re-read of the prep-lock row (`instance.odataBase` + `odataPrepPath`, default `FORMS`). Company `odataBase` can serve the service document while some dictionary entities return HTTP 404. In that case the walk may end with `formprepErrs: 0` / `walkOk: true` while `preparedClaim` stays false and `reason` is `prepare_gate_unreachable` (`gate.status` like `odata_http_404`). That is **not** proof the form is prepared — do not loop `prepare`. Set `odataPrepPath` to an entity that exists in the service document, and/or `odataPrepFallbacks` (array or comma list, e.g. `EXECPREPLOCK`). For procedure step SQLI when top-level `PROG` stays unprepared, use `EPROG` → `PROG` → `PROGTEXT` (`docs/skill-sources/programming/PROC_TEXT_VIA_EPROG_SUBFORM.md`).

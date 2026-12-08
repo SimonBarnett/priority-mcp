@@ -88,6 +88,8 @@ A successful probe stores `wcf` and `tabulaini` in `%USERPROFILE%\.priority-agen
 | `login_connect` | `Can't connect to server.` | URL must end in `.svc` (probed `wcf` on Bearer rows; explicit `wcfUrl` on password rows). Wrong IIS path or non-public host → fix `wcfUrl` / hostname (`retryable: true` on fail JSON; caller retries, not this client) |
 | `api_licence` | API License flag missing | Tick USERSB.REST (`retryable: false`, hint on fail JSON) |
 | `login_already_connected` (exit 3) | Prior WCF session still registered; empty catalog rows after `ipwarning` | Use default stable `devicename` per id, or set distinct `devicename` per parallel seat; not `name_missing` |
+| `name_missing` on `prepare form` but form runs in UI | Row on `EXEC` with `TYPE=F` but no `EFORM` generator row (FR #1043) | Client retries on `EXEC` and runs `FORMPREPDRCT2` there (`catalog=EXEC`, `eformAbsent: true`). If `EXEC` has the form but activation fails, `reason` is `form_on_exec_not_eform` — not a second `name_missing` |
+| `form_on_exec_not_eform` | `EXEC` shows `TYPE=F` but `FORMPREPDRCT2` activate/walk failed | Read `errors[]`, `detail`, `activateMessage`; fix dictionary/prep on tenant — do not SQL-flip `UPD` |
 
 **Scope:** use this client for **Web SDK form walks** (and Phase 2 prepare). For Cloud **dictionary / FORMTRIG / EFORM** archaeology, prefer `priority-odata-dev` (PAT) or `priority-mcp-forms` first — do not burn MFA on WCF when PAT already works.
 
@@ -98,6 +100,7 @@ See `v2/apps/priority-saas-wcf/README.md`.
 ### Phase 2 CLI
 
 - `prepare form|procedure|report --instance <id> --name <ENAME>`
+- **FR #1043 — `prepare form`:** search order is `EFORM` then `EXEC` (`TYPE=F` only). Success JSON may show `catalog=EXEC` and `eformAbsent: true`. Contract: `docs/wcf-cli-verb-contract.md`; tests: `fr-1043-prepare-eform-exec.test.mjs`.
 - `proc start --instance <id> --name <ENAME> [--ptype P|R]`
 - Optional allowlist `odataBase` (+ env `PRIORITY_SAAS_ODATA_PAT`) for independent UPD/LASTPREPDATE re-read when local SQL is unavailable.
 - Never claim prepared without gate (`preparedClaim`); `walkOk` alone is not Form Prep success.
