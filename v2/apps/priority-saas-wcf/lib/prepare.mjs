@@ -205,11 +205,23 @@ function typeSeverityFromRow(type) {
   return 'Warning';
 }
 
+function trimFormPrepField(v) {
+  if (v === undefined || v === null) return '';
+  return String(v).trim();
+}
+
+/** FR #1063: MESSAGE can hold the real sentence when CMESSAGE is only a column tail. */
+export function pickFormPrepErrText(row) {
+  const order = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE];
+  const c = trimFormPrepField(row.CMESSAGE);
+  const m = trimFormPrepField(row.MESSAGE);
+  if (c && m && m.length > c.length) return m;
+  return order.find((v) => trimFormPrepField(v) !== '');
+}
+
 export function rowToPrepError(row, wantedName) {
   const type = row.TYPE;
-  const msg = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE].find(
-    (v) => v !== undefined && v !== null && String(v).trim() !== '',
-  );
+  const msg = pickFormPrepErrText(row);
   const blob = Object.keys(row)
     .filter(
       (k) =>
