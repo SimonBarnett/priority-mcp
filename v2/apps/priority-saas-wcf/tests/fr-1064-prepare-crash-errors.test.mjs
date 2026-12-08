@@ -77,7 +77,8 @@ test('FR-1064: runPrepare walk failure surfaces crash in errors[] (mock)', async
     messages,
   });
   assert.equal(r.walkOk, false);
-  assert.ok(r.formprepErrs >= 1, 'expected FORMPREPERRS rows');
+  assert.equal(r.formprepErrs, 0, 'stale FORMPREPERRS omitted on crash (FR #1077)');
+  assert.ok(r.formprepErrsStaleOmitted >= 1);
   const crashRows = r.errors.filter((e) => /Priority program crashed/i.test(e.text));
   assert.equal(crashRows.length, 1, JSON.stringify(r.errors));
   assert.match(crashRows[0].text, /\.dmp/);
