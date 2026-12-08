@@ -3,7 +3,7 @@ import { errorText } from './json-out.mjs';
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
  */
-import { formStart, formGetRows } from './form.mjs';
+import { catalogLookupMissReason, formGetRows, formStart } from './form.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
@@ -324,9 +324,10 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
   const field = defaults.searchField || 'ENAME';
   await form.setSearchFilter(enameSearchFilter(field, name));
   const got = await formGetRows(form, 1);
-  if (got.count < 1) {
+  const miss = catalogLookupMissReason({ filterApplied: true, count: got.count });
+  if (miss) {
     await safeEnd(form);
-    return { ok: false, reason: 'name_missing', catalog, name };
+    return { ok: false, reason: miss, catalog, name };
   }
   let idx = Number(got.rows[0]._idx);
   for (const row of got.rows) {
