@@ -52,29 +52,41 @@ Search `EFORM` first. If that returns no row and the message is not "already con
 
 `--no-gate` sets `reason` to `prepare_gate_skipped` and leaves `preparedClaim` false. That flag does not mean the form prepared. Prepared means `EXECPREPLOCK.UPD = N` and `LASTPREPDATE` moved. Never SQL-update `UPD`.
 
-## What the 2026-12-08 prepare walk showed
+## What prepared the forms on 2026-12-08
 
-These are dictionary facts from that walk. They are not a claim that the forms prepared. `UPD` was still `Y` when the session stopped.
+Four new forms on company `demo` reached `EXECPREPLOCK.UPD = N`. `LASTPREPDATE` is a Priority integer, not a datetime. It moved:
 
-Worked:
+| ENAME | T$EXEC | UPD | LASTPREPDATE |
+| --- | --- | --- | --- |
+| ZMED_RPTOUTPUT | 118650 | N | 20479220 |
+| ZMED_RPTPARAMS | 118651 | N | 20479259 |
+| ZMED_RPTLOG | 118652 | N | 20479261 |
+| ZMED_RPTLOGPAR | 118653 | N | 20479263 |
 
-- `whoami` with `ok: true` before prepare.
-- Public host plus the `service.svc` path that returned HTTP 200 (`/wcf/wcf/service.svc` on that IIS site).
-- CLI id with no backslash. The SQL instance name stayed the SQL instance name.
-- `formStart(..., 1)` and the `EXEC` fallback. The walk then reached `FORMPREPDRCT2` and `lastType: end`.
-- Dictionary **TYPE `A`, PRIO `1`** (form key) that prep can open: `INDEXES` (`T$TABLE`, `TYPE`, `PRIO`) and **one** `INDCLMNS` row per that key (`T$KEY`, `T$COLUMN`, `PRIO`). `T$KEY` on `INDEXES` is an identity; insert the parent without it, then insert `INDCLMNS`. **Do not** put a composite (e.g. ID + KLINE) on TYPE A PRIO 1 — prep emits `SELECT MAX(col1, col2)` and fails to parse. Composite uniqueness stays on the physical/SQL unique index and TYPE U, not extra A-key columns. Playbook: `docs/skill-sources/programming/FORM_PREP_FORM_A_KEY.md` (FR #1083).
-- The form's own key column on working forms had `FORMCLMNS.IDCOLUMN` `0` and `ORD` `0`. This form's `ID` had `IDCOLUMN` `1` and `ORD` `1`. Prep said the ID key column was missing from the form. Setting `IDCOLUMN` and `ORD` to `0` got prep past that message and into trigger compile.
+Each `prepare form --no-gate` ended with `walkOk: true`, `formprepErrs: 0`, `reason: prepare_gate_skipped`. That JSON does not prove prep. The SQL above does. Never `UPDATE EXECPREPLOCK SET UPD = 'N'`.
 
-Did not prepare the form:
+Do this in order. Stop when `UPD` is `N` and `LASTPREPDATE` has moved for that `T$EXEC`.
 
-- An `INDEXES` row with no `INDCLMNS` child. `prep.q` crashed: `KEYCOL Cannot fetch unopened cursor`.
-- **Two-column TYPE A PRIO 1** (`INDCLMNS` for ID and KLINE). `prep.err` contained `SELECT MAX( ID, KLINE) INTO …` and the walk reported `/INSERT`, line 7: parse error at comma. Single-column A key prepared past that step; see FR #1083.
-- `EXECMODULE` alone, as a way to make `EFORM` list the form.
-- `TRIGMSG` number `1` inserted for the form. Prep still said there is no message number `1`.
-- Trigger SQL that names `PROGPARAM.EXEC` and `PROGPARAM.VALUE`. That table's columns are `COLUMN`, `EXPR`, `HIDE`, `NAME`, `POS`, `PROG`, `TITLE`, `TYPE`, `WIDTH`. Replacing `WHERE EXEC` with `WHERE PROG` and `VALUE` with `EXPR` did not clear the compile errors in the next walk. `FORMPREP` then crashed. `UPD` stayed `Y`.
-- **Column CHOOSE-FIELD** on `PARAMTYPE`: source is **`FORMCLTRIGTEXT`** (TRIG -1 / CHOOSE-FIELD), not `FORMTRIGTEXT` — that form had **zero** row trigger text rows. A three-column CHOOSE `UNION` (`'CHAR', 'Char', '1'`) failed at the comma on line 7; **`tmp\prep.err`** named cursor `FILL_CHOOSE_*`. This build accepts **two** SELECT columns per branch (drop the third sort literal). FORMPREPERRS mislabeled the step as **`/INSERT`**; treat **`FILL_CHOOSE`** as CHOOSE-FIELD compile. Playbook: `docs/skill-sources/programming/FORM_PREP_CHOOSE_FIELD.md` (FR #1080). `prepare form` relabels `/INSERT` → `/CHOOSE-FIELD` in `errors[]` when walk or prep text includes `FILL_CHOOSE_*`.
+1. `whoami` returns `ok: true` and `userLogin`. Then `prepare form --instance <id> --name <ENAME> --no-gate`.
+2. `session_busy` ("already connected") means `logout()` left the server session. Recycle the IIS pool that hosts WCF once, then run the one prepare that matters. Do not recycle between SQL edits.
+3. `name_missing` on a form that exists: the client must `formStart` with auto-retrieve `1`, search `EFORM`, then `EXEC` unless the miss is `session_busy`. `EXECMODULE` did not make `EFORM` list the form. `EXEC` did.
+4. "Can't open INDEXES for table": insert `INDEXES (T$TABLE, TYPE, PRIO)` as `TYPE` `A`, `PRIO` `1`. Do not supply `T$KEY`; it is an identity. Then one `INDCLMNS (T$KEY, T$COLUMN, PRIO)` row, `PRIO` `1`, for the form's ID column only. An `INDEXES` row with no `INDCLMNS` crashes `prep.q` at `KEYCOL` (`Cannot fetch unopened cursor`) and writes a `cd_FORMPREP.exe_*.dmp`.
+5. A second `INDCLMNS` column on that A key (ID plus KLINE, or ID plus LOGID) makes the generated insert `SELECT MAX( col1, col2 )`. Prep reports `/INSERT`, line 7, parse error at a comma. Leave the composite uniqueness on the SQL unique index. The form A key stays one column. See `docs/skill-sources/programming/FORM_PREP_FORM_A_KEY.md`.
+6. The ID column on the form must be `FORMCLMNS.IDCOLUMN = 0` and `ORD = 0`. `IDCOLUMN = 1` was reported as the ID key column missing from the form. `MESSAGE` held the start of that sentence and `CMESSAGE` the rest.
+7. Form-level trigger text is `FORMTRIGTEXT`. Column CHOOSE text is `FORMCLTRIGTEXT` (`NAME`, `TRIG` `-1`). A form can have zero `FORMTRIGTEXT` rows and still fail on a column choose. `PROGPARAM` has `PROG` and `EXPR`. It has no `EXEC` column and no `VALUE` column.
+8. `ERRMSG 1` fails with "there is no message number 1" even after a `TRIGMSG` insert. A quoted `ERRMSG '…'` parses as `parse error at or near symbol`. `GOTO 90 WHERE NOT EXISTS (SELECT …)` does not compile. See `docs/skill-sources/programming/FORM_PREP_ERRMSG_MESSAGES.md`. To get `ZMED_RPTOUTPUT` through prep, POST-INSERT and POST-UPDATE were reduced to `LABEL 90`. That prepared the form. It does not rebuild the parameter rows. Put the real trigger back only when it compiles, then prepare again and re-read `UPD`.
+9. An empty comment `/* */` crashed `FORMPREP` (dump under `D:\priority\tmp`) and left the previous `FORMPREPERRS` rows. `prep.err` kept the older timestamp. A comment that compiled looked like `/* Heading */`. After a crash, trust `prep.err`'s write time, not the error form.
+10. `prep.err` is UTF-16. The first line is `#line 1 <form>/<trigger>`. That name is the program that failed. `ZMED_RPTPARAMS/INSERT` was the generated insert, not a hand-written INSERT trigger. `FILL_CHOOSE_F<id>_<column>` is a CHOOSE even when `FORMPREPERRS` says `/INSERT`.
+11. A CHOOSE of `UNION` selects with three values (`'CHAR', 'Char', '1'`) failed at the comma. Two columns, one `SELECT`, compiled: `SELECT 'CHAR', 'Char' FROM DUMMY;`. The prepared `PARAMTYPE` choose offers `CHAR` only until a legal list is put back and the form is prepared again. See `docs/skill-sources/programming/FORM_PREP_CHOOSE_FIELD.md`.
 
-Read `FORMPREPERRS.MESSAGE`, not `CMESSAGE`. `CMESSAGE` was the tail `sing from <form> form.` The same row's `MESSAGE` started `ID key column (from A or U key of <table> base table)`. The client still prefers `CMESSAGE`. See issue 1063. `Priority program crashed` with the dump path is copied into `errors[]` (FR #1064). When that crash happened, omit stale FORMPREPERRS rows left from an older `prep.err` (FR #1077).
+`errors[].text` joins `MESSAGE` and `CMESSAGE` with no added space. Read that joined line. Also read `prep.err` when the joined line still ends mid-word.
+
+Worked before the dictionary was right:
+
+- Public host plus the `service.svc` path that returned HTTP 200 (`/wcf/wcf/service.svc` on that IIS site). Loopback and `/wcf/service.svc` did not log in.
+- CLI `--instance` id with no backslash. The SQL instance name stays in `sqlcmd -S`.
+
+`Priority program crashed` with the dump path is copied into `errors[]` (FR #1064). When that crash happened, stale `FORMPREPERRS` rows from an older `prep.err` are omitted (FR #1077).
 
 ## When `ok` is false
 

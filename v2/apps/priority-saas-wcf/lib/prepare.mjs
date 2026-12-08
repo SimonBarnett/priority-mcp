@@ -290,12 +290,21 @@ function trimFormPrepField(v) {
   return String(v).trim();
 }
 
-/** FR #1063: MESSAGE can hold the real sentence when CMESSAGE is only a column tail. */
+/**
+ * FR #1063: FORMPREPERRS splits one sentence across MESSAGE and CMESSAGE.
+ * MESSAGE is cut at the column width. CMESSAGE is the rest, with no extra space
+ * (`mis` + `sing from …`, `sy` + `mbol …`). Preferring either column hides half.
+ */
 export function pickFormPrepErrText(row) {
-  const order = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE];
   const c = trimFormPrepField(row.CMESSAGE);
   const m = trimFormPrepField(row.MESSAGE);
-  if (c && m && m.length > c.length) return m;
+  if (m && c) {
+    if (m.includes(c)) return m;
+    if (c.includes(m)) return c;
+    return m + c;
+  }
+  if (m || c) return m || c;
+  const order = [row.TEXT, row.ERRMSG, row.MSG, row.TITLE];
   return order.find((v) => trimFormPrepField(v) !== '');
 }
 

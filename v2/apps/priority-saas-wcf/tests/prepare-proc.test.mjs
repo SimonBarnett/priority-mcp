@@ -39,7 +39,7 @@ test('prepareKindDefaults procedure and report', () => {
   assert.throws(() => prepareKindDefaults('nope'), /unknown_prepare_kind/);
 });
 
-test('FR #1063: rowToPrepError prefers MESSAGE when longer than CMESSAGE', () => {
+test('FR #1063: MESSAGE and CMESSAGE are one sentence split at the column width', () => {
   const row = {
     TYPE: 'Error',
     CMESSAGE: 'sing from MYFORM form.',
@@ -47,11 +47,18 @@ test('FR #1063: rowToPrepError prefers MESSAGE when longer than CMESSAGE', () =>
   };
   assert.equal(
     pickFormPrepErrText(row),
-    'ID key column (from A or U key of MYFORM base table) mis',
+    'ID key column (from A or U key of MYFORM base table) missing from MYFORM form.',
   );
   const item = rowToPrepError(row, 'MYFORM');
-  assert.match(item.text, /ID key column/);
-  assert.doesNotMatch(item.text, /sing from MYFORM/);
+  assert.match(item.text, /missing from MYFORM form/);
+  const parse = {
+    MESSAGE: '"MYFORM/POST-INSERT", line 13: parse error at or near sy',
+    CMESSAGE: 'mbol Unknown procedure',
+  };
+  assert.equal(
+    pickFormPrepErrText(parse),
+    '"MYFORM/POST-INSERT", line 13: parse error at or near symbol Unknown procedure',
+  );
 });
 
 test('rowToPrepError maps FORMPREPERRS columns', () => {
