@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #854: dictionary entity edit scoped to one ENAME (never whole catalog).
  */
@@ -119,7 +120,7 @@ export async function editNamedEntity(session, instance, kind, name, fields, opt
       reason: 'entity_edit_failed',
       kind,
       name: ename,
-      message: String(e?.message || e),
+      message: errorText(e),
     };
   } finally {
     if (form) await end(form);

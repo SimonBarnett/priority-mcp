@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * SaaS prep success gate (FR #339).
  * On-prem uses SQL EXECPREPLOCK. SaaS often has no local SQL/prep disk —
@@ -156,7 +157,7 @@ function odataHttpGateFailure(status, { entity, entitiesTried, bodyPreview, enam
  * FR #698: on HTTP 404/405, try instance.odataPrepFallbacks; always return a
  * clear message that walkOk is not preparedClaim.
  */
-export async function fetchODataPrepSnapshot(instance, ename, { accessToken = '', fetchImpl = fetch } = {}) {
+export async function fetchODataPrepSnapshot(instance, ename, { accessToken = '', fetchImpl } = {}) {
   const base = String(instance?.odataBase || instance?.odataUrl || '').replace(/\/+$/, '');
   if (!base) {
     return gateUnavailable('no_odata_base', { hint: 'Set instance.odataBase for SaaS EXECPREPLOCK-style re-read' });
@@ -177,6 +178,10 @@ export async function fetchODataPrepSnapshot(instance, ename, { accessToken = ''
     return gateUnavailable('no_odata_auth', { hint: 'Set PRIORITY_SAAS_ODATA_PAT or pass accessToken' });
   }
 
+  if (typeof fetchImpl !== 'function') fetchImpl = globalThis.fetch;
+  if (typeof fetchImpl !== 'function') {
+    return gateUnavailable('no_fetch', { hint: 'This Node has no global fetch' });
+  }
   let lastHttpFail = null;
   for (const entity of entities) {
     const url = `${base}/${entity}?$filter=${filter}&$top=1`;
@@ -188,7 +193,7 @@ export async function fetchODataPrepSnapshot(instance, ename, { accessToken = ''
         ok: false,
         status: 'odata_fetch_failed',
         preparedClaim: false,
-        message: String(e.message || e),
+        message: errorText(e),
         url: base + '/' + entity,
         entity,
         entitiesTried: entities,
@@ -216,7 +221,7 @@ export async function fetchODataPrepSnapshot(instance, ename, { accessToken = ''
         ok: false,
         status: 'odata_invalid_json',
         preparedClaim: false,
-        message: String(e.message || e),
+        message: errorText(e),
         entity,
         entitiesTried: entities,
       };

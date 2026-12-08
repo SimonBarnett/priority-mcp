@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 
 function packOf(rows, preferred) {
@@ -87,11 +88,11 @@ export async function runFormStartSmoke(session, instance, ename, opts = {}) {
       ok: false,
       reason: 'form_start_failed',
       form: formName,
-      message: String(e.message || e),
+      message: errorText(e),
       messages,
       errors: sdkMessagesToErrors(messages, {
         reason: 'form_start_failed',
-        message: String(e.message || e),
+        message: errorText(e),
       }),
     };
   }

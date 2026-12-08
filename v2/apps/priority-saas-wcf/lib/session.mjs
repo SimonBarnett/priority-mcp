@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeTenant, probeTenantCached } from './probe.mjs';
-import { redact } from './json-out.mjs';
+import { redact, errorText } from './json-out.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.join(__dirname, '..', 'package.json'));
@@ -168,7 +168,7 @@ export async function loginSession(instance, authInput, opts = {}) {
       lastFail = null;
       break;
     } catch (e) {
-      const msg = String(e?.message || e);
+      const msg = errorText(e);
       const cls = classifyLoginError(msg);
       lastFail = { e, msg, cls };
       if (cls.reason === 'login_connect' && attempt < 2) {

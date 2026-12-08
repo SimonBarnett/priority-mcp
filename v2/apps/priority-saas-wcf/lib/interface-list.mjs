@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #417 / FR-035: read-only interface catalog list.
  * EXEC catalog (same as prepare interface). Never runs an interface (FR-36).
@@ -47,7 +48,7 @@ export async function listInterfaces(opts) {
     return {
       ok: false,
       reason: 'interface_list_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
       interfaces: [],
     };
   } finally {

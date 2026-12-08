@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -40,7 +41,7 @@ export function readAllowlist(filePath = defaultInstancesPath()) {
   try {
     raw = JSON.parse(stripBom(fs.readFileSync(filePath, 'utf8')));
   } catch (e) {
-    return { ok: false, reason: 'instances_invalid_json', path: filePath, message: String(e.message || e) };
+    return { ok: false, reason: 'instances_invalid_json', path: filePath, message: errorText(e) };
   }
   const list = Array.isArray(raw?.instances) ? raw.instances : [];
   if (list.length < 1) {

@@ -52,7 +52,7 @@ import {
   instanceHasSqlProfile,
 } from '../lib/table.mjs';
 import { checkDictionaryTitle } from '../lib/title-check.mjs';
-import { emit, fail, ok, redact } from '../lib/json-out.mjs';
+import { emit, fail, ok, redact, errorText } from '../lib/json-out.mjs';
 import { planDryRun } from '../lib/dry-run.mjs';
 import { validateBatchRequest } from '../lib/batch.mjs';
 import { loadFieldsFile } from '../lib/fields-file.mjs';
@@ -632,7 +632,7 @@ async function cmdSession() {
           action: 'session',
           instanceId: instance.id,
           form: formName,
-          message: String(e.message || e),
+          message: errorText(e),
           messages,
           tabulaini: session.tabulaini,
         });
@@ -970,7 +970,7 @@ async function cmdForm(sub) {
         await safeEnd(form);
         return fail('form_sub_unknown', { sub });
       } catch (e) {
-        dump('form-error.json', { message: String(e.message || e), messages });
+        dump('form-error.json', { message: errorText(e), messages });
         try {
           await safeEnd(form);
         } catch {
@@ -979,7 +979,7 @@ async function cmdForm(sub) {
         return fail('form_failed', {
           action: `form.${sub}`,
           form: formName,
-          message: String(e.message || e),
+          message: errorText(e),
           messages,
         });
       }
@@ -1695,5 +1695,5 @@ async function main() {
 }
 
 main().catch((e) => {
-  fail('crash', { message: String(e.message || e) });
+  fail('crash', { message: errorText(e) });
 });

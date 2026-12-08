@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * SaaS proc start / continue (FR #339) for reports and interfaces.
  */
@@ -40,9 +41,9 @@ export async function runProcStart(session, instance, ename, opts = {}) {
       reason: 'proc_start_failed',
       name,
       ptype,
-      message: String(e.message || e),
+      message: errorText(e),
       urls: [],
-      errors: [{ source: 'sdk', severity: 'Blocker', text: String(e.message || e) }],
+      errors: [{ source: 'sdk', severity: 'Blocker', text: errorText(e) }],
     };
   }
 
@@ -113,7 +114,7 @@ export async function runProcContinue(session, instance, opts = {}) {
       reason: 'proc_continue_failed',
       name,
       ptype,
-      message: String(e.message || e),
+      message: errorText(e),
     };
   }
   const walk = await walkProcSteps(step, {

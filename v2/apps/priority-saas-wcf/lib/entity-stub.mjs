@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #853: create named Z-prefixed dictionary stubs via generator forms (no MSSQL).
  */
@@ -99,7 +100,7 @@ export async function createEntityStub(session, instance, typeSpec, spec = {}) {
       reason: 'stub_create_failed',
       catalogForm: typeSpec.catalogForm,
       name: row.name,
-      message: String(e.message || e),
+      message: errorText(e),
     };
   }
 }
