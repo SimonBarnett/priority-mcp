@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readAllowlist, selectInstance, refuseLiveWrite } from '../lib/allowlist.mjs';
+import {
+  readAllowlist,
+  selectInstance,
+  refuseLiveWrite,
+  noInstancesFileMessage,
+} from '../lib/allowlist.mjs';
 
 function tempFile(name, obj) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'saas-wcf-'));
@@ -16,6 +21,17 @@ test('missing allowlist file', () => {
   const r = readAllowlist(path.join(os.tmpdir(), 'no-such-priority-saas-wcf.json'));
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'no_instances_file');
+});
+
+test('FR-1047: no_instances_file message for systemprofile path', () => {
+  const systemPath =
+    'C:\\Windows\\system32\\config\\systemprofile\\.priority-saas-wcf\\instances.json';
+  const msg = noInstancesFileMessage(systemPath);
+  assert.match(msg, /PRIORITY_SAAS_WCF_INSTANCES/);
+  assert.match(msg, /systemprofile/);
+  const r = readAllowlist(systemPath);
+  assert.equal(r.reason, 'no_instances_file');
+  assert.equal(r.message, msg);
 });
 
 test('empty instances refused', () => {

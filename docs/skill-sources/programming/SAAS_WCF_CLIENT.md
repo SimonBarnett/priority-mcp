@@ -15,8 +15,13 @@ OIDC + MFA remains `priority-saas-oidc-login` / `SAAS_OIDC_LOGIN.md`.
 ## Allowlist
 
 Path: `%USERPROFILE%\.priority-saas-wcf\instances.json` or
-`PRIORITY_SAAS_WCF_INSTANCES`. Example in
+`PRIORITY_SAAS_WCF_INSTANCES` or `--instances`. Example in
 `v2/apps/priority-saas-wcf/instances.example.json`.
+
+LocalSystem / Airc console (not the logged-on user): default file is
+`C:\Windows\system32\config\systemprofile\.priority-saas-wcf\instances.json`.
+`no_instances_file` includes an override hint when the process profile is
+`systemprofile`. See skill `priority-wcf-onprem`.
 
 Required per row: `id`, `host`, `tenant`, `company` (DNAME), `user`.
 Optional: `tokenFile`, `tabulaini`, `language`, `allowLive`.

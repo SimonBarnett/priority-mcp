@@ -20,6 +20,34 @@ export function tokenFileUnderPasswords(tokenFile) {
   return norm.toLowerCase().startsWith(passwordsRoot());
 }
 
+export const LOCAL_SYSTEM_INSTANCES_JSON =
+  'C:\\Windows\\system32\\config\\systemprofile\\.priority-saas-wcf\\instances.json';
+
+const SYSTEMPROFILE_RE = /\\systemprofile(\\|$)/i;
+
+/** True when os.homedir() is the LocalSystem / service profile (not the logged-on user). */
+export function isNonInteractiveWindowsUser() {
+  if (process.platform !== 'win32') return false;
+  const home = os.homedir().replace(/\//g, '\\');
+  return SYSTEMPROFILE_RE.test(home);
+}
+
+/** FR #1047: steer LocalSystem / Airc away from a logged-on user's profile path. */
+export function noInstancesFileMessage(filePath) {
+  const pathNorm = String(filePath || '').replace(/\//g, '\\');
+  if (
+    process.platform === 'win32' &&
+    (SYSTEMPROFILE_RE.test(pathNorm) || isNonInteractiveWindowsUser())
+  ) {
+    return (
+      'This process is not the logged-on interactive user (e.g. Airc LocalSystem). ' +
+      `Copy the allowlist to ${LOCAL_SYSTEM_INSTANCES_JSON} or set ` +
+      'PRIORITY_SAAS_WCF_INSTANCES or --instances to a file this process can read.'
+    );
+  }
+  return undefined;
+}
+
 export function defaultInstancesPath() {
   if (process.env.PRIORITY_SAAS_WCF_INSTANCES) {
     return process.env.PRIORITY_SAAS_WCF_INSTANCES;
@@ -34,18 +62,25 @@ export function stripBom(text) {
 }
 
 export function readAllowlist(filePath = defaultInstancesPath()) {
-  if (!filePath || !fs.existsSync(filePath)) {
-    return { ok: false, reason: 'no_instances_file', path: filePath || '' };
+  const resolved = filePath || defaultInstancesPath();
+  if (!resolved || !fs.existsSync(resolved)) {
+    const message = noInstancesFileMessage(resolved);
+    return {
+      ok: false,
+      reason: 'no_instances_file',
+      path: resolved || '',
+      ...(message ? { message } : {}),
+    };
   }
   let raw;
   try {
-    raw = JSON.parse(stripBom(fs.readFileSync(filePath, 'utf8')));
+    raw = JSON.parse(stripBom(fs.readFileSync(resolved, 'utf8')));
   } catch (e) {
-    return { ok: false, reason: 'instances_invalid_json', path: filePath, message: errorText(e) };
+    return { ok: false, reason: 'instances_invalid_json', path: resolved, message: errorText(e) };
   }
   const list = Array.isArray(raw?.instances) ? raw.instances : [];
   if (list.length < 1) {
-    return { ok: false, reason: 'no_instances', path: filePath };
+    return { ok: false, reason: 'no_instances', path: resolved };
   }
   for (const row of list) {
     const bad = Object.keys(row || {}).find(
@@ -55,13 +90,13 @@ export function readAllowlist(filePath = defaultInstancesPath()) {
       return {
         ok: false,
         reason: 'instances_secret_key_forbidden',
-        path: filePath,
+        path: resolved,
         key: bad,
         message: 'Allowlist must not contain secrets; use tokenFile/passwordFile paths or env auth',
       };
     }
   }
-  return { ok: true, path: filePath, instances: list };
+  return { ok: true, path: resolved, instances: list };
 }
 
 export function selectInstance(allow, instanceId) {
