@@ -183,6 +183,7 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 - MCP `form_update` requires `root_records` (not `root_form`).
 - Updated `API_LICENCE_WCF.md` + catalog `priority-api-licence-wcf` / `priority-mcp-forms`.
 - Source: SaaS WCF Live smoke after API License tick (generic). Folded into PR #338.
+- 2026-12-08 (FR #1075): Bob ear outbox truncate past EOF — pad file then resend; `ON_PREM_BOB_EAR_OUTBOX.md`, `priority-airc-console`.
 - 2026-12-08 (FR #1070): Form prep missing ERRMSG — TRIGMSG vs TRIGCLMSG vs FORMMSG (system DB), FORMPREPERRS hints, `FORM_PREP_ERRMSG_MESSAGES.md`.
 - 2026-11-09 (FR #339): Phase 2 `priority-saas-wcf` prepare form|procedure|report + FORMPREPERRS + proc start + SaaS OData gate (`odataBase`); never preparedClaim without gate.
 - 2026-11-09 (FR #349): gitignore `.bobiverse-seat` / `**/.bobiverse-seat`; harvest-agent-skills: seat markers stay untracked.
