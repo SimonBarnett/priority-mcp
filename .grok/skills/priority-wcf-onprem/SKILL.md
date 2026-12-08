@@ -43,14 +43,36 @@ The user must have an API licence. `whoami` must return `ok: true` and `userLogi
 
 ## Form lookup
 
-`prepare form` searches catalog `EFORM` and runs `FORMPREPDRCT2`.
-`lib/form.mjs` calls `formStart(..., 0)`. With that flag, `getRows` can come back empty even though the form exists. An empty read is reported as `name_missing`.
+`prepare form` runs `FORMPREPDRCT2`.
+`lib/form.mjs` calls `formStart` with auto-retrieve `1`. With `0`, `getRows` came back empty and prepare reported `name_missing` on a form that existed.
 
-`EXEC` can return the row when `EFORM` does not. On this host `ZMED_RPTOUTPUT` was type `F` in `T$EXEC` and visible on `EXEC` with a blank module name. `EFORM` still returned no row after the forms were linked in `EXECMODULE` to the same module as a form `EFORM` does list. Do not treat that as prepared.
+Search `EFORM` first. If that returns no row and the message is not "already connected", search `EXEC` and activate from there. `EXEC` returned `ZMED_RPTOUTPUT` (type `F`) when a filtered `EFORM` search returned nothing. Linking the form in `EXECMODULE` to the same module as a form `EFORM` does list did not make `EFORM` return it.
 
-`logout` does not always drop the server session. The next call can say the user is already connected on another device and return no rows. That is also reported as `name_missing` when the message list is empty. Recycle the IIS pool that hosts WCF only to clear a stuck session. Do not recycle it as a prepare step.
+"Already connected" is `session_busy`, not `name_missing`. `logout()` in the client finally block does not drop the server session. Recycle the IIS pool that hosts WCF only to clear that session, then run the one call that matters. Do not recycle as a routine prepare step.
 
-Prepared means `EXECPREPLOCK.UPD = N` and `LASTPREPDATE` moved. Never SQL-update `UPD`.
+`--no-gate` sets `reason` to `prepare_gate_skipped` and leaves `preparedClaim` false. That flag does not mean the form prepared. Prepared means `EXECPREPLOCK.UPD = N` and `LASTPREPDATE` moved. Never SQL-update `UPD`.
+
+## What the 2026-12-08 prepare walk showed
+
+These are dictionary facts from that walk. They are not a claim that the forms prepared. `UPD` was still `Y` when the session stopped.
+
+Worked:
+
+- `whoami` with `ok: true` before prepare.
+- Public host plus the `service.svc` path that returned HTTP 200 (`/wcf/wcf/service.svc` on that IIS site).
+- CLI id with no backslash. The SQL instance name stayed the SQL instance name.
+- `formStart(..., 1)` and the `EXEC` fallback. The walk then reached `FORMPREPDRCT2` and `lastType: end`.
+- A unique index the loader can open: `INDEXES` (`T$TABLE`, `TYPE`, `PRIO`) and `INDCLMNS` (`T$KEY`, `T$COLUMN`, `PRIO`). The primary unique key on this company is `TYPE` `A`, `PRIO` `1`. `T$KEY` on `INDEXES` is an identity; insert the parent without it, then insert `INDCLMNS` for that key. Column priority `1` matched existing `A` keys.
+- The form's own key column on working forms had `FORMCLMNS.IDCOLUMN` `0` and `ORD` `0`. This form's `ID` had `IDCOLUMN` `1` and `ORD` `1`. Prep said the ID key column was missing from the form. Setting `IDCOLUMN` and `ORD` to `0` got prep past that message and into trigger compile.
+
+Did not prepare the form:
+
+- An `INDEXES` row with no `INDCLMNS` child. `prep.q` crashed: `KEYCOL Cannot fetch unopened cursor`.
+- `EXECMODULE` alone, as a way to make `EFORM` list the form.
+- `TRIGMSG` number `1` inserted for the form. Prep still said there is no message number `1`.
+- Trigger SQL that names `PROGPARAM.EXEC` and `PROGPARAM.VALUE`. That table's columns are `COLUMN`, `EXPR`, `HIDE`, `NAME`, `POS`, `PROG`, `TITLE`, `TYPE`, `WIDTH`. Replacing `WHERE EXEC` with `WHERE PROG` and `VALUE` with `EXPR` did not clear the compile errors in the next walk. `FORMPREP` then crashed. `UPD` stayed `Y`.
+
+Read `FORMPREPERRS.MESSAGE`, not `CMESSAGE`. `CMESSAGE` was the tail `sing from <form> form.` The same row's `MESSAGE` started `ID key column (from A or U key of <table> base table)`. The client still prefers `CMESSAGE`. See issue 1063. A crash line such as `prep.q` / `KEYCOL` is not copied into `errors[]`. See issue 1064.
 
 ## When `ok` is false
 
