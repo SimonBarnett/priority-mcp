@@ -34,9 +34,10 @@ Authoring or heavily editing form triggers, SQLI procedures, or #INCLUDE bodies.
 8. **`FORMTRIGTEXT` / `PROGRAMSTEXT` max ~68 chars per line.** Split long SQL; truncated INTO lists break runtime after a clean Prepare.
 9. **Multi-char strings use `''`, not `'\0'`.** `:VAR = '\0'` is a one-char boolean (Y/`\0`). Init and compare work-order / part / status strings with `''`.
 10. **Declare PROGPARAM on every step that reads `:$.NAME`** (INPUT and SQLI). When converting INPUT to plain CHAR params, clear leftover INPUT `PROGRAMSTEXT` (old LINK/ERRMSG).
-11. **`GOTO` forward only; `LOOP` for backward** jumps to an earlier LABEL.
-12. **Report work tables:** prefer `T$TABLE` / `REPTABLES` without SQLI `LINK` / report `FILE` PROGPARAM. Orphan FILE params cause the system *file links* message (not your TRIGMSG).
-13. When editing report expressions, clear **`REPCLMNSA.EXPR`** as well as `REPCLMNSTEXT`.
+11. **`GOTO` forward only; `LOOP` for backward** jumps to an earlier LABEL. Do not use `GOTO n WHERE NOT EXISTS (SELECT …)` — use `ERRMSG n WHERE NOT EXISTS` instead (`FORM_PREP_ERRMSG_MESSAGES.md`, FR #1072).
+12. **`ERRMSG` / `WRNMSG` use a numeric message id only**, never a quoted string. Add **FORMMSG** / **TRIGMSG** / **TRIGCLMSG** text in the system DB for that form `EXEC` and number before Form Prep succeeds (FR #1070).
+13. **Report work tables:** prefer `T$TABLE` / `REPTABLES` without SQLI `LINK` / report `FILE` PROGPARAM. Orphan FILE params cause the system *file links* message (not your TRIGMSG).
+14. When editing report expressions, clear **`REPCLMNSA.EXPR`** as well as `REPCLMNSTEXT`.
 
 ## Related
 
