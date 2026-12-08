@@ -85,3 +85,4 @@ When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`**
 - UAT walk notes: `priority-uat-wcf`
 - OData/PAT: `priority-odata-dev`
 - On-prem formprep: `priority-formprep`
+- On-prem WCF allowlist and EFORM lookup: `priority-wcf-onprem`
