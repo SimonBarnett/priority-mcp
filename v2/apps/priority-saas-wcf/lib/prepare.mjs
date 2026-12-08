@@ -3,7 +3,7 @@ import { errorText } from './json-out.mjs';
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
  */
-import { formStart, formGetRows } from './form.mjs';
+import { catalogLookupMissReason, formGetRows, formStart } from './form.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
@@ -330,6 +330,11 @@ function pickNamedRowIndex(rows, name) {
   return idx;
 }
 
+function alreadyConnected(messages) {
+  const text = (messages || []).map((m) => String(m?.message || '')).join('\n');
+  return /already connected/i.test(text);
+}
+
 function execRowType(row) {
   return String(row?.TYPE || '')
     .trim()
@@ -345,9 +350,10 @@ export async function activatePrepareCatalog(priority, instance, messages, ctx) 
   const form = await formStart(priority, catalog, instance.company, { messages });
   await form.setSearchFilter(enameSearchFilter(field, name));
   const got = await formGetRows(form, 1);
-  if (got.count < 1 || !got.rows?.length) {
+  const miss = catalogLookupMissReason({ filterApplied: true, count: got.count });
+  if (miss || !got.rows?.length) {
     await safeEnd(form);
-    return { ok: false, reason: 'name_missing', catalog, name };
+    return { ok: false, reason: miss || 'name_missing', catalog, name };
   }
   const row = got.rows.find(
     (r) => String(r.ENAME || r.NAME || '').trim() === String(name || '').trim(),
@@ -403,6 +409,10 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
     catalog === 'EFORM' &&
     primary.reason === 'name_missing';
   if (!eformMiss) return primary;
+
+  if (alreadyConnected(messages)) {
+    return { ok: false, reason: 'session_busy', catalog, name, message: 'already connected' };
+  }
 
   const execProbe = await activatePrepareCatalog(priority, instance, messages, {
     catalog: 'EXEC',

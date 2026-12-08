@@ -50,13 +50,20 @@ When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`**
 
 1. **Stop.** Treat `reason`, `errors[]`, and the process exit code as the authoritative failure. Do not retry by guessing.
 2. **Do not hand-walk SOAP** or invent WCF envelopes — no manual `SOAPAction`, raw `service.svc` POST bodies, WINRUN/WINACTIV, ad-hoc `priority-web-sdk` calls outside this CLI, bobiverse `airc/scripts/priority_wcf.py`, or curl/fetch "one more try".
-3. **File an FR or issue on `SimonBarnett/priority-mcp` in the same turn** via `tools\Report-FomprepIntakeIssue.ps1 -Kind fr|issue` with verb, allowlisted `instance` id, redacted stdout JSON, exit code, and the business goal — never secrets.
-4. **Missing or wrong verb?** Open a branch + PR that extends `v2/apps/priority-saas-wcf/` — never bypass the thin CLI.
+3. **`no_instances_file` under LocalSystem?** The default path is that process's
+   profile (often `systemprofile`), not `%USERPROFILE%` of the logged-on user.
+   Follow `message` on stdout: copy the allowlist there or set
+   `PRIORITY_SAAS_WCF_INSTANCES` / `--instances`.
+4. **File an FR or issue on `SimonBarnett/priority-mcp` in the same turn** via `tools\Report-FomprepIntakeIssue.ps1 -Kind fr|issue` with verb, allowlisted `instance` id, redacted stdout JSON, exit code, and the business goal — never secrets.
+5. **Missing or wrong verb?** Open a branch + PR that extends `v2/apps/priority-saas-wcf/` — never bypass the thin CLI.
 
 ## Loop
 
 1. Copy `v2/apps/priority-saas-wcf/instances.example.json` to
    `%USERPROFILE%\.priority-saas-wcf\instances.json` and fill real allowlist rows.
+   **LocalSystem / Airc console** does not see a logged-on user profile — use
+   `C:\Windows\system32\config\systemprofile\.priority-saas-wcf\instances.json`
+   or set `PRIORITY_SAAS_WCF_INSTANCES` / `--instances` (skill `priority-wcf-onprem`).
 2. `cd v2/apps/priority-saas-wcf && npm ci` (once).
 3. Obtain token (skill `priority-saas-oidc-login`); store JSON with `access_token`.
 4. `node bin/priority-wcf.mjs probe --instance <id>`

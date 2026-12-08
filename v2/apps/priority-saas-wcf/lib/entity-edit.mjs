@@ -4,7 +4,14 @@ import { errorText } from './json-out.mjs';
  */
 import { INTERFACE_MAP_FORM } from './interface-map.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
-import { formStart, formGetRows, formSetFields, formSave, safeEnd } from './form.mjs';
+import {
+  catalogLookupMissReason,
+  formGetRows,
+  formSave,
+  formSetFields,
+  formStart,
+  safeEnd,
+} from './form.mjs';
 
 export { enameSearchFilter };
 
@@ -71,14 +78,20 @@ export async function editNamedEntity(session, instance, kind, name, fields, opt
     form = await start(session.priority, catalog.catalogForm, instance?.company, {
       messages: opts.messages || [],
     });
+    let filterApplied = false;
     if (typeof form.setSearchFilter === 'function') {
       await form.setSearchFilter(enameSearchFilter(searchField, ename));
+      filterApplied = true;
     }
     const got = await getRows(form, 1);
-    if (!got || got.count < 1 || !got.rows?.length) {
+    const miss = catalogLookupMissReason({
+      filterApplied,
+      count: got?.count ?? 0,
+    });
+    if (miss || !got?.rows?.length) {
       return {
         ok: false,
-        reason: 'name_missing',
+        reason: miss || 'name_missing',
         catalog: catalog.catalogForm,
         name: ename,
         kind: catalog.kind,
