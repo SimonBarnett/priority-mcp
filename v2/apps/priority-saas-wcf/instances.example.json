@@ -1,4 +1,5 @@
 {
+  "_wcfUrlGuidance": "On-prem password rows: set wcfUrl to the full https://…/service.svc URL that returns HTTP 200 on your IIS site (not necessarily …/wcf/service.svc — some sites answer only at …/wcf/wcf/service.svc). Use the public hostname the server expects; loopback and short host names often fail with login_connect even when the path is right. Password login skips tenant probe, so a wrong wcfUrl surfaces only as login_connect. Run probe on a Bearer row first when you can.",
   "instances": [
     {
       "id": "example-saas-dev",
