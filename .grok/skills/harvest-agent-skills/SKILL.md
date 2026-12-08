@@ -363,4 +363,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When FR #1044 stacks on merged #1043 prepare, fold prepare.mjs keep-both activatePrepareCatalog EXEC probe and session-connect login_already_connected; docs keep wcfUrl + devicename.
 <!-- harvest-tip:intake-in_ens_59144e423082 -->
 - When prepare walk fails, mergeSdkCrashMessagesIntoErrors copies Priority program crashed from messages into errors[] before ensurePrepareErrors; prepareFailExtra does the same for CLI prepare_walk_failed.
+<!-- harvest-tip:intake-in_ens_be065889d70e -->
+- When FORMPREPERRS has both CMESSAGE tail and MESSAGE sentence, pick MESSAGE if longer than CMESSAGE; on-prem run-formprep duplicates must stay in sync.
 <!-- harvest-lessons-eof -->
