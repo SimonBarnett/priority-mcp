@@ -360,7 +360,7 @@ export function getDagIndex() {
     note: index.note,
     nodeCount: index.nodeCount,
     defaults: index.defaults,
-    // Slim: ids + type + title only for transport
+    // Slim: ids + type + title only for transport. Agents should call listDagAreas.
     nodes: (index.nodes || []).map((n) => ({
       id: n.id,
       type: n.type,
@@ -371,6 +371,66 @@ export function getDagIndex() {
       weight: n.weight,
     })),
   };
+}
+
+/**
+ * Area hubs only. This is the default agent view: topic id, title, and counts.
+ * It does not include the lesson corpus.
+ */
+export function listDagAreas() {
+  const { index } = loadDag();
+  const titles = new Map();
+  const skillCount = new Map();
+  const lessonCount = new Map();
+  for (const n of index.nodes || []) {
+    if (n.type === 'topic') {
+      titles.set(String(n.id || '').replace(/^topic:/, ''), n.title || n.id);
+    } else if (n.type === 'catalog-skill' && n.topic) {
+      skillCount.set(n.topic, (skillCount.get(n.topic) || 0) + 1);
+    } else if (n.type === 'lesson' && n.topic) {
+      lessonCount.set(n.topic, (lessonCount.get(n.topic) || 0) + 1);
+    }
+  }
+  const ids = new Set([...titles.keys(), ...skillCount.keys(), ...lessonCount.keys()]);
+  return [...ids]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+    .map((id) => ({
+      id,
+      title: titles.get(id) || id,
+      skillCount: skillCount.get(id) || 0,
+      lessonCount: lessonCount.get(id) || 0,
+      links: {
+        skills: { tool: 'list_catalog', area: id },
+        resolve: { tool: 'resolve_skills', task: id },
+      },
+    }));
+}
+
+export function areaForSkill(skillName) {
+  const raw = String(skillName || '').trim();
+  if (!raw) return null;
+  const key = raw.startsWith('skill:') ? raw : `skill:${raw}`;
+  const { nodesById } = loadDag();
+  const node = nodesById.get(key);
+  return node && node.topic ? String(node.topic) : null;
+}
+
+export function catalogSkillIdsInArea(area) {
+  const key = String(area || '')
+    .trim()
+    .replace(/^topic:/, '')
+    .toLowerCase();
+  if (!key) return [];
+  const { index } = loadDag();
+  const ids = [];
+  for (const n of index.nodes || []) {
+    if (n.type !== 'catalog-skill') continue;
+    if (String(n.topic || '').toLowerCase() !== key) continue;
+    const id = String(n.id || '').replace(/^skill:/, '');
+    if (id) ids.push(id);
+  }
+  return ids.sort((a, b) => a.localeCompare(b));
 }
 
 export function getDagNode(id) {

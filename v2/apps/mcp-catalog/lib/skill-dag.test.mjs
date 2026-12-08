@@ -5,8 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
+  catalogSkillIdsInArea,
   getDagIndex,
   getDagNode,
+  listDagAreas,
   getRequiredSkillIds,
   getSkillDagPage,
   resetDagCache,
@@ -83,6 +85,20 @@ test('get_skill_dag pages cover all nodes', () => {
     cursor = page.nextCursor;
   }
   assert.equal(seen, total);
+});
+
+test('listDagAreas is the small navigation index', () => {
+  ensureData();
+  const areas = listDagAreas();
+  assert.ok(areas.length >= 10 && areas.length < 40);
+  const programming = areas.find((a) => a.id === 'programming');
+  assert.ok(programming);
+  assert.ok(programming.skillCount > 5);
+  assert.equal(programming.links.skills.tool, 'list_catalog');
+  assert.equal(programming.links.skills.area, 'programming');
+  const ids = catalogSkillIdsInArea('programming');
+  assert.ok(ids.includes('priority-formprep'));
+  assert.equal(JSON.stringify(areas).includes('"summary"'), false);
 });
 
 test('get_dag_index is slim relative to dag.json', () => {
