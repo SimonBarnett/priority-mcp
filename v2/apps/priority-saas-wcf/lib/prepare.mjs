@@ -1,4 +1,4 @@
-﻿import { errorText } from './json-out.mjs';
+import { errorText } from './json-out.mjs';
 /**
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
@@ -7,7 +7,6 @@ import { catalogLookupMissReason, formGetRows, formStart } from './form.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
-import { alreadyConnectedFromMessages, reasonForEmptyNamedRow } from './session-connect.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
 
 /**
@@ -73,6 +72,26 @@ function resolveSinglePrepareName(name) {
   return { ok: true, name: trimmed };
 }
 
+const PRIORITY_CRASH_RE = /Priority program crashed/i;
+
+/**
+ * FR #1064: copy SDK crash lines from messages into errors[] when absent (remote consoles truncate messages).
+ * @param {unknown} errors
+ * @param {unknown} messages
+ */
+export function mergeSdkCrashMessagesIntoErrors(errors, messages) {
+  const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
+  const known = new Set(list.map((e) => String(e.text || '').trim()).filter(Boolean));
+  for (const m of messages || []) {
+    const text = String(m?.message || m?.text || '').trim();
+    if (!text || !PRIORITY_CRASH_RE.test(text)) continue;
+    if (known.has(text)) continue;
+    known.add(text);
+    list.push({ source: 'sdk', severity: 'Blocker', text });
+  }
+  return list;
+}
+
 /**
  * FR #847: deterministic prepare stdout — failures never ship with errors: [].
  * @param {unknown} errors
@@ -118,14 +137,17 @@ export function sealPrepareResult(result) {
     if (!Array.isArray(result.errors)) result.errors = [];
     return result;
   }
-  result.errors = ensurePrepareErrors(result.errors, {
-    reason: result.reason,
-    gate: result.gate,
-    message: result.message,
-    stage: result.stage,
-    name: result.name,
-    kind: result.kind,
-  });
+  result.errors = ensurePrepareErrors(
+    mergeSdkCrashMessagesIntoErrors(result.errors, result.messages),
+    {
+      reason: result.reason,
+      gate: result.gate,
+      message: result.message,
+      stage: result.stage,
+      name: result.name,
+      kind: result.kind,
+    },
+  );
   return result;
 }
 
@@ -137,14 +159,17 @@ export function sealPrepareResult(result) {
 export function prepareFailExtra(reason, extra = {}) {
   const out = { ...extra };
   if (out.ok === true) return out;
-  out.errors = ensurePrepareErrors(out.errors, {
-    reason,
-    gate: out.gate,
-    message: out.message,
-    stage: out.stage,
-    name: out.name,
-    kind: out.kind,
-  });
+  out.errors = ensurePrepareErrors(
+    mergeSdkCrashMessagesIntoErrors(out.errors, out.messages),
+    {
+      reason,
+      gate: out.gate,
+      message: out.message,
+      stage: out.stage,
+      name: out.name,
+      kind: out.kind,
+    },
+  );
   return out;
 }
 
@@ -331,6 +356,11 @@ function pickNamedRowIndex(rows, name) {
   return idx;
 }
 
+function alreadyConnected(messages) {
+  const text = (messages || []).map((m) => String(m?.message || '')).join('\n');
+  return /already connected/i.test(text);
+}
+
 function execRowType(row) {
   return String(row?.TYPE || '')
     .trim()
@@ -406,9 +436,8 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
     primary.reason === 'name_missing';
   if (!eformMiss) return primary;
 
-  if (alreadyConnectedFromMessages(messages)) {
-    const busy = reasonForEmptyNamedRow(messages);
-    return { ok: false, reason: busy.reason, message: busy.message, catalog, name };
+  if (alreadyConnected(messages)) {
+    return { ok: false, reason: 'session_busy', catalog, name, message: 'already connected' };
   }
 
   const execProbe = await activatePrepareCatalog(priority, instance, messages, {
