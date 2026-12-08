@@ -367,4 +367,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When FORMPREPERRS has both CMESSAGE tail and MESSAGE sentence, pick MESSAGE if longer than CMESSAGE; on-prem run-formprep duplicates must stay in sync.
 <!-- harvest-tip:intake-in_ens_b1dd78b56860 -->
 - Form prep rejects ERRMSG string literals and GOTO WHERE NOT EXISTS; use ERRMSG n WHERE NOT EXISTS plus FORMMSG/TRIGMSG/TRIGCLMSG row (see FORM_PREP_ERRMSG_MESSAGES.md)
+<!-- harvest-tip:intake-in_ens_22691bc1d90d -->
+- When prepare messages include Priority program crashed, drop scraped FORMPREPERRS except open/getRows/no-rows meta rows; keep dump path in errors via mergeSdkCrashMessagesIntoErrors.
 <!-- harvest-lessons-eof -->
