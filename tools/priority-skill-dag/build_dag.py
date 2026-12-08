@@ -314,6 +314,29 @@ for f in all_md:
     )
     edges.append({"from": f"topic:{topic}", "to": lid, "rel": "contains"})
 
+# Catalog areas such as programming, hours, and uat are not Medatech lesson folders.
+# They still need topic nodes so loads_topic edges are not dangling.
+skill_topics: set[str] = set()
+for d in sorted(catalog.iterdir()):
+    if d.is_dir() and (d / "SKILL.md").exists():
+        topic = infer_skill_topic(d.name)
+        if topic and topic != "loader":
+            skill_topics.add(topic)
+for t in sorted(skill_topics):
+    add_node(
+        {
+            "id": f"topic:{t}",
+            "type": "topic",
+            "title": t,
+            "path": t,
+            "triggers": [t.replace("-", " ")] + tokenize(t.replace("-", " ")),
+            "weight": "normal",
+        }
+    )
+    if f"topic:{t}" not in {e["from"] for e in edges if e.get("rel") == "depends_on"}:
+        for dep in topic_depends.get(t, []):
+            edges.append({"from": f"topic:{t}", "to": f"topic:{dep}", "rel": "depends_on"})
+
 for d in sorted(catalog.iterdir()):
     if not d.is_dir() or not (d / "SKILL.md").exists():
         continue

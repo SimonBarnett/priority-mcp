@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
         'get_dag_node',
         'get_skill_dag',
       ],
-      note: 'This host does not prepare Priority forms. stdio is not served here.',
+      note: 'Call list_catalog for areas, then list_catalog with area, then get_skill. resolve_skills picks a bounded set for a task. This host does not prepare Priority forms. stdio is not served here.',
     },
     { headers: responseHeaders }
   );
