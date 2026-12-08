@@ -61,6 +61,22 @@ Or local MCP tool `prepare_form` `{ instance_id, name }`.
 
 On **fail**, `errors[]` always includes `source=FORMPREPERRS` (rows `TYPE: MESSAGE/CMESSAGE`, or “returned no rows after failed prep”). On **success**, FORMPREPERRS is omitted (clean compile leaves that form empty).
 
+### `There is no message number N for … form` (FR #1070)
+
+Prep failed because **ERRMSG N** / **WRNMSG N** text is missing in the **system**
+dictionary for that form’s **EXEC** (`T$EXEC`). **EXTMSG** is not ERRMSG text;
+a lone **`INSERT INTO TRIGMSG`** does not fix column-trigger ERRMSG or FORMMSG-only rows.
+
+| Trigger text source | Message table | Continuation |
+|---------------------|---------------|--------------|
+| `FORMTRIGTEXT` (row/form) | **TRIGMSG** | **TRIGMSGTEXT** |
+| `FORMCLTRIGTEXT` (column) | **TRIGCLMSG** | **TRIGCLMSGTEXT** |
+| Form Generator → Error & Warning Messages | **FORMMSG** | FORMMSG sub-level |
+
+Use **NUM > 500** for new custom messages. Named Form Prep / SaaS WCF append an
+FR #1070 hint on matching FORMPREPERRS lines. Playbook:
+`docs/skill-sources/programming/FORM_PREP_ERRMSG_MESSAGES.md`.
+
 Proc default `FORMPREPDRCT2` (Reprepare Form). Do not switch to `FORMPREPDRCT` unless the user pinned it; that proc can claim success without moving LASTPREPDATE.
 
 ## Procedures / reports (TYPE=P / R)
