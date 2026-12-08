@@ -6,7 +6,14 @@ function formFor(name, { empty = false, onActivate } = {}) {
   return {
     name,
     setSearchFilter: async () => {},
-    getRows: async () => (empty ? { [name]: {} } : { [name]: { 1: { ENAME: 'ZMED_RPTOUTPUT' } } }),
+    getRows: async () =>
+      empty
+        ? { [name]: {} }
+        : {
+            [name]: {
+              1: { ENAME: 'ZMED_RPTOUTPUT', TYPE: name === 'EXEC' ? 'F' : undefined, _idx: 1 },
+            },
+          },
     setActiveRow: async () => {},
     activateStart: onActivate || (async () => { throw new Error('stop'); }),
     endCurrentForm: async () => {},
@@ -28,8 +35,8 @@ test('form prepare uses EXEC when EFORM has no row', async () => {
     messages: [],
   });
   assert.deepEqual(opened, ['EFORM', 'EXEC']);
-  assert.equal(r.reason, 'activate_failed');
-  assert.equal(r.catalog, 'EXEC');
+  assert.equal(r.reason, 'form_on_exec_not_eform');
+  assert.equal(r.activateCatalog, 'EXEC');
 });
 
 test('already connected is login_already_connected, not a second catalog', async () => {

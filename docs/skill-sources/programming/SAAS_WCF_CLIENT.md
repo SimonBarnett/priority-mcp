@@ -24,7 +24,15 @@ LocalSystem / Airc console (not the logged-on user): default file is
 `systemprofile`. See skill `priority-wcf-onprem`.
 
 Required per row: `id`, `host`, `tenant`, `company` (DNAME), `user`.
-Optional: `tokenFile`, `tabulaini`, `language`, `allowLive`, **`devicename`** (stable WCF seat; default `priority-saas-wcf-<id>`).
+Optional: `tokenFile`, `tabulaini`, `wcfUrl`, `language`, `allowLive`, **`devicename`** (stable WCF seat; default `priority-saas-wcf-<id>`).
+
+On-prem **password** rows (`auth: password` / `passwordFile` / `credentialTarget`):
+set **`wcfUrl`** to the full `https://…/service.svc` that returns **HTTP 200** on
+that IIS installation. The checked-in example uses `…/wcf/service.svc` as a
+sample only; some sites answer only at `…/wcf/wcf/service.svc`. Use the **public
+hostname** IIS is bound for — loopback and short internal names often fail with
+`login_connect` even when the path is correct. Password login does not run tenant
+probe, so a bad `wcfUrl` appears only as `login_connect` until you fix the URL.
 
 Refuse: missing file, empty list, unknown id, secret keys in JSON, writes when
 `allowLive` is false.
@@ -77,7 +85,7 @@ A successful probe stores `wcf` and `tabulaini` in `%USERPROFILE%\.priority-agen
 | OData empty HTTP 500 without language segment | Some SaaS tenants need `tab….ini,3/<DNAME>` | Try `,2` / `,3` language segment (FR #226 still applies for wrong DNAME) |
 | `token_file_invalid_json` | UTF-8 BOM from PowerShell `Set-Content` | Client strips BOM; write tokens UTF-8 **no BOM** |
 | `token_expired` | OIDC `expires_in` ~1800s elapsed | Re-run `priority-saas-oidc-login` (`retryable: false`) |
-| `login_connect` | `Can't connect to server.` | Use probed `…/wcf/service.svc` (`retryable: true` on fail JSON; caller retries, not this client) |
+| `login_connect` | `Can't connect to server.` | URL must end in `.svc` (probed `wcf` on Bearer rows; explicit `wcfUrl` on password rows). Wrong IIS path or non-public host → fix `wcfUrl` / hostname (`retryable: true` on fail JSON; caller retries, not this client) |
 | `api_licence` | API License flag missing | Tick USERSB.REST (`retryable: false`, hint on fail JSON) |
 | `login_already_connected` (exit 3) | Prior WCF session still registered; empty catalog rows after `ipwarning` | Use default stable `devicename` per id, or set distinct `devicename` per parallel seat; not `name_missing` |
 

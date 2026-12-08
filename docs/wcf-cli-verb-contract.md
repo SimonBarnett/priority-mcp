@@ -49,6 +49,8 @@ Verbs: `prepare form`, `prepare procedure`, `prepare report`, `prepare interface
 
 Golden shapes: `v2/apps/priority-saas-wcf/fixtures/reply-prepare-*.json` (one success or fail exemplar per kind). Tests: `fr-847-prepare-deterministic.test.mjs`.
 
+**FR #1043 — `prepare form` vs EFORM/EXEC:** search starts on `EFORM`. When that catalog has no row but `EXEC` lists the same `ENAME` with `TYPE=F`, prepare activates `FORMPREPDRCT2` from `EXEC` (`catalog=EXEC`, optional `eformAbsent: true`). If `EXEC` shows the form but activation fails, `reason` is `form_on_exec_not_eform` (not `name_missing`). Tests: `fr-1043-prepare-eform-exec.test.mjs`.
+
 ### Proc start / report run smoke (FR #851)
 
 `proc start --instance <id> --name <ENAME>` and `report run --instance <id> --name <ENAME>` (alias `proc start --ptype R`) return agent smoke JSON with **`urls[]`** (from SDK `displayUrl` steps; may be empty) and **`errors[]`** (walk messages with `source`, `severity`, `text`). An ended walk with no URLs and no walk errors is **`ok: true`** with **`empty: true`** (exit 0). Blocker severity in `errors[]` yields **`ok: false`**. Stdout omits internal `walkSteps`; use dumps `proc.json` / `report.json` for full walk detail (`lib/proc-smoke.mjs`).

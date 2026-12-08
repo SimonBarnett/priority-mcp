@@ -355,4 +355,8 @@ books use `harvest-agent-skills` pointing at their home.)
 - New catalog leaflets need Foundation harvest-priority-skills line (CAT-T50); MRB tip-fix both catalog and .grok mirror before merge.
 <!-- harvest-tip:intake-in_ens_427c59d0efef -->
 - Custom reports may exist on EXEC without an EFORM row; prepare walk should fall back to EXEC catalog and treat already-connected as session_busy not name_missing.
+<!-- harvest-tip:intake-in_ens_31342b03a58e -->
+- SDK formStart arg 5=1 for rows; catalog_query_empty vs name_missing
+<!-- harvest-tip:intake-in_ens_fe48762f7297 -->
+- Password WCF rows need wcfUrl set to the service.svc URL that returns HTTP 200 on that IIS site; public hostname often required; probe is skipped for password auth.
 <!-- harvest-lessons-eof -->

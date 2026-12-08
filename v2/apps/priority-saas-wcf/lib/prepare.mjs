@@ -1,4 +1,4 @@
-import { errorText } from './json-out.mjs';
+﻿import { errorText } from './json-out.mjs';
 /**
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
@@ -14,63 +14,63 @@ import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gat
  * FR #854: prepare and post-edit flows accept exactly one ENAME — never bulk pending.
  */
 export function resolveScopedPrepareName({
- argv = [],
- requestDoc = null,
- nameFromRequest = '',
- nameFromFlag = '',
- nameFromFormFlag = '',
+  argv = [],
+  requestDoc = null,
+  nameFromRequest = '',
+  nameFromFlag = '',
+  nameFromFormFlag = '',
 } = {}) {
- if (argv.includes('--names') || argv.includes('--all') || argv.includes('--pending')) {
- return {
- ok: false,
- reason: 'unscoped_prepare_names',
- need: 'single --name (never --names, --all, or --pending)',
- };
- }
- if (requestDoc && Object.prototype.hasOwnProperty.call(requestDoc, 'names')) {
- const names = requestDoc.names;
- if (Array.isArray(names)) {
- if (names.length !== 1) {
- return {
- ok: false,
- reason: 'unscoped_prepare_names',
- detail: 'request.names_must_be_one',
- need: 'request.name or a single-element request.names',
- };
- }
- const only = String(names[0] || '').trim();
- if (!only) {
- return { ok: false, reason: 'name_required', need: '--name or request.name' };
- }
- return resolveSinglePrepareName(only);
- }
- return {
- ok: false,
- reason: 'unscoped_prepare_names',
- detail: 'request.names_not_array',
- };
- }
- const name = String(nameFromRequest || nameFromFlag || nameFromFormFlag || '').trim();
- if (!name) {
- return { ok: false, reason: 'name_required', need: '--name or request.name' };
- }
- return resolveSinglePrepareName(name);
+  if (argv.includes('--names') || argv.includes('--all') || argv.includes('--pending')) {
+    return {
+      ok: false,
+      reason: 'unscoped_prepare_names',
+      need: 'single --name <ENAME> (never --names, --all, or --pending)',
+    };
+  }
+  if (requestDoc && Object.prototype.hasOwnProperty.call(requestDoc, 'names')) {
+    const names = requestDoc.names;
+    if (Array.isArray(names)) {
+      if (names.length !== 1) {
+        return {
+          ok: false,
+          reason: 'unscoped_prepare_names',
+          detail: 'request.names_must_be_one',
+          need: 'request.name or a single-element request.names',
+        };
+      }
+      const only = String(names[0] || '').trim();
+      if (!only) {
+        return { ok: false, reason: 'name_required', need: '--name <ENAME> or request.name' };
+      }
+      return resolveSinglePrepareName(only);
+    }
+    return {
+      ok: false,
+      reason: 'unscoped_prepare_names',
+      detail: 'request.names_not_array',
+    };
+  }
+  const name = String(nameFromRequest || nameFromFlag || nameFromFormFlag || '').trim();
+  if (!name) {
+    return { ok: false, reason: 'name_required', need: '--name <ENAME> or request.name' };
+  }
+  return resolveSinglePrepareName(name);
 }
 
 function resolveSinglePrepareName(name) {
- const trimmed = String(name || '').trim();
- if (!trimmed) {
- return { ok: false, reason: 'name_required', need: '--name or request.name' };
- }
- if (trimmed === '*' || trimmed.includes(',') || trimmed.includes(';')) {
- return {
- ok: false,
- reason: 'unscoped_prepare_names',
- need: 'one ENAME literal (no wildcards or lists)',
- name: trimmed,
- };
- }
- return { ok: true, name: trimmed };
+  const trimmed = String(name || '').trim();
+  if (!trimmed) {
+    return { ok: false, reason: 'name_required', need: '--name <ENAME> or request.name' };
+  }
+  if (trimmed === '*' || trimmed.includes(',') || trimmed.includes(';')) {
+    return {
+      ok: false,
+      reason: 'unscoped_prepare_names',
+      need: 'one ENAME literal (no wildcards or lists)',
+      name: trimmed,
+    };
+  }
+  return { ok: true, name: trimmed };
 }
 
 /**
@@ -79,54 +79,54 @@ function resolveSinglePrepareName(name) {
  * @param {{ reason?: string, gate?: object, message?: string, stage?: string, name?: string, kind?: string }} ctx
  */
 export function ensurePrepareErrors(errors, ctx = {}) {
- const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
- if (list.length > 0) return list;
+  const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
+  if (list.length > 0) return list;
 
- const gate = ctx.gate && typeof ctx.gate === 'object' ? ctx.gate : null;
- const parts = [];
- if (ctx.reason) parts.push(String(ctx.reason));
- if (ctx.stage && ctx.stage !== ctx.reason) parts.push(`stage=${ctx.stage}`);
- if (ctx.kind) parts.push(`kind=${ctx.kind}`);
- if (ctx.name) parts.push(`name=${ctx.name}`);
- if (gate?.status) parts.push(`gate.status=${gate.status}`);
- const gateText = [gate?.message, gate?.hint].find((v) => v && String(v).trim() !== '');
- if (gateText) parts.push(String(gateText).trim());
- if (ctx.message && !gateText) parts.push(String(ctx.message));
+  const gate = ctx.gate && typeof ctx.gate === 'object' ? ctx.gate : null;
+  const parts = [];
+  if (ctx.reason) parts.push(String(ctx.reason));
+  if (ctx.stage && ctx.stage !== ctx.reason) parts.push(`stage=${ctx.stage}`);
+  if (ctx.kind) parts.push(`kind=${ctx.kind}`);
+  if (ctx.name) parts.push(`name=${ctx.name}`);
+  if (gate?.status) parts.push(`gate.status=${gate.status}`);
+  const gateText = [gate?.message, gate?.hint].find((v) => v && String(v).trim() !== '');
+  if (gateText) parts.push(String(gateText).trim());
+  if (ctx.message && !gateText) parts.push(String(ctx.message));
 
- const text =
- parts.filter(Boolean).join('; ') ||
- 'prepare failed with no structured errors (FORMPREPERRS / walk / gate)';
+  const text =
+    parts.filter(Boolean).join('; ') ||
+    'prepare failed with no structured errors (FORMPREPERRS / walk / gate)';
 
- let source = 'prepare';
- if (ctx.stage === 'FORMPREPERRS' || String(ctx.reason || '').includes('formprep')) {
- source = 'FORMPREPERRS';
- } else if (gate?.source) {
- source = String(gate.source);
- } else if (gate?.status) {
- source = 'gate';
- } else if (ctx.stage) {
- source = String(ctx.stage);
- }
+  let source = 'prepare';
+  if (ctx.stage === 'FORMPREPERRS' || String(ctx.reason || '').includes('formprep')) {
+    source = 'FORMPREPERRS';
+  } else if (gate?.source) {
+    source = String(gate.source);
+  } else if (gate?.status) {
+    source = 'gate';
+  } else if (ctx.stage) {
+    source = String(ctx.stage);
+  }
 
- return [{ source, severity: 'Blocker', text }];
+  return [{ source, severity: 'Blocker', text }];
 }
 
 /** @param {object} result */
 export function sealPrepareResult(result) {
- if (!result || typeof result !== 'object') return result;
- if (result.ok === true) {
- if (!Array.isArray(result.errors)) result.errors = [];
- return result;
- }
- result.errors = ensurePrepareErrors(result.errors, {
- reason: result.reason,
- gate: result.gate,
- message: result.message,
- stage: result.stage,
- name: result.name,
- kind: result.kind,
- });
- return result;
+  if (!result || typeof result !== 'object') return result;
+  if (result.ok === true) {
+    if (!Array.isArray(result.errors)) result.errors = [];
+    return result;
+  }
+  result.errors = ensurePrepareErrors(result.errors, {
+    reason: result.reason,
+    gate: result.gate,
+    message: result.message,
+    stage: result.stage,
+    name: result.name,
+    kind: result.kind,
+  });
+  return result;
 }
 
 /**
@@ -135,396 +135,460 @@ export function sealPrepareResult(result) {
  * @param {object} extra
  */
 export function prepareFailExtra(reason, extra = {}) {
- const out = { ...extra };
- if (out.ok === true) return out;
- out.errors = ensurePrepareErrors(out.errors, {
- reason,
- gate: out.gate,
- message: out.message,
- stage: out.stage,
- name: out.name,
- kind: out.kind,
- });
- return out;
+  const out = { ...extra };
+  if (out.ok === true) return out;
+  out.errors = ensurePrepareErrors(out.errors, {
+    reason,
+    gate: out.gate,
+    message: out.message,
+    stage: out.stage,
+    name: out.name,
+    kind: out.kind,
+  });
+  return out;
 }
 
 export function prepareKindDefaults(kind) {
- const k = String(kind || '')
- .trim()
- .toLowerCase();
- if (k === 'form') {
- return {
- kind: 'form',
- catalogForm: 'EFORM',
- proc: 'FORMPREPDRCT2',
- errorForm: 'FORMPREPERRS',
- searchField: 'ENAME',
- };
- }
- if (k === 'procedure' || k === 'proc' || k === 'report') {
- return {
- kind: k === 'report' ? 'report' : 'procedure',
- catalogForm: 'EXEC',
- proc: 'REPPREPDIRECT2',
- errorForm: '',
- searchField: 'ENAME',
- };
- }
- // FR #411 / FR-029: interface uses EXEC + OData gate like report, but never invents a proc.
- // Proc must come from config/interface-prep.json (or opts.proc).
- if (k === 'interface') {
- return {
- kind: 'interface',
- catalogForm: 'EXEC',
- proc: '',
- errorForm: '',
- searchField: 'ENAME',
- };
- }
- throw new Error('unknown_prepare_kind:' + kind);
+  const k = String(kind || '')
+    .trim()
+    .toLowerCase();
+  if (k === 'form') {
+    return {
+      kind: 'form',
+      catalogForm: 'EFORM',
+      proc: 'FORMPREPDRCT2',
+      errorForm: 'FORMPREPERRS',
+      searchField: 'ENAME',
+    };
+  }
+  if (k === 'procedure' || k === 'proc' || k === 'report') {
+    return {
+      kind: k === 'report' ? 'report' : 'procedure',
+      catalogForm: 'EXEC',
+      proc: 'REPPREPDIRECT2',
+      errorForm: '',
+      searchField: 'ENAME',
+    };
+  }
+  // FR #411 / FR-029: interface uses EXEC + OData gate like report, but never invents a proc.
+  // Proc must come from config/interface-prep.json (or opts.proc).
+  if (k === 'interface') {
+    return {
+      kind: 'interface',
+      catalogForm: 'EXEC',
+      proc: '',
+      errorForm: '',
+      searchField: 'ENAME',
+    };
+  }
+  throw new Error('unknown_prepare_kind:' + kind);
 }
 
 export function rowsFromPack(errRows, formNameHint) {
- if (!errRows || typeof errRows !== 'object') return [];
- const pack = errRows[formNameHint] || errRows[Object.keys(errRows)[0]] || {};
- const rows = [];
- for (const key of Object.keys(pack)) {
- if (key === 'undefined') continue;
- const row = pack[key];
- if (!row || typeof row !== 'object') continue;
- rows.push(row);
- }
- return rows;
+  if (!errRows || typeof errRows !== 'object') return [];
+  const pack = errRows[formNameHint] || errRows[Object.keys(errRows)[0]] || {};
+  const rows = [];
+  for (const key of Object.keys(pack)) {
+    if (key === 'undefined') continue;
+    const row = pack[key];
+    if (!row || typeof row !== 'object') continue;
+    rows.push(row);
+  }
+  return rows;
 }
 
 function typeSeverityFromRow(type) {
- const t = String(type || '')
- .trim()
- .toUpperCase();
- if (t === 'I' || t === 'INFO' || t === 'INFORMATION') return 'Info';
- return 'Warning';
+  const t = String(type || '')
+    .trim()
+    .toUpperCase();
+  if (t === 'I' || t === 'INFO' || t === 'INFORMATION') return 'Info';
+  return 'Warning';
 }
 
 export function rowToPrepError(row, wantedName) {
- const type = row.TYPE;
- const msg = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE].find(
- (v) => v !== undefined && v !== null && String(v).trim() !== '',
- );
- const blob = Object.keys(row)
- .filter(
- (k) =>
- k !== 'metadata' && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '',
- )
- .map((k) => k + '=' + String(row[k]).trim())
- .join('; ');
- const text = msg ? String(msg).trim() : blob;
- if (!text) return null;
- const line = type ? String(type).trim() + ': ' + text : text;
- const mentions = wantedName ? new RegExp(wantedName, 'i').test(line) : false;
- return {
- source: 'FORMPREPERRS',
- severity: typeSeverityFromRow(type),
- formHint: mentions ? wantedName : '',
- text: line,
- };
+  const type = row.TYPE;
+  const msg = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE].find(
+    (v) => v !== undefined && v !== null && String(v).trim() !== '',
+  );
+  const blob = Object.keys(row)
+    .filter(
+      (k) =>
+        k !== 'metadata' && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '',
+    )
+    .map((k) => k + '=' + String(row[k]).trim())
+    .join('; ');
+  const text = msg ? String(msg).trim() : blob;
+  if (!text) return null;
+  const line = type ? String(type).trim() + ': ' + text : text;
+  const mentions = wantedName ? new RegExp(wantedName, 'i').test(line) : false;
+  return {
+    source: 'FORMPREPERRS',
+    severity: typeSeverityFromRow(type),
+    formHint: mentions ? wantedName : '',
+    text: line,
+  };
 }
 
 /** FR #854: keep only errors for the named entity (reply budget). */
 export function rowMatchesPrepareScope(row, wantedName) {
- if (!wantedName) return true;
- const want = String(wantedName).trim().toUpperCase();
- const en = String(row.ENAME || row.FORMNAME || row.NAME || '').trim().toUpperCase();
- if (en && en === want) return true;
- const item = rowToPrepError(row, wantedName);
- if (!item) return false;
- return Boolean(item.formHint);
+  if (!wantedName) return true;
+  const want = String(wantedName).trim().toUpperCase();
+  const en = String(row.ENAME || row.FORMNAME || row.NAME || '').trim().toUpperCase();
+  if (en && en === want) return true;
+  const item = rowToPrepError(row, wantedName);
+  if (!item) return false;
+  return Boolean(item.formHint);
 }
 
 export function collectFormPrepErrsFromRows(rows, wantedName, { scoped = true } = {}) {
- const out = [];
- let omitted = 0;
- for (const row of rows || []) {
- if (scoped && wantedName && !rowMatchesPrepareScope(row, wantedName)) {
- omitted += 1;
- continue;
- }
- const item = rowToPrepError(row, wantedName);
- if (item) out.push(item);
- }
- if (scoped && omitted > 0) {
- out.omittedUnscoped = omitted;
- }
- return out;
+  const out = [];
+  let omitted = 0;
+  for (const row of rows || []) {
+    if (scoped && wantedName && !rowMatchesPrepareScope(row, wantedName)) {
+      omitted += 1;
+      continue;
+    }
+    const item = rowToPrepError(row, wantedName);
+    if (item) out.push(item);
+  }
+  if (scoped && omitted > 0) {
+    out.omittedUnscoped = omitted;
+  }
+  return out;
 }
 
 async function collectAllRows(form) {
- const all = [];
- const seen = new Set();
- const win = Number(form.windowSize) || 20;
- let from = 1;
- for (let page = 0; page < 25; page += 1) {
- const raw = await form.getRows(from);
- const rows = rowsFromPack(raw, form.name);
- if (rows.length === 0) break;
- let added = 0;
- for (const row of rows) {
- const sig = JSON.stringify(row);
- if (seen.has(sig)) continue;
- seen.add(sig);
- all.push(row);
- added += 1;
- }
- if (rows.length < win || added === 0) break;
- from += rows.length;
- }
- return all;
+  const all = [];
+  const seen = new Set();
+  const win = Number(form.windowSize) || 20;
+  let from = 1;
+  for (let page = 0; page < 25; page += 1) {
+    const raw = await form.getRows(from);
+    const rows = rowsFromPack(raw, form.name);
+    if (rows.length === 0) break;
+    let added = 0;
+    for (const row of rows) {
+      const sig = JSON.stringify(row);
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      all.push(row);
+      added += 1;
+    }
+    if (rows.length < win || added === 0) break;
+    from += rows.length;
+  }
+  return all;
 }
 
 async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
- const errors = [];
- let errForm = null;
- const ref = { f: null };
- const onMsg = messageHandler(messages, ref);
- try {
- errForm = await priority.formStart('FORMPREPERRS', onMsg, null, { company }, 1);
- ref.f = errForm;
- if (wantedName && typeof errForm.setSearchFilter === 'function') {
- await errForm.setSearchFilter(enameSearchFilter('ENAME', wantedName));
- }
- } catch (e) {
- errors.push({
- source: 'FORMPREPERRS',
- severity: 'Info',
- text: 'FORMPREPERRS open failed: ' + errorText(e),
- });
- return { errors, formprepErrsOmitted: 0 };
- }
- try {
- const rows = await collectAllRows(errForm);
- const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, { scoped: true });
- const omitted = scopedErrs.omittedUnscoped || 0;
- errors.push(...scopedErrs.filter((e) => e && e.source));
- if (omitted > 0) errors._formprepOmitted = omitted;
- } catch (e) {
- errors.push({
- source: 'FORMPREPERRS',
- severity: 'Info',
- text: 'FORMPREPERRS getRows failed: ' + errorText(e),
- });
- }
- await safeEnd(errForm);
- const omitted = errors._formprepOmitted || 0;
- delete errors._formprepOmitted;
- return { errors, formprepErrsOmitted: omitted };
+  const errors = [];
+  let errForm = null;
+  const ref = { f: null };
+  const onMsg = messageHandler(messages, ref);
+  try {
+    errForm = await priority.formStart('FORMPREPERRS', onMsg, null, { company }, 1);
+    ref.f = errForm;
+    if (wantedName && typeof errForm.setSearchFilter === 'function') {
+      await errForm.setSearchFilter(enameSearchFilter('ENAME', wantedName));
+    }
+  } catch (e) {
+    errors.push({
+      source: 'FORMPREPERRS',
+      severity: 'Info',
+      text: 'FORMPREPERRS open failed: ' + errorText(e),
+    });
+    return { errors, formprepErrsOmitted: 0 };
+  }
+  try {
+    const rows = await collectAllRows(errForm);
+    const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, { scoped: true });
+    const omitted = scopedErrs.omittedUnscoped || 0;
+    errors.push(...scopedErrs.filter((e) => e && e.source));
+    if (omitted > 0) errors._formprepOmitted = omitted;
+  } catch (e) {
+    errors.push({
+      source: 'FORMPREPERRS',
+      severity: 'Info',
+      text: 'FORMPREPERRS getRows failed: ' + errorText(e),
+    });
+  }
+  await safeEnd(errForm);
+  const omitted = errors._formprepOmitted || 0;
+  delete errors._formprepOmitted;
+  return { errors, formprepErrsOmitted: omitted };
 }
 
-async function openNamedRow(priority, instance, catalog, field, name, messages) {
- const form = await formStart(priority, catalog, instance.company, { messages });
- await form.setSearchFilter(enameSearchFilter(field, name));
- const got = await formGetRows(form, 1);
- return { form, got };
+function pickNamedRowIndex(rows, name) {
+  const want = String(name || '').trim();
+  let idx = Number(rows?.[0]?._idx);
+  if (!rows?.length) return idx;
+  for (const row of rows) {
+    if (String(row.ENAME || row.NAME || '').trim() === want) {
+      idx = Number(row._idx);
+      break;
+    }
+  }
+  return idx;
+}
+
+function execRowType(row) {
+  return String(row?.TYPE || '')
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * FR #1043: shared catalog open + activate for prepare.
+ * @param {{ catalog: string, procName: string, field: string, name: string, requireExecType?: string }} ctx
+ */
+export async function activatePrepareCatalog(priority, instance, messages, ctx) {
+  const { catalog, procName, field, name, requireExecType } = ctx;
+  const form = await formStart(priority, catalog, instance.company, { messages });
+  await form.setSearchFilter(enameSearchFilter(field, name));
+  const got = await formGetRows(form, 1);
+  const miss = catalogLookupMissReason({ filterApplied: true, count: got.count });
+  if (miss || !got.rows?.length) {
+    await safeEnd(form);
+    return { ok: false, reason: miss || 'name_missing', catalog, name };
+  }
+  const row = got.rows.find(
+    (r) => String(r.ENAME || r.NAME || '').trim() === String(name || '').trim(),
+  );
+  if (requireExecType) {
+    const rowType = execRowType(row || got.rows[0]);
+    if (rowType !== requireExecType) {
+      await safeEnd(form);
+      return {
+        ok: false,
+        reason: 'name_missing',
+        catalog,
+        name,
+        execType: rowType || undefined,
+      };
+    }
+  }
+  const idx = pickNamedRowIndex(got.rows, name);
+  if (typeof form.setActiveRow === 'function') {
+    await form.setActiveRow(idx);
+  }
+  let step;
+  try {
+    step = await form.activateStart(procName, 'P', null);
+  } catch (e) {
+    await safeEnd(form);
+    return {
+      ok: false,
+      reason: 'activate_failed',
+      message: errorText(e),
+      catalog,
+      proc: procName,
+      name,
+    };
+  }
+  return { ok: true, form, step, catalog, proc: procName };
 }
 
 async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
- let catalog = defaults.catalogForm;
- const procName = procOverride || defaults.proc;
- const field = defaults.searchField || 'ENAME';
- let { form, got } = await openNamedRow(priority, instance, catalog, field, name, messages);
- if (got.count < 1 && catalog === 'EFORM') {
- await safeEnd(form);
-    if (alreadyConnectedFromMessages(messages)) {
-      const busy = reasonForEmptyNamedRow(messages);
-      return { ok: false, reason: busy.reason, message: busy.message, catalog, name };
-    }
- catalog = 'EXEC';
- ({ form, got } = await openNamedRow(priority, instance, catalog, field, name, messages));
- }
- const miss = catalogLookupMissReason({ filterApplied: true, count: got.count });
- if (miss) {
- await safeEnd(form);
-    if (alreadyConnectedFromMessages(messages)) {
-      const busy = reasonForEmptyNamedRow(messages);
-      return { ok: false, reason: busy.reason, message: busy.message, catalog, name };
-    }
- return { ok: false, reason: miss, catalog, name };
- }
- let idx = Number(got.rows[0]._idx);
- for (const row of got.rows) {
- if (String(row.ENAME || row.NAME || '').trim() === name) {
- idx = Number(row._idx);
- break;
- }
- }
- if (typeof form.setActiveRow === 'function') {
- await form.setActiveRow(idx);
- }
- let step;
- try {
- step = await form.activateStart(procName, 'P', null);
- } catch (e) {
- await safeEnd(form);
- return {
- ok: false,
- reason: 'activate_failed',
- message: errorText(e),
- catalog,
- proc: procName,
- name,
- };
- }
- return { ok: true, form, step, catalog, proc: procName };
+  const catalog = defaults.catalogForm;
+  const procName = procOverride || defaults.proc;
+  const field = defaults.searchField || 'ENAME';
+  const primary = await activatePrepareCatalog(priority, instance, messages, {
+    catalog,
+    procName,
+    field,
+    name,
+  });
+  if (primary.ok) return primary;
+
+  const eformMiss =
+    defaults.kind === 'form' &&
+    catalog === 'EFORM' &&
+    primary.reason === 'name_missing';
+  if (!eformMiss) return primary;
+
+  if (alreadyConnectedFromMessages(messages)) {
+    const busy = reasonForEmptyNamedRow(messages);
+    return { ok: false, reason: busy.reason, message: busy.message, catalog, name };
+  }
+
+  const execProbe = await activatePrepareCatalog(priority, instance, messages, {
+    catalog: 'EXEC',
+    procName,
+    field,
+    name,
+    requireExecType: 'F',
+  });
+  if (execProbe.ok) {
+    return { ...execProbe, eformAbsent: true, catalogSearched: 'EFORM' };
+  }
+  if (execProbe.reason === 'name_missing') {
+    return primary;
+  }
+  return {
+    ok: false,
+    reason: 'form_on_exec_not_eform',
+    stage: execProbe.reason || 'form_on_exec_not_eform',
+    message:
+      'Form exists on EXEC (TYPE=F) but not on EFORM; not reported as name_missing.',
+    catalog: 'EFORM',
+    activateCatalog: 'EXEC',
+    name,
+    proc: procName,
+    detail: execProbe.reason,
+    ...(execProbe.message ? { activateMessage: execProbe.message } : {}),
+  };
 }
 
 /**
  * Run prepare walk for one named form/procedure/report.
  */
 export async function runPrepare(session, instance, kind, name, opts = {}) {
- const defaults = prepareKindDefaults(kind);
- if (opts.proc) defaults.proc = opts.proc;
- const messages = opts.messages || [];
- const priority = session.priority;
- const errors = [];
+  const defaults = prepareKindDefaults(kind);
+  if (opts.proc) defaults.proc = opts.proc;
+  const messages = opts.messages || [];
+  const priority = session.priority;
+  const errors = [];
 
- // FR #411: interface prepare must not invent a proc (CLI gates before login; this is the belt).
- if (defaults.kind === 'interface' && !String(defaults.proc || '').trim()) {
- return sealPrepareResult({
- ok: false,
- walkOk: false,
- preparedClaim: false,
- reason: 'interface_prep_unknown',
- stage: 'interface_prep_unknown',
- kind: defaults.kind,
- name,
- messages,
- errors,
- });
- }
+  // FR #411: interface prepare must not invent a proc (CLI gates before login; this is the belt).
+  if (defaults.kind === 'interface' && !String(defaults.proc || '').trim()) {
+    return sealPrepareResult({
+      ok: false,
+      walkOk: false,
+      preparedClaim: false,
+      reason: 'interface_prep_unknown',
+      stage: 'interface_prep_unknown',
+      kind: defaults.kind,
+      name,
+      messages,
+      errors,
+    });
+  }
 
- let beforeGate = null;
- if (opts.gate !== false && instance.odataBase) {
- beforeGate = await fetchODataPrepSnapshot(instance, name, {
- accessToken: opts.accessToken,
- fetchImpl: opts.fetchImpl,
- });
- }
+  let beforeGate = null;
+  if (opts.gate !== false && instance.odataBase) {
+    beforeGate = await fetchODataPrepSnapshot(instance, name, {
+      accessToken: opts.accessToken,
+      fetchImpl: opts.fetchImpl,
+    });
+  }
 
- const started = await searchActivate(priority, instance, defaults, name, messages, {
- procOverride: opts.proc,
- });
- if (!started.ok) {
- return sealPrepareResult({
- ok: false,
- walkOk: false,
- preparedClaim: false,
- stage: started.reason,
- kind: defaults.kind,
- name,
- ...started,
- messages,
- errors,
- });
- }
+  const started = await searchActivate(priority, instance, defaults, name, messages, {
+    procOverride: opts.proc,
+  });
+  if (!started.ok) {
+    return sealPrepareResult({
+      ok: false,
+      walkOk: false,
+      preparedClaim: false,
+      stage: started.reason,
+      kind: defaults.kind,
+      name,
+      ...started,
+      messages,
+      errors,
+    });
+  }
 
- const walk = await walkProcSteps(started.step, {
- nameHint: name,
- maxSteps: opts.maxSteps,
- deadlineMs: opts.deadlineMs,
- onStep: opts.onStep,
- onNeedsInput: opts.onNeedsInput,
- });
- if (walk.reason === 'needs_input') {
- return sealPrepareResult({
- ok: false,
- walkOk: false,
- preparedClaim: false,
- reason: 'needs_input',
- options: walk.options,
- snapshot: walk.snapshot,
- stage: 'needs_input',
- kind: defaults.kind,
- name,
- catalog: started.catalog,
- proc: started.proc,
- steps: walk.stepCount,
- lastType: walk.lastType,
- ended: false,
- errors,
- messages,
- urls: walk.urls || [],
- });
- }
- errors.push(...walk.errors);
+  const walk = await walkProcSteps(started.step, {
+    nameHint: name,
+    maxSteps: opts.maxSteps,
+    deadlineMs: opts.deadlineMs,
+    onStep: opts.onStep,
+    onNeedsInput: opts.onNeedsInput,
+  });
+  if (walk.reason === 'needs_input') {
+    return sealPrepareResult({
+      ok: false,
+      walkOk: false,
+      preparedClaim: false,
+      reason: 'needs_input',
+      options: walk.options,
+      snapshot: walk.snapshot,
+      stage: 'needs_input',
+      kind: defaults.kind,
+      name,
+      catalog: started.catalog,
+      proc: started.proc,
+      steps: walk.stepCount,
+      lastType: walk.lastType,
+      ended: false,
+      errors,
+      messages,
+      urls: walk.urls || [],
+    });
+  }
+  errors.push(...walk.errors);
 
- let formprepErrsOmitted = 0;
- if (defaults.errorForm === 'FORMPREPERRS') {
- const scraped = await scrapeFormPrepErrs(priority, instance.company, name, messages);
- formprepErrsOmitted = scraped.formprepErrsOmitted || 0;
- errors.push(...scraped.errors);
- if (!walk.ended && scraped.errors.length === 0) {
- errors.push({
- source: 'FORMPREPERRS',
- severity: 'Info',
- text: 'FORMPREPERRS returned no rows after failed/incomplete prep',
- });
- }
- }
+  let formprepErrsOmitted = 0;
+  if (defaults.errorForm === 'FORMPREPERRS') {
+    const scraped = await scrapeFormPrepErrs(priority, instance.company, name, messages);
+    formprepErrsOmitted = scraped.formprepErrsOmitted || 0;
+    errors.push(...scraped.errors);
+    if (!walk.ended && scraped.errors.length === 0) {
+      errors.push({
+        source: 'FORMPREPERRS',
+        severity: 'Info',
+        text: 'FORMPREPERRS returned no rows after failed/incomplete prep',
+      });
+    }
+  }
 
- try {
- await started.form.activateEnd?.();
- } catch {
- /* ignore */
- }
- await safeEnd(started.form);
+  try {
+    await started.form.activateEnd?.();
+  } catch {
+    /* ignore */
+  }
+  await safeEnd(started.form);
 
- const blockers = errors.filter((e) => e.severity === 'Blocker');
- const walkOk = walk.ended && blockers.length === 0;
+  const blockers = errors.filter((e) => e.severity === 'Blocker');
+  const walkOk = walk.ended && blockers.length === 0;
 
- let gate = gateUnavailable('no_sql_no_odata');
- if (opts.gate === false) {
- gate = { ok: false, status: 'skipped', preparedClaim: false };
- } else if (instance.odataBase) {
- const after = await fetchODataPrepSnapshot(instance, name, {
- accessToken: opts.accessToken,
- fetchImpl: opts.fetchImpl,
- });
- if (after.ok && after.status === 'snapshot') {
- const beforeSnap =
- beforeGate && beforeGate.ok && beforeGate.status === 'snapshot'
- ? beforeGate
- : opts.beforeSnapshot || null;
- gate = evaluatePrepGate(beforeSnap, after);
- } else {
- gate = after;
- }
- }
+  let gate = gateUnavailable('no_sql_no_odata');
+  if (opts.gate === false) {
+    gate = { ok: false, status: 'skipped', preparedClaim: false };
+  } else if (instance.odataBase) {
+    const after = await fetchODataPrepSnapshot(instance, name, {
+      accessToken: opts.accessToken,
+      fetchImpl: opts.fetchImpl,
+    });
+    if (after.ok && after.status === 'snapshot') {
+      const beforeSnap =
+        beforeGate && beforeGate.ok && beforeGate.status === 'snapshot'
+          ? beforeGate
+          : opts.beforeSnapshot || null;
+      gate = evaluatePrepGate(beforeSnap, after);
+    } else {
+      gate = after;
+    }
+  }
 
- const preparedClaim = Boolean(gate.preparedClaim);
- const gateStatus = String(gate?.status || '');
- // FR #698: surface OData dictionary miss separately so agents do not re-prep forever.
- let reason;
- if (walkOk && !preparedClaim && /^odata_http_/.test(gateStatus)) {
- reason = 'prepare_gate_unreachable';
- } else if (walkOk && !preparedClaim && gateStatus === 'skipped') {
- reason = 'prepare_gate_skipped';
- }
- return sealPrepareResult({
- ok: walkOk && preparedClaim,
- walkOk,
- preparedClaim,
- ...(reason ? { reason, message: gate.message, hint: gate.hint } : {}),
- stage: walkOk ? 'walked' : 'incomplete',
- kind: defaults.kind,
- name,
- catalog: started.catalog,
- proc: started.proc,
- steps: walk.stepCount,
- lastType: walk.lastType,
- ended: walk.ended,
- formprepErrs: errors.filter((e) => e.source === 'FORMPREPERRS').length,
- ...(formprepErrsOmitted > 0 ? { formprepErrsOmitted } : {}),
- errors,
- gate,
- messages,
- urls: walk.urls || [],
- });
+  const preparedClaim = Boolean(gate.preparedClaim);
+  const gateStatus = String(gate?.status || '');
+  // FR #698: surface OData dictionary miss separately so agents do not re-prep forever.
+  let reason;
+  if (walkOk && !preparedClaim && /^odata_http_/.test(gateStatus)) {
+    reason = 'prepare_gate_unreachable';
+  } else if (walkOk && !preparedClaim && gateStatus === 'skipped') {
+    reason = 'prepare_gate_skipped';
+  }
+  return sealPrepareResult({
+    ok: walkOk && preparedClaim,
+    walkOk,
+    preparedClaim,
+    ...(reason ? { reason, message: gate.message, hint: gate.hint } : {}),
+    stage: walkOk ? 'walked' : 'incomplete',
+    kind: defaults.kind,
+    name,
+    catalog: started.catalog,
+    proc: started.proc,
+    steps: walk.stepCount,
+    lastType: walk.lastType,
+    ended: walk.ended,
+    formprepErrs: errors.filter((e) => e.source === 'FORMPREPERRS').length,
+    ...(formprepErrsOmitted > 0 ? { formprepErrsOmitted } : {}),
+    errors,
+    gate,
+    messages,
+    urls: walk.urls || [],
+  });
 }
