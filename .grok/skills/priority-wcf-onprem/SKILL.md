@@ -72,7 +72,7 @@ Did not prepare the form:
 - `TRIGMSG` number `1` inserted for the form. Prep still said there is no message number `1`.
 - Trigger SQL that names `PROGPARAM.EXEC` and `PROGPARAM.VALUE`. That table's columns are `COLUMN`, `EXPR`, `HIDE`, `NAME`, `POS`, `PROG`, `TITLE`, `TYPE`, `WIDTH`. Replacing `WHERE EXEC` with `WHERE PROG` and `VALUE` with `EXPR` did not clear the compile errors in the next walk. `FORMPREP` then crashed. `UPD` stayed `Y`.
 
-Read `FORMPREPERRS.MESSAGE`, not `CMESSAGE`. `CMESSAGE` was the tail `sing from <form> form.` The same row's `MESSAGE` started `ID key column (from A or U key of <table> base table)`. The client still prefers `CMESSAGE`. See issue 1063. A crash line such as `prep.q` / `KEYCOL` is not copied into `errors[]`. See issue 1064.
+Read `FORMPREPERRS.MESSAGE`, not `CMESSAGE`. `CMESSAGE` was the tail `sing from <form> form.` The same row's `MESSAGE` started `ID key column (from A or U key of <table> base table)`. The client still prefers `CMESSAGE`. See issue 1063. `Priority program crashed` with the dump path is copied into `errors[]` (FR #1064). When that crash happened, omit stale FORMPREPERRS rows left from an older `prep.err` (FR #1077).
 
 ## When `ok` is false
 

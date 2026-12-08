@@ -75,6 +75,44 @@ function resolveSinglePrepareName(name) {
 
 const PRIORITY_CRASH_RE = /Priority program crashed/i;
 
+const FORMPREP_ERRS_META_RE =
+  /FORMPREPERRS (open|getRows) failed|FORMPREPERRS returned no rows after failed/i;
+
+/** @param {unknown} messages @param {unknown} [errors] */
+export function messagesIndicatePriorityCrash(messages, errors) {
+  for (const m of messages || []) {
+    const text = String(m?.message || m?.text || '').trim();
+    if (text && PRIORITY_CRASH_RE.test(text)) return true;
+  }
+  for (const e of errors || []) {
+    const text = String(e?.text || '').trim();
+    if (text && PRIORITY_CRASH_RE.test(text)) return true;
+  }
+  return false;
+}
+
+/**
+ * FR #1077: after a FORMPREP crash, prep.err is often not rewritten; FORMPREPERRS still lists the prior run.
+ * @param {unknown} errors
+ * @param {unknown} messages
+ */
+export function dropStaleFormprepErrsOnCrash(errors, messages) {
+  const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
+  if (!messagesIndicatePriorityCrash(messages, list)) {
+    return { errors: list, staleOmitted: 0 };
+  }
+  const kept = [];
+  let staleOmitted = 0;
+  for (const e of list) {
+    if (e.source === 'FORMPREPERRS' && e.text && !FORMPREP_ERRS_META_RE.test(String(e.text))) {
+      staleOmitted += 1;
+      continue;
+    }
+    kept.push(e);
+  }
+  return { errors: kept, staleOmitted };
+}
+
 /**
  * FR #1064: copy SDK crash lines from messages into errors[] when absent (remote consoles truncate messages).
  * @param {unknown} errors
@@ -131,6 +169,15 @@ export function ensurePrepareErrors(errors, ctx = {}) {
   return [{ source, severity: 'Blocker', text }];
 }
 
+function finalizePrepareFailureErrors(errors, messages, ctx) {
+  const merged = mergeSdkCrashMessagesIntoErrors(errors, messages);
+  const { errors: dropped, staleOmitted } = dropStaleFormprepErrsOnCrash(merged, messages);
+  return {
+    errors: ensurePrepareErrors(dropped, ctx),
+    staleOmitted,
+  };
+}
+
 /** @param {object} result */
 export function sealPrepareResult(result) {
   if (!result || typeof result !== 'object') return result;
@@ -138,17 +185,19 @@ export function sealPrepareResult(result) {
     if (!Array.isArray(result.errors)) result.errors = [];
     return result;
   }
-  result.errors = ensurePrepareErrors(
-    mergeSdkCrashMessagesIntoErrors(result.errors, result.messages),
-    {
-      reason: result.reason,
-      gate: result.gate,
-      message: result.message,
-      stage: result.stage,
-      name: result.name,
-      kind: result.kind,
-    },
-  );
+  const finalized = finalizePrepareFailureErrors(result.errors, result.messages, {
+    reason: result.reason,
+    gate: result.gate,
+    message: result.message,
+    stage: result.stage,
+    name: result.name,
+    kind: result.kind,
+  });
+  result.errors = finalized.errors;
+  if (finalized.staleOmitted > 0) {
+    result.formprepErrsStaleOmitted = finalized.staleOmitted;
+    result.formprepErrs = result.errors.filter((e) => e.source === 'FORMPREPERRS').length;
+  }
   return result;
 }
 
@@ -160,17 +209,19 @@ export function sealPrepareResult(result) {
 export function prepareFailExtra(reason, extra = {}) {
   const out = { ...extra };
   if (out.ok === true) return out;
-  out.errors = ensurePrepareErrors(
-    mergeSdkCrashMessagesIntoErrors(out.errors, out.messages),
-    {
-      reason,
-      gate: out.gate,
-      message: out.message,
-      stage: out.stage,
-      name: out.name,
-      kind: out.kind,
-    },
-  );
+  const finalized = finalizePrepareFailureErrors(out.errors, out.messages, {
+    reason,
+    gate: out.gate,
+    message: out.message,
+    stage: out.stage,
+    name: out.name,
+    kind: out.kind,
+  });
+  out.errors = finalized.errors;
+  if (finalized.staleOmitted > 0) {
+    out.formprepErrsStaleOmitted = finalized.staleOmitted;
+    out.formprepErrs = out.errors.filter((e) => e.source === 'FORMPREPERRS').length;
+  }
   return out;
 }
 
