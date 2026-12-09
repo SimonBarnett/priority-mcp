@@ -1,0 +1,6 @@
+{
+  "name": "harvest-priority-skills",
+  "title": "Harvest Priority skills",
+  "description": "CAST IRON: /harvest files issues, feature requests, skills, and tools through Bob intake for SimonBarnett/priority-mcp. When other agent MCPs are loaded, /harvest also runs each of their harvest skills.",
+  "version": "1.0.0"
+}
