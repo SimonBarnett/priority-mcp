@@ -28,7 +28,7 @@ export function SiteFrame(props: {
           </span>
         </a>
         <nav className="nav" aria-label="Primary">
-          <a href="/" aria-current="page">Home</a>
+          <a href="https://bob.ntsa.uk/">Home</a>
           {NAV.map((item) => (
             <a key={item.href} href={item.href}>{item.label}</a>
           ))}
