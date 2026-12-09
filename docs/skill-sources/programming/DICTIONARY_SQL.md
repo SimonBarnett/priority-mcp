@@ -54,7 +54,7 @@ Bare SSMS PKs (option OFF) cause Tabula login: *Ignore Duplicate Values* - first
 
 ## Child form joins
 
-Join columns need **FORMCLMNSA** expressions (`= :$$.COL`). Without them Form Prep can rewrite FORMJOINS and trigger Unique Index / Origin Table warnings. See `FORMCLMNSA_JOINS.md`.
+Join columns need **FORMCLMNSA** expressions (`= :$$.COL`). The subform also needs **FORMLINKS** (`FATFORM`, `SONFORM`, `POS`) and **FORMJOINS** with `TCOL=0` and `WEIGHT=100` (`OFORM` parent, `TFORM` child). A column id in `TCOL`, or joins with no `FORMLINKS` row, is deleted by Form Prep. See `FORMCLMNSA_JOINS.md` and `FORM_SUBFORM_LINKS.md`.
 
 ## Shell DBI (Version Revision .sh)
 

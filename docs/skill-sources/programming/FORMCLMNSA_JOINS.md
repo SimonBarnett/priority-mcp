@@ -25,8 +25,10 @@ Without those expressions, Form Prep can corrupt `FORMJOINS` even when `FORMJOIN
 1. Child Unique index: prefer Automatic surrogate (`REMID` / `LOGID`), **not** the join columns alone when the parent Unique key is wider.
 2. `FORMJOINS` WEIGHT **100** on join keys.
 3. Join-key `FORMCLMNS`: `HIDE=H`, `EXPRESSION=Y`, READONLY blank.
-4. **`FORMCLMNSA`**: `= :$$.<PARENTCOL>` for each join key.
-5. After every Form Prep, assert joins still match (mismatched count = 0).
+4. **`FORMCLMNSA`**: `DO=0`, `EXPR` `= :$$.<PARENTCOL>` for each join key.
+5. **`FORMLINKS`** (`FATFORM`, `SONFORM`, `POS`) registers the subform. `FORMJOINS.OFORM` is the parent and `TFORM` is the child. **`TCOL` is 0** and **`WEIGHT` is 100**. A child column id in `TCOL`, or joins with no `FORMLINKS` row, is deleted by Form Prep even when `FORMCLMNSA` is present.
+6. After every Form Prep, assert `FORMLINKS` and `FORMJOINS` still match. An expression row that remains is not proof the join remains.
+7. A second join column that is not the parent's single-column A key did not survive prep (`LOGID` under an `ID` automatic key). Do not add a second `INDCLMNS` row to that A key. See `FORM_SUBFORM_LINKS.md` and `FORM_PREP_FORM_A_KEY.md`.
 
 ## Prefer WCF / Form Generator for form dictionary edits
 

@@ -21,6 +21,7 @@ FR: `docs/feature-request-eshbel-priority-programming-harvest-2026-09-24.md`
 | SAAS_WCF_CLIENT.md | priority-saas-wcf | Allowlist-gated SaaS Web SDK client (accessToken); probe/session/form |
 | IGNORE_DUP_KEY.md | priority-dictionary-sql / priority-create-table | Tabula unique indexes must use IGNORE_DUP_KEY=ON |
 | FORMCLMNSA_JOINS.md | priority-dictionary-sql / priority-formprep | Child FORMCLMNSA `= :$$.COL`; joins survive Form Prep |
+| FORM_SUBFORM_LINKS.md | priority-wcf-onprem / priority-dictionary-sql | FORMLINKS plus FORMJOINS TCOL 0 WEIGHT 100; ID subform survived prep; extra LOGID join did not |
 | FORMTRIG_VAR_TYPES.md | priority-procedure-style | One type per :VAR; INT 0 vs REAL 0.0; TRIG -1 is CHOOSE-FIELD, PRE-FORM is 7 |
 | FORM_PREP_CHOOSE_FIELD.md | priority-formprep / priority-wcf-onprem | Column CHOOSE in FORMCLTRIGTEXT; two-column query; FILL_CHOOSE vs /INSERT mislabel |
 | FORM_PREP_FORM_A_KEY.md | priority-wcf-onprem / priority-dictionary-sql | TYPE A PRIO 1 = one INDCLMNS; composite key on SQL/TYPE U, not multi-column A key |
