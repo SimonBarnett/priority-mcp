@@ -85,6 +85,14 @@ is **CHOOSE-FIELD** on **`FORMCLTRIGTEXT`**, not row INSERT. Use **two** columns
 relabel `/INSERT` when context includes `FILL_CHOOSE_*`. Playbook:
 `docs/skill-sources/programming/FORM_PREP_CHOOSE_FIELD.md`.
 
+### Multi-column TYPE A form key (FR #1083)
+
+`FORM/INSERT, line N: parse error` with **`SELECT MAX( col1, col2)`** in `prep.err`
+means the preparer read a **multi-column** dictionary **TYPE=A**, **PRIO=1** index as
+the form A key. On this on-prem build that SQL does not parse. For prep, keep **one**
+column on **A / PRIO 1**; enforce composite uniqueness on a **separate** unique index.
+Playbook: `docs/skill-sources/programming/FORM_PREP_FORM_A_KEY.md`.
+
 Proc default `FORMPREPDRCT2` (Reprepare Form). Do not switch to `FORMPREPDRCT` unless the user pinned it; that proc can claim success without moving LASTPREPDATE.
 
 ## Procedures / reports (TYPE=P / R)
