@@ -127,9 +127,9 @@ test('resolveWithOverlay never POSTs overlay content to fetchPublic', async () =
 });
 
 test('normalizeMcpToolsUrl accepts base or /mcp form', () => {
-  assert.equal(normalizeMcpToolsUrl('https://mcp.ntsa.uk'), 'https://mcp.ntsa.uk/mcp');
-  assert.equal(normalizeMcpToolsUrl('https://mcp.ntsa.uk/'), 'https://mcp.ntsa.uk/mcp');
-  assert.equal(normalizeMcpToolsUrl('https://mcp.ntsa.uk/mcp'), 'https://mcp.ntsa.uk/mcp');
-  assert.equal(normalizeMcpToolsUrl('https://mcp.ntsa.uk/mcp/'), 'https://mcp.ntsa.uk/mcp');
+  assert.equal(normalizeMcpToolsUrl('https://priority-mcp.ntsa.uk'), 'https://priority-mcp.ntsa.uk/mcp');
+  assert.equal(normalizeMcpToolsUrl('https://priority-mcp.ntsa.uk/'), 'https://priority-mcp.ntsa.uk/mcp');
+  assert.equal(normalizeMcpToolsUrl('https://priority-mcp.ntsa.uk/mcp'), 'https://priority-mcp.ntsa.uk/mcp');
+  assert.equal(normalizeMcpToolsUrl('https://priority-mcp.ntsa.uk/mcp/'), 'https://priority-mcp.ntsa.uk/mcp');
   assert.throws(() => normalizeMcpToolsUrl(''));
 });

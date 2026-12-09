@@ -1,5 +1,5 @@
-const DEFAULT_ORIGIN = 'https://mcp.ntsa.uk';
-const EXACT_HOSTS = new Set(['mcp.ntsa.uk', 'mcp-priority.ntsa.uk']);
+const DEFAULT_ORIGIN = 'https://priority-mcp.ntsa.uk';
+const EXACT_HOSTS = new Set(['priority-mcp.ntsa.uk', 'mcp.ntsa.uk', 'mcp-priority.ntsa.uk']);
 
 function firstToken(value) {
   return (value || '').split(',')[0].trim();
@@ -64,7 +64,7 @@ function originFromEnv(raw) {
 /**
  * Public origin advertised by the landing page and list_catalog.
  * Request Host wins when it is an allowlisted catalog host. CATALOG_PUBLIC_ORIGIN
- * is only a fallback. Anything else becomes https://mcp.ntsa.uk.
+ * is only a fallback. Anything else becomes https://priority-mcp.ntsa.uk.
  */
 export function catalogPublicOrigin(input = {}) {
   const fromHost = originFromHost(input.host, input.proto);

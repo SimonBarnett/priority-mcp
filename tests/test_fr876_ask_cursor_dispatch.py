@@ -1,4 +1,4 @@
-"""FR #876: Cursor session loads mcp.ntsa.uk with configured model."""
+"""FR #876: Cursor session loads priority-mcp.ntsa.uk with configured model."""
 from __future__ import annotations
 
 import sys
@@ -59,7 +59,7 @@ def test_fr876_mcp_origin_and_model_from_config():
     assert dispatch["model"] == "pin-test-model"
     assert dispatch["mcp_servers"][0]["origin"] == MCP_NTSA_ORIGIN
     assert dispatch["mcp_servers"][0]["url"] == MCP_NTSA_MCP_URL
-    assert MCP_NTSA_ORIGIN == "https://mcp.ntsa.uk"
+    assert MCP_NTSA_ORIGIN == "https://priority-mcp.ntsa.uk"
     assert dispatch["context_bundle"]["sc"] == "SC99"
 
 
@@ -75,5 +75,5 @@ def test_fr876_model_from_web_config_path():
 
 def test_fr876_mcp_url_pin_constant_in_module():
     text = (ASK / "ask_ntsa" / "cursor_dispatch.py").read_text(encoding="utf-8")
-    assert 'MCP_NTSA_ORIGIN = "https://mcp.ntsa.uk"' in text
-    assert MCP_NTSA_MCP_URL == "https://mcp.ntsa.uk/mcp"
+    assert 'MCP_NTSA_ORIGIN = "https://priority-mcp.ntsa.uk"' in text
+    assert MCP_NTSA_MCP_URL == "https://priority-mcp.ntsa.uk/mcp"

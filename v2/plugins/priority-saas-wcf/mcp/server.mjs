@@ -1,6 +1,6 @@
 /**
  * Local execute MCP: thin WCF CLI verbs (prepare/form/proc/table/interface).
- * Hosted catalog at https://mcp.ntsa.uk is grab-only — no WCF login there.
+ * Hosted catalog at https://priority-mcp.ntsa.uk is grab-only — no WCF login there.
  */
 import {
   WCF_MCP_TOOLS,
@@ -38,7 +38,7 @@ function handle(msg) {
         capabilities: { tools: {} },
         serverInfo: { name: 'priority-saas-wcf-local', version: '1.0.0' },
         instructions:
-          'Use list_instances then wcf_* tools. Same JSON as bin/priority-wcf.mjs. Allowlist + C:\\passwords rules unchanged. Catalog https://mcp.ntsa.uk is grab-only.',
+          'Use list_instances then wcf_* tools. Same JSON as bin/priority-wcf.mjs. Allowlist + C:\\passwords rules unchanged. Catalog https://priority-mcp.ntsa.uk is grab-only.',
       },
     };
   }

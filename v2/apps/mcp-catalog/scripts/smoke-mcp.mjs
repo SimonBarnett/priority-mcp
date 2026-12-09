@@ -163,10 +163,10 @@ try {
   assert(evilCatalog.host === 'https://mcp-priority.ntsa.uk', 'disallowed host uses the env fallback', evilCatalog.host);
 
   const custom = JSON.parse((await rpc('tools/call', { name: 'list_catalog', arguments: {} }, {
-    host: 'mcp.ntsa.uk',
+    host: 'priority-mcp.ntsa.uk',
     proto: 'https',
   })).text);
-  assert(JSON.parse(custom.result.content[0].text).host === 'https://mcp.ntsa.uk', 'custom domain host wins over env');
+  assert(JSON.parse(custom.result.content[0].text).host === 'https://priority-mcp.ntsa.uk', 'custom domain host wins over env');
 
   process.stdout.write('smoke-mcp: ok\n');
 } catch (error) {

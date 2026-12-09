@@ -1,6 +1,6 @@
 {
   "name": "priority-saas-wcf",
   "version": "1.0.0",
-  "description": "Local MCP tools wrapping bin/priority-wcf.mjs (prepare/form/proc/table/interface). Catalog: https://mcp.ntsa.uk",
-  "homepage": "https://mcp.ntsa.uk"
+  "description": "Local MCP tools wrapping bin/priority-wcf.mjs (prepare/form/proc/table/interface). Catalog: https://priority-mcp.ntsa.uk",
+  "homepage": "https://priority-mcp.ntsa.uk"
 }

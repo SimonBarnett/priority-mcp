@@ -52,7 +52,7 @@ def build_cursor_context_bundle(d1_context: dict[str, Any]) -> dict[str, Any]:
         "sc": sc,
         "instructions": (
             "You are supporting a Medatech Priority service call. "
-            "Use Priority MCP at mcp.ntsa.uk, bob-sofa when available, and "
+            "Use Priority MCP at priority-mcp.ntsa.uk, bob-sofa when available, and "
             "Priority SDK docs at https://prioritysoftware.github.io/ only. "
             "Reply with structured fix, suggestions, and clarifying questions."
         ),
