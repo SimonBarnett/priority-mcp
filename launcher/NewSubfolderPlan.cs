@@ -11,7 +11,7 @@ namespace PriorityAgent;
 public static class NewSubfolderPlan
 {
     public const string PlanMcpName = "plan";
-    public const string PlanMcpUrl = "https://plan.ntsa.uk/mcp";
+    public const string PlanMcpUrl = "https://plan-mcp.ntsa.uk/mcp";
     public const string GitcustPath = "/bob/v1/gitcust";
     public const string DefaultBobOrigin = "https://bob.ntsa.uk";
     public const string Mode = "plan";

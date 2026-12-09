@@ -1,10 +1,10 @@
-"""PRI-03: Priority skills load from https://mcp.ntsa.uk/mcp."""
+"""PRI-03: Priority skills load from https://priority-mcp.ntsa.uk/mcp."""
 import json
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "https://mcp.ntsa.uk/mcp"
+URL = "https://priority-mcp.ntsa.uk/mcp"
 SUPPORT = (ROOT / "launcher" / "LauncherSupport.cs").read_text(encoding="utf-8")
 PROGRAM = (ROOT / "launcher" / "Program.cs").read_text(encoding="utf-8")
 DOC = (ROOT / "docs" / "pri-03-mcp-ntsa-evidence.md").read_text(encoding="utf-8")

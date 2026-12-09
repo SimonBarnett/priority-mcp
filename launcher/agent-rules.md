@@ -212,8 +212,8 @@ Before you stop:
 
 ## Skills DAG + customer overlay (FR #354; FR #362)
 
-- Prefer public MCP resolve_skills on https://mcp.ntsa.uk/mcp for generic Priority skills (bounded).
+- Prefer public MCP resolve_skills on https://priority-mcp.ntsa.uk/mcp for generic Priority skills (bounded).
 - Customer-private lessons stay in the customer repo overlay (repo-root .grok/skills, SO/SC folder markdown).
 - Merge on the seat with tools/priority-skill-dag/Resolve-WithOverlay.ps1 (or resolve-with-overlay.mjs).
-  Never POST overlay paths, lesson bodies, or customer-private text to mcp.ntsa.uk - only the task string (+limits).
+  Never POST overlay paths, lesson bodies, or customer-private text to priority-mcp.ntsa.uk - only the task string (+limits).
 

@@ -1,9 +1,9 @@
 namespace PriorityAgent;
 
-/// <summary>Plan mode + Plan skill DAG/MCP at plan.ntsa.uk (FR #813).</summary>
+/// <summary>Plan mode + Plan skill DAG/MCP at plan-mcp.ntsa.uk (FR #813).</summary>
 public static class PlanSkillDagMcp
 {
-    public const string PlanMcpUrl = "https://plan.ntsa.uk/mcp";
+    public const string PlanMcpUrl = "https://plan-mcp.ntsa.uk/mcp";
     public const string CustomerSetupSkillId = "priority-customer-setup";
 
     public static bool UsesPlanMcp(string? configuredMcpUrl, bool planMode)
@@ -11,7 +11,7 @@ public static class PlanSkillDagMcp
         if (!planMode) return false;
         if (string.IsNullOrWhiteSpace(configuredMcpUrl)) return false;
         return configuredMcpUrl.Trim().Equals(PlanMcpUrl, StringComparison.OrdinalIgnoreCase)
-               || configuredMcpUrl.Contains("plan.ntsa.uk", StringComparison.OrdinalIgnoreCase);
+               || configuredMcpUrl.Contains("plan-mcp.ntsa.uk", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string ResolvePlanMcpFromEnvironment()

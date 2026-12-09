@@ -318,7 +318,7 @@ static class Program
         // ---- 1. skills: hosted MCP only (no priority-mcp git clone) --------------
         Header("[1] Priority skills: " + LauncherSupport.HostedMcpUrl);
         swPhase.Restart();
-        Phase("skills_count", swPhase.ElapsedMilliseconds, extra: "source=mcp.ntsa.uk");
+        Phase("skills_count", swPhase.ElapsedMilliseconds, extra: "source=priority-mcp.ntsa.uk");
         Check(true, "skills from hosted MCP " + LauncherSupport.HostedMcpUrl + " (no priority-mcp git clone)");
         string? fomprep = null;
 
@@ -689,7 +689,7 @@ static class Program
             Phase("mcp_register", swPhase.ElapsedMilliseconds);
             swPhase.Restart();
             RemoveCloneSkillPaths();
-            Phase("skills_path", swPhase.ElapsedMilliseconds, extra: "source=mcp.ntsa.uk");
+            Phase("skills_path", swPhase.ElapsedMilliseconds, extra: "source=priority-mcp.ntsa.uk");
             if (!NoFuel)
             {
                 try { FuelCheck(); }
@@ -1413,7 +1413,7 @@ static class Program
     }
 
     // ------------------------------------------------------------------ grok config
-    // FR #669: default MCP is the hosted catalog at https://mcp.ntsa.uk/mcp. An existing
+    // FR #669: default MCP is the hosted catalog at https://priority-mcp.ntsa.uk/mcp. An existing
     // hosted URL must stay. Local stdio (node stdio.mjs / PriorityAgent.exe --mcp-catalog)
     // is only registered when --mcp-local or PRIORITY_AGENT_MCP_LOCAL opts in.
     static void EnsureGrokMcp(string grok, string? localClone)
@@ -2128,7 +2128,7 @@ PriorityAgent.exe [options]
                         Hours relaunch always uses the same chosen CLI.
   --mcp-local           opt into local stdio priority-catalog (node stdio.mjs or
                         PriorityAgent.exe --mcp-catalog). Default is the hosted MCP
-                        at https://mcp.ntsa.uk/mcp (FR #669). Env PRIORITY_AGENT_MCP_LOCAL=1
+                        at https://priority-mcp.ntsa.uk/mcp (FR #669). Env PRIORITY_AGENT_MCP_LOCAL=1
                         is the same opt-in. An existing hosted URL is never replaced
                         unless this flag/env is set.
   PRIORITY_AGENT_HOURS_JSON
