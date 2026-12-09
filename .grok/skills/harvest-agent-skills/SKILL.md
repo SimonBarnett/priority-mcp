@@ -371,4 +371,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When prepare messages include Priority program crashed, drop scraped FORMPREPERRS except open/getRows/no-rows meta rows; keep dump path in errors via mergeSdkCrashMessagesIntoErrors.
 <!-- harvest-tip:intake-in_ens_37dad5cadd30 -->
 - CHOSE-FIELD text is FORMCLTRIGTEXT; third sort literal fails prep on on-prem build; FORMPREPERRS /INSERT mislabel when prep.err cursor is FILL_CHOOSE_*
+<!-- harvest-tip:intake-in_ens_1c26cdabbd1a -->
+- When retargeting HostedMcpUrl, update docs/pri-03-mcp-ntsa-evidence.md in the same PR or FR743 config test fails before live smoke.
 <!-- harvest-lessons-eof -->
