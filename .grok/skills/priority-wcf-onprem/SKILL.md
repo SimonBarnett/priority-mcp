@@ -81,6 +81,26 @@ Do this in order. Stop when `UPD` is `N` and `LASTPREPDATE` has moved for that `
 
 `errors[].text` joins `MESSAGE` and `CMESSAGE` with no added space. Read that joined line. Also read `prep.err` when the joined line still ends mid-word.
 
+## Subform links that survived prepare on 2026-12-09
+
+The parent form is the header, `ZMED_RPTOUTPUT`. `ZMED_RPTPARAMS` and `ZMED_RPTLOG` are subforms of it. `ZMED_RPTLOGPAR` is a subform of `ZMED_RPTLOG`.
+
+What stayed after `prepare form --no-gate` on all four, with `formprepErrs: 0` and `EXECPREPLOCK.UPD=N`, `LASTPREPDATE` `20480290`:
+
+- `FORMLINKS`: header to parameters (`POS` 1), header to log (`POS` 2), log to log-parameters (`POS` 1).
+- `FORMJOINS`: parent `ID` to child `ID`, `TCOL` 0, `WEIGHT` 100.
+- `FORMCLMNSA` on each child `ID`: `DO` 0, `EXPR` `= :$$.ID`. Child `ID` columns `HIDE=H`, `EXPRESSION=Y`.
+
+What prep deleted, so do not ship it as the pattern:
+
+- `FORMJOINS.TCOL` set to the child column id. Prep removed the joins. Stock joins use `TCOL` 0 (seen on form 217 / parent 1215).
+- Joins with no `FORMLINKS` row. Prep removed those too. The expression rows stayed, which is not proof the join stayed.
+- A second join on `LOGID`. Prep of the log form removed it. The log automatic key is `ID` only. Do not add `LOGID` as a second A-key column.
+
+Full steps and the stock row shape: `docs/skill-sources/programming/FORM_SUBFORM_LINKS.md`.
+
+Query the lock as `[T$EXEC], UPD, LASTPREPDATE`. The column is not `EXEC`. Never SQL-update `UPD`.
+
 Worked before the dictionary was right:
 
 - Public host plus the `service.svc` path that returned HTTP 200 (`/wcf/wcf/service.svc` on that IIS site). Loopback and `/wcf/service.svc` did not log in.
