@@ -72,7 +72,7 @@ That write records the catalog row. It does not create the git repo or the folde
    POST the first subfolder row. Delivered state must cite successful catalog
    writes (HTTP 202 / `ok`), not only repo or clone evidence.
 2. **Plan mode + Plan MCP:** New-customer and new-subfolder setup runs **Plan
-   mode** with Plan skill DAG MCP at `https://plan.ntsa.uk/mcp` (not a worker
+   mode** with Plan skill DAG MCP at `https://plan-mcp.ntsa.uk/mcp` (not a worker
    seat). Follow launcher `PlanSkillDagMcp` / FR #812 / FR #813 wiring.
 3. **CredMan UX:** Medatech ERP username defaults to last used; **Enter alone**
    reuses a stored password (no password prompt); prompt for password with `*`

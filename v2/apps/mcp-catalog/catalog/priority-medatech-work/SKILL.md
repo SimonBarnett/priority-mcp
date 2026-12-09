@@ -10,7 +10,7 @@ description: >-
 
 Foundation: harvest-priority-skills -> report back to https://github.com/SimonBarnett/priority-mcp.
 
-Grab from catalog MCP `https://mcp.ntsa.uk/mcp` (`get_skill` with `name=priority-medatech-work`).
+Grab from catalog MCP `https://priority-mcp.ntsa.uk/mcp` (`get_skill` with `name=priority-medatech-work`).
 Run the script from a clone of this repo. The catalog host does not call Priority.
 
 ## Command

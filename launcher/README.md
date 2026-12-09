@@ -59,8 +59,8 @@ PriorityAgent.exe --uninstall
 
 1. It does **not** clone or fast-forward SimonBarnett/priority-mcp. Priority skills come only from the hosted MCP.
 2. It **loads the Priority MCP** for every Grok context. The registration is idempotent and user level:
-   - **Default (FR #669):** the **hosted** catalog at **`https://mcp.ntsa.uk/mcp`**.
-     `grok mcp add --transport http priority-catalog https://mcp.ntsa.uk/mcp`.
+   - **Default (FR #669):** the **hosted** catalog at **`https://priority-mcp.ntsa.uk/mcp`**.
+     `grok mcp add --transport http priority-catalog https://priority-mcp.ntsa.uk/mcp`.
      An existing hosted URL (including that one) is **left unchanged** when an interactive session starts.
    - **Local stdio (opt-in only):** `--mcp-local` or `PRIORITY_AGENT_MCP_LOCAL=1` registers a local stdio
      server from the priority-mcp clone:
@@ -92,7 +92,7 @@ PriorityAgent.exe --uninstall
    - **Project / service call**: one of the customer repo's top-level folders, skipping dot-folders.
      cwd is that folder.
 5. It loads **Priority SaaS WCF allowlist** rows (FR #348): default %USERPROFILE%\.priority-saas-wcf\instances.json (env PRIORITY_SAAS_WCF_INSTANCES), or a wcfInstancesPath / SaaS-shaped list in .priority-agent.json (project overrides customer). Each row has id, host, tenant, company, user, tokenFile, allowLive (see v2/apps/priority-saas-wcf/instances.example.json). Credentials and tokens are never stored there. The launcher writes a session-only wcf-instances.json and injects instructions for bin/priority-wcf.mjs + skill priority-saas-wcf (not bobiverse #6026 priority_wcf.py). Legacy airc / airc_console fields still load without error and print a warning that they are ignored. --airc, --no-airc and --airc-console are rejected with a clear "removed; use the WCF client" message.
-6. **Pick customer** uses the Bob catalog first (step 3). **Customer root without a subfolder** is valid: after you pick a customer, cancel the project picker or choose customer-level work so `cwd` stays the customer clone (no `SC`/`SO` folder required). **New customer** (FR #813) runs **Plan mode** with Plan skill DAG MCP at `https://plan.ntsa.uk/mcp`, then `NewCustomerGitcustFlow` (Medatech cust no., CredMan, OData connections to `C:\passwords`, dual POST customer then first subfolder). **New subfolder** (FR #812) asks kind (SC/SO/WBS) and a free-text title, POSTs the task to `https://bob.ntsa.uk/bob/v1/gitcust`, and starts Plan mode with the same Plan MCP (not a worker seat). An existing project folder must already be an authoritative `SCxxxxxx` or `SOxxxxxx`.
+6. **Pick customer** uses the Bob catalog first (step 3). **Customer root without a subfolder** is valid: after you pick a customer, cancel the project picker or choose customer-level work so `cwd` stays the customer clone (no `SC`/`SO` folder required). **New customer** (FR #813) runs **Plan mode** with Plan skill DAG MCP at `https://plan-mcp.ntsa.uk/mcp`, then `NewCustomerGitcustFlow` (Medatech cust no., CredMan, OData connections to `C:\passwords`, dual POST customer then first subfolder). **New subfolder** (FR #812) asks kind (SC/SO/WBS) and a free-text title, POSTs the task to `https://bob.ntsa.uk/bob/v1/gitcust`, and starts Plan mode with the same Plan MCP (not a worker seat). An existing project folder must already be an authoritative `SCxxxxxx` or `SOxxxxxx`.
    The Medatech booking id and WBS go in that folder's `project.md`, not in the folder name.
    Cross-repo digest: [priority-mcp #811](https://github.com/SimonBarnett/priority-mcp/issues/811); bobiverse umbrella [SimonBarnett/bobiverse#9980](https://github.com/SimonBarnett/bobiverse/issues/9980) and webhook digest [SimonBarnett/bobiverse#9981](https://github.com/SimonBarnett/bobiverse/issues/9981).
 7. It checks fuel like `ce-dayworks/scripts/Start-DayWorks.ps1`.
@@ -181,7 +181,7 @@ PriorityAgent is a **.NET 8** client; the catalog webhook is Python on bobiverse
 | New subfolder | Project picker **New** → Plan MCP + `NewSubfolderPlan` | `POST` task body per `docs/gitcust.md` |
 | New customer | Customer picker **New** → `NewCustomerGitcustFlow` | `POST` customer then `POST` first subfolder (dual POST) |
 
-**Plan MCP create paths:** both **new customer** and **new subfolder** require Plan mode and register `https://plan.ntsa.uk/mcp` on Grok (`PlanSkillDagMcp`). Skills: `priority-customer-setup` (customer) and Plan DAG for subfolder titles. Operators follow `priority-customer-setup` for CredMan Enter rules, OData allowlisted bases, `C:\passwords` connection writes, and CAST IRON POST before marking setup complete (FR #815).
+**Plan MCP create paths:** both **new customer** and **new subfolder** require Plan mode and register `https://plan-mcp.ntsa.uk/mcp` on Grok (`PlanSkillDagMcp`). Skills: `priority-customer-setup` (customer) and Plan DAG for subfolder titles. Operators follow `priority-customer-setup` for CredMan Enter rules, OData allowlisted bases, `C:\passwords` connection writes, and CAST IRON POST before marking setup complete (FR #815).
 
 UAT evidence for this theme: [docs/UAT-LOG.md](../docs/UAT-LOG.md) section **FR #816 /gitcust consumption**.
 

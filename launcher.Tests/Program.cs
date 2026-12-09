@@ -139,7 +139,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-635: PickList Down Enter selects first host and saves", TestFr635PickListSelectsAndSaves),
     ("FR-635: redirected numeric pick; Esc cancels", TestFr635RedirectedAndEsc),
     ("FR-635: Program wires /airc to AircSlashCommand", TestFr635ProgramWiresSlash),
-    ("FR-813: Plan MCP URL is plan.ntsa.uk", TestFr813PlanMcpPath),
+    ("FR-813: Plan MCP URL is plan-mcp.ntsa.uk", TestFr813PlanMcpPath),
     ("FR-813: CredMan Enter reuses stored password", TestFr813CredManEnterReuse),
     ("FR-813: CredMan typed username forces password prompt", TestFr813CredManTypedPassword),
     ("FR-813: OData writes only active connection rows", TestFr813ODataActiveRowsOnly),
@@ -1841,10 +1841,10 @@ static void TestFr618McpRegisterDoctorWired()
 static void TestFr669HostedMcpPreserved()
 {
     // Reproduce 17 Nov 2026 11:35 GMT / Europe/London: hosted URL present, interactive start.
-    const string hosted = "https://mcp.ntsa.uk/mcp";
+    const string hosted = "https://priority-mcp.ntsa.uk/mcp";
     const string localWant = @"C:\tools\node\node.exe C:\AI\priority-mcp\v2\apps\mcp-catalog\stdio.mjs";
     Assert(LauncherSupport.IsHostedMcpRegistration(hosted), "hosted URL detected");
-    Assert(LauncherSupport.IsHostedMcpRegistration("http https://mcp.ntsa.uk/mcp"), "transport-prefixed hosted");
+    Assert(LauncherSupport.IsHostedMcpRegistration("http https://priority-mcp.ntsa.uk/mcp"), "transport-prefixed hosted");
     Assert(!LauncherSupport.IsHostedMcpRegistration(localWant), "stdio is not hosted");
     Assert(LauncherSupport.DecideGrokMcpAction(hosted, localWant, preferLocal: false) == "keep-hosted",
         "hosted must stay when not opted into local (the regression)");
@@ -1858,7 +1858,7 @@ static void TestFr669HostedMcpPreserved()
         "matching local with opt-in is kept");
     Assert(LauncherSupport.PreferLocalMcpStdio("1"), "env 1 opts in");
     Assert(!LauncherSupport.PreferLocalMcpStdio(""), "empty env does not opt in");
-    Assert(LauncherSupport.HostedMcpUrl == "https://mcp.ntsa.uk/mcp", "default hosted constant");
+    Assert(LauncherSupport.HostedMcpUrl == "https://priority-mcp.ntsa.uk/mcp", "default hosted constant");
 }
 
 static void TestFr669EnsureGrokMcpSource()
@@ -1885,7 +1885,7 @@ static void TestFr669EnsureGrokMcpSource()
 
 static void TestFr1022McpAddSoftOkHelpers()
 {
-    const string hosted = "http https://mcp.ntsa.uk/mcp";
+    const string hosted = "http https://priority-mcp.ntsa.uk/mcp";
     string list = "priority-catalog: " + hosted + "\nother: x\n";
     Assert(LauncherSupport.ParseGrokMcpListValue(list, "priority-catalog") == hosted, "parse mcp list line");
     Assert(LauncherSupport.GrokMcpListShowsWantedRegistration(hosted, "register-hosted", ""), "hosted soft-ok");
@@ -1929,9 +1929,9 @@ static void TestMcpAccessDeniedConfigSoftOk()
 {
     Assert(LauncherSupport.IsMcpAddAccessDenied("Error: Access is denied. (os error 5)"), "access denied detect");
     Assert(!LauncherSupport.IsMcpAddAccessDenied("server already exists"), "other errors not access denied");
-    string toml = "[mcp_servers.teams]\nurl = \"https://example\"\n\n[mcp_servers.priority-catalog]\nurl = \"https://mcp.ntsa.uk/mcp\"\n";
-    Assert(LauncherSupport.ReadMcpUrlFromGrokConfigToml(toml, "priority-catalog") == "https://mcp.ntsa.uk/mcp", "config url");
-    Assert(LauncherSupport.SoftOkMcpDoctor(false, "https://mcp.ntsa.uk/mcp", "register-hosted", ""), "doctor soft-ok hosted");
+    string toml = "[mcp_servers.teams]\nurl = \"https://example\"\n\n[mcp_servers.priority-catalog]\nurl = \"https://priority-mcp.ntsa.uk/mcp\"\n";
+    Assert(LauncherSupport.ReadMcpUrlFromGrokConfigToml(toml, "priority-catalog") == "https://priority-mcp.ntsa.uk/mcp", "config url");
+    Assert(LauncherSupport.SoftOkMcpDoctor(false, "https://priority-mcp.ntsa.uk/mcp", "register-hosted", ""), "doctor soft-ok hosted");
     Assert(!LauncherSupport.SoftOkMcpDoctor(false, "", "register-hosted", ""), "doctor hard-fail when missing");
 }
 
@@ -1953,7 +1953,7 @@ static void TestFr1026McpAddConfigLockRetry()
     string list = "";
     Assert(LauncherSupport.ShouldRetryGrokMcpAdd(1, "Access is denied", list, "priority-catalog", "register-hosted", ""), "retry when missing");
     Assert(!LauncherSupport.ShouldRetryGrokMcpAdd(0, "", list, "priority-catalog", "register-hosted", ""), "no retry on success");
-    const string hosted = "http https://mcp.ntsa.uk/mcp";
+    const string hosted = "http https://priority-mcp.ntsa.uk/mcp";
     Assert(!LauncherSupport.ShouldRetryGrokMcpAdd(1, "Access is denied", "priority-catalog: " + hosted, "priority-catalog", "register-hosted", ""),
         "no retry when soft-ok would apply");
 }
@@ -2197,7 +2197,7 @@ static void TestFr812PlanSeat()
     Assert(brief.Contains("not a generic worker seat", StringComparison.Ordinal), "not a worker seat");
     Assert(!brief.Contains("ask Simon what to work on", StringComparison.Ordinal), "not the generic worker prompt");
     var args = NewSubfolderPlan.GrokAddPlanMcpArgs();
-    Assert(args.Contains(NewSubfolderPlan.PlanMcpUrl), "grok mcp add targets plan.ntsa.uk");
+    Assert(args.Contains(NewSubfolderPlan.PlanMcpUrl), "grok mcp add targets plan-mcp.ntsa.uk");
     Assert(args.Contains(NewSubfolderPlan.PlanMcpName), "mcp name is plan");
     Assert(!args.Any(a => a.Contains("worker", StringComparison.OrdinalIgnoreCase)), "argv is not a worker seat");
 }
@@ -2577,7 +2577,7 @@ static void DeleteTempDirectory(string path)
 
 static void TestFr813PlanMcpPath()
 {
-    Assert(PlanSkillDagMcp.PlanMcpUrl.Contains("plan.ntsa.uk", StringComparison.Ordinal), "plan url");
+    Assert(PlanSkillDagMcp.PlanMcpUrl.Contains("plan-mcp.ntsa.uk", StringComparison.Ordinal), "plan url");
     Assert(PlanSkillDagMcp.UsesPlanMcp(PlanSkillDagMcp.PlanMcpUrl, planMode: true), "plan mode + mcp");
     Assert(!PlanSkillDagMcp.UsesPlanMcp(PlanSkillDagMcp.PlanMcpUrl, planMode: false), "plan mode off");
 }
@@ -2726,7 +2726,7 @@ static void TestFr815CustomerSetupCastIronPost()
     string text = File.ReadAllText(skill);
     Assert(text.Contains("CAST IRON - POST `/gitcust` before done", StringComparison.Ordinal), "CAST IRON heading");
     Assert(text.Contains("POST before completion", StringComparison.OrdinalIgnoreCase), "POST before completion");
-    Assert(text.Contains("plan.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
+    Assert(text.Contains("plan-mcp.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
     Assert(text.Contains("Enter alone", StringComparison.OrdinalIgnoreCase), "CredMan Enter");
     Assert(text.Contains("credmanUserLogin", StringComparison.Ordinal), "session CredMan hours");
     Assert(text.Contains("active", StringComparison.OrdinalIgnoreCase) && text.Contains(@"C:\passwords", StringComparison.Ordinal), "passwords active rows");
@@ -2760,7 +2760,7 @@ static void TestFr816ReadmeGitcustDocs()
     Assert(path is not null, "launcher/README.md not found");
     string text = File.ReadAllText(path);
     Assert(text.Contains("Bob `/gitcust` client", StringComparison.Ordinal), "gitcust section");
-    Assert(text.Contains("plan.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
+    Assert(text.Contains("plan-mcp.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
     Assert(text.Contains("bobiverse#9980", StringComparison.Ordinal) && text.Contains("bobiverse#9981", StringComparison.Ordinal), "parent digests");
     Assert(text.Contains("dual POST", StringComparison.OrdinalIgnoreCase), "dual POST");
 }

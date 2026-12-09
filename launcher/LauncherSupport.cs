@@ -6,7 +6,7 @@ public static class LauncherSupport
     public const int MaxWindowsCommandLineLength = 32_000;
 
     /// <summary>Default hosted Priority MCP (FR #669). Interactive start must preserve this URL.</summary>
-    public const string HostedMcpUrl = "https://mcp.ntsa.uk/mcp";
+    public const string HostedMcpUrl = "https://priority-mcp.ntsa.uk/mcp";
 
     /// <summary>FR #669: true when PRIORITY_AGENT_MCP_LOCAL / --mcp-local opts into local stdio.</summary>
     public static bool PreferLocalMcpStdio(string? envOrFlag)
@@ -22,7 +22,7 @@ public static class LauncherSupport
         if (t.Length == 0) return false;
         if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return true;
         if (t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return true;
-        // grok mcp list may prefix transport, e.g. "http https://mcp.ntsa.uk/mcp"
+        // grok mcp list may prefix transport, e.g. "http https://priority-mcp.ntsa.uk/mcp"
         if (t.Contains("https://", StringComparison.OrdinalIgnoreCase)) return true;
         if (t.Contains("http://", StringComparison.OrdinalIgnoreCase)) return true;
         return false;
