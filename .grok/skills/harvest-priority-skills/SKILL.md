@@ -1,15 +1,30 @@
 ---
 name: harvest-priority-skills
 description: >
-  Promote repeatable Priority-generic formprep / hours / UAT / Priority MCP
-  playbooks into SimonBarnett/priority-mcp (catalog + docs/skill-sources +
-  optional .grok/skills). Nothing that requires a Clarkson Evans Priority
-  installation. Use when you learn a new Priority procedure, or the user says
-  harvest skills, /harvest-priority-skills, CAST IRON harvest, honesty box.
-  AUTOMATIC same-turn. Does not dispatch product builds.
+  CAST IRON: /harvest files issues, feature requests, skills, and tools
+  through Bob intake for SimonBarnett/priority-mcp. When other agent MCPs
+  are loaded, /harvest also runs each of their harvest skills. Priority-generic
+  formprep, hours, UAT, and Priority MCP playbooks only. Use for harvest
+  skills, /harvest-priority-skills, or the honesty box. AUTOMATIC same-turn.
 ---
 
 # Harvest Priority skills (`priority-mcp`)
+
+## `/harvest` when several MCPs are loaded
+
+`/harvest` runs this skill. When bob-mcp, jeeves-mcp, or plan-mcp is also loaded, run each of those harvest skills in the same turn. Each filing uses that MCP's own `-Repo`. Do not stop after the first intake. This skill still files only `SimonBarnett/priority-mcp`.
+
+```powershell
+.\scripts\Report-BobiverseIntakeIssue.ps1 -Repo SimonBarnett/priority-mcp -Kind issue -Title "short title" -Body "what / where / evidence / fix"
+.\scripts\Report-BobiverseIntakeIssue.ps1 -Repo SimonBarnett/priority-mcp -Kind fr -Title "short title" -Body "goal / deliverable / test"
+.\scripts\Report-BobiverseIntakeIssue.ps1 -Repo SimonBarnett/priority-mcp -Kind skill -Title "skill: book name" -Body "trigger, steps, owner"
+.\scripts\Report-BobiverseIntakeIssue.ps1 -Repo SimonBarnett/priority-mcp -Kind issue -Title "tool: name" -Body "what the tool does, where it lives, gap or fix"
+.\scripts\Invoke-BobiverseHarvest.ps1 -Repo SimonBarnett/priority-mcp -Summary "..." -Lesson "..." -Flush
+```
+
+The repo wrapper `tools\Report-FomprepIntakeIssue.ps1` defaults `-Repo` to `SimonBarnett/priority-mcp` and posts the same intake. Pass `-Kind issue`, `fr`, `skill`, or `harvest`. There is no `tool` kind.
+
+`POST https://bob.ntsa.uk/bob/v1/intake`. A pull request does not replace the intake line.
 
 Remote: `https://github.com/SimonBarnett/priority-mcp`.
 
@@ -47,9 +62,7 @@ skill harvest. Empty harvest: **no git commit**.
 
 ### CAST IRON - Bobiverse intake (same-turn file path)
 
-When push/PR fails, or when filing issue|fr|skill|harvest gaps without a ready
-patch, POST to Bobiverse intake in the **same turn** before idle (no GitHub
-account required; offline payloads queue and retry):
+Every issue, feature request, skill, and tool for this MCP goes through Bob intake in the **same turn**, including when a branch and pull request also open. Intake is not a fallback. No GitHub account is required. Offline payloads queue and retry.
 
 `POST https://bob.ntsa.uk/bob/v1/intake` with payload
 `repo=SimonBarnett/priority-mcp` (and `kind` = `issue` | `fr` | `skill` |
@@ -65,9 +78,7 @@ tools\Invoke-FomprepHarvest.ps1 -Summary "..." -Lesson "..."
 tools\Invoke-FomprepHarvest.ps1 -Flush
 ```
 
-Branch + PR remains preferred for playbook landings. Intake is **mandatory**
-when a PR cannot open and for Priority-generic issue/FR gaps. Never put secrets
-in filings. Dual-mode CWD vs referred skillbook: `docs/skillbook-referral.md`.
+A branch and pull request may still land the playbook text. Intake remains mandatory in the same turn. Never put secrets in filings. Dual-mode CWD vs referred skillbook: `docs/skillbook-referral.md`.
 
 ## Scan
 
