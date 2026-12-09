@@ -32,7 +32,7 @@ export function SiteFrame(props: {
           {NAV.map((item) => (
             <a key={item.href} href={item.href}>{item.label}</a>
           ))}
-          <a href={props.github}>GitHub</a>
+          <a className="git-mark" href={props.github} aria-label="Git repository"><img src="https://bob.ntsa.uk/assets/agents/github-mark.png" alt="" width={20} height={20} /></a>
         </nav>
       </header>
       {props.children}
