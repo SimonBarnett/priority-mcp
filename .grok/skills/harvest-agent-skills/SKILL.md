@@ -375,4 +375,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When retargeting HostedMcpUrl, update docs/pri-03-mcp-ntsa-evidence.md in the same PR or FR743 config test fails before live smoke.
 <!-- harvest-tip:intake-in_ens_a30483d60cf3 -->
 - Fleet SiteFrame nav: Home href should be https://bob.ntsa.uk/ like Fleet item; do not use relative / on hosted catalog.
+<!-- harvest-tip:intake-in_ens_87834ca3c46b -->
+- FORMCLTRIG row required; search needs LIKE percent; client runs system\prep\d{exec}.prp; USER column is T$USER; identity key needs INDEXES type A; WINACTIVF -x writes the file after inputs are assigned.
 <!-- harvest-lessons-eof -->
