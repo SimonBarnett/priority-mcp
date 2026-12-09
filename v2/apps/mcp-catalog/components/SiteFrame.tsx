@@ -1,15 +1,8 @@
 import type { ReactNode } from 'react';
 
-const NAV = [
-  { href: 'https://bob.ntsa.uk/', label: 'Fleet' },
-  { href: 'https://bob.ntsa.uk/downloads', label: 'Downloads' },
-  { href: 'https://bob.ntsa.uk/jeeves/commands', label: 'Commands' },
-  { href: 'https://bob.ntsa.uk/jeeves', label: 'Jeeves' },
-  { href: 'https://priority-mcp.ntsa.uk/', label: 'Priority MCP' },
-  { href: 'https://plan-mcp.ntsa.uk/', label: 'Plan Agent' },
-  { href: 'https://jeeves-mcp.ntsa.uk/', label: 'Jeeves MCP' },
-  { href: 'https://bob-mcp.ntsa.uk/', label: 'Bob MCP' },
-];
+const HOME = 'https://bob.ntsa.uk/assets/nav/home.svg';
+const DOWNLOADS = 'https://bob.ntsa.uk/assets/nav/downloads.svg';
+const GITHUB = 'https://bob.ntsa.uk/assets/agents/github-mark.png';
 
 export function SiteFrame(props: {
   host: string;
@@ -28,11 +21,15 @@ export function SiteFrame(props: {
           </span>
         </a>
         <nav className="nav" aria-label="Primary">
-          <a href="https://bob.ntsa.uk/">Home</a>
-          {NAV.map((item) => (
-            <a key={item.href} href={item.href}>{item.label}</a>
-          ))}
-          <a className="git-mark" href={props.github} aria-label="Git repository"><img src="https://bob.ntsa.uk/assets/agents/github-mark.png" alt="" width={20} height={20} /></a>
+          <a href="https://bob.ntsa.uk/" aria-label="Home">
+            <img src={HOME} alt="Home" width={22} height={22} />
+          </a>
+          <a href="https://bob.ntsa.uk/downloads" aria-label="Downloads">
+            <img src={DOWNLOADS} alt="Downloads" width={22} height={22} />
+          </a>
+          <a href={props.github} aria-label="Git repository">
+            <img src={GITHUB} alt="GitHub" width={22} height={22} />
+          </a>
         </nav>
       </header>
       {props.children}
