@@ -50,6 +50,28 @@ MAILMSG 5 TO USER :USER DATA :OUT;
 
 **Excel** report export is a different program path: `WINACTIVF … '-X', '<path-without-suffix>', <TEMPLATE>` (SDK). Do not expect WINHTML `-pdf` / `-m` / `-o` to produce `.xls` / `.xlsx`. If the procedure must hand the user an Excel file via DOWNLOAD, write with the Excel exporter and still place the file where DOWNLOAD / MAILMSG can see it (mail dir when that is the delivery step).
 
+## Standard report HTML (TYPE=R)
+
+`WINHTML` / `WINHTMLH` render HTML *procedures* (document steps such as `-d` plus a document name). They do not render a standard report.
+
+| Attempt | Result |
+|---------|--------|
+| `EXECUTE WINHTMLH '<report>'` | 213-byte page "Press F5 to refresh the page." Synchronous execute does not return. `EXECUTE BACKGROUND` returns and the stub is not replaced. |
+| `WINACTIVF '-H'` | Procedure error: Illegal Option : H |
+| `WINACTIVF '-o'` | Accepted, no file |
+| `WINACTIVF '-x'` | Tab text export |
+| Web `ProcNewReport` display modes when `englishHTML` is 0 | Fixed-width text under netfiles, not HTML |
+| Web mode `H` while a variable the report SQL reads is null | Empty error. Debug trace shows the variable as `\0` |
+
+The file the report engine writes is UTF-16 HTML (`FF FE`, `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01`). Produce it like this:
+
+1. In the calling procedure, assign every variable the report query reads. A shell (`WINACTIVF`, `WINHTMLH`) does not share those variables.
+2. Add a `PROGRAMS` step whose `EXECRUN` is the report `T$EXEC`.
+3. On that step, `PROGPARAM` for the report's ASCII output parameter (often `O1`) has `EXPR` `OUTPUT` with no quotes. Repeat the report's other inputs with an empty `EXPR` so they take the procedure variables of the same name.
+4. Run the procedure until that report step. The engine writes `e*o1` under the Priority tmp directory. Copy it to `../../system/mail/<name>.html` when a later DOWNLOAD or mail step must see it.
+
+An `INSERT` into a non-IDENTITY table raises SQL 8106 (`SET IDENTITY_INSERT`). The Web SDK stops on that message, so a report step later in the same procedure never runs.
+
 ## Related
 
 - SDK document execution: `docs/skill-sources/medatech-network/sop/SDK for Priority.md` (WINHTML `-pdf` / `-m` / `-o`, MAILMSG `DATA`)
