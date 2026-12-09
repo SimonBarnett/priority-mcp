@@ -1,5 +1,7 @@
 # Skill harvest log
 
+- 2026-12-09: **harvest-agent-skills** — when retargeting `LauncherSupport.HostedMcpUrl`, update `docs/pri-03-mcp-ntsa-evidence.md` in the same PR or `tests/test_fr743_mcp_ntsa.py::test_fr743_config_points_at_hosted_mcp` fails before live smoke (MRB #1088 intake `in_ens_1c26cdabbd1a`).
+
 - 2026-12-09: subform links that survived Form Prep. Parent is the header. `FORMLINKS (FATFORM, SONFORM, POS)` plus `FORMJOINS` `TCOL=0` `WEIGHT=100` and `FORMCLMNSA` `= :$$.ID`. `TCOL` set to the column id, or joins with no `FORMLINKS` row, were deleted by prep. A second `LOGID` join did not survive. Four forms stayed `UPD=N`, `LASTPREPDATE` 20480290. Authority `FORM_SUBFORM_LINKS.md`.
 
 - 2026-12-08: FR #1080 — column CHOOSE-FIELD in **FORMCLTRIGTEXT**; two-column CHOOSE query on on-prem build; FORMPREPERRS `/INSERT` mislabel when `prep.err` cursor is `FILL_CHOOSE_*`. Authority `FORM_PREP_CHOOSE_FIELD.md`; **priority-wcf-onprem** / **priority-formprep**; `form-prep-errmsg-hint.mjs` relabel in prepare walk.
