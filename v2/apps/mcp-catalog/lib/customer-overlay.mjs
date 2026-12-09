@@ -1,7 +1,7 @@
 /**
  * FR #362 / #354 acceptance #8: agent-side customer overlay merge.
  *
- * Public mcp.ntsa.uk resolve_skills stays generic-only. Customer lessons/skills
+ * Public priority-mcp.ntsa.uk resolve_skills stays generic-only. Customer lessons/skills
  * live in the customer repo (root + SO/SC folder) and are merged locally.
  * Overlay bodies must never appear in MCP request payloads.
  */
@@ -60,7 +60,7 @@ export function assertPublicSafeArgs(args, forbiddenSubstrings = []) {
 
 /**
  * Normalize a public MCP base or tools URL to the POST /mcp endpoint.
- * Accepts https://mcp.ntsa.uk or https://mcp.ntsa.uk/mcp (either form).
+ * Accepts https://priority-mcp.ntsa.uk or https://priority-mcp.ntsa.uk/mcp (either form).
  */
 export function normalizeMcpToolsUrl(url) {
   let u = String(url || '').trim().replace(/\/+$/, '');
@@ -259,7 +259,7 @@ export function mergeResolve(publicResult, overlay, opts = {}) {
       includedLessons: overlayLessons.length,
     },
     note:
-      'Overlay merged locally. Customer overlay content is never sent to mcp.ntsa.uk; only task (+limits) go to resolve_skills.',
+      'Overlay merged locally. Customer overlay content is never sent to priority-mcp.ntsa.uk; only task (+limits) go to resolve_skills.',
   };
 }
 

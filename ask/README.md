@@ -44,7 +44,7 @@ See `docs/ask/cursor-context-bundle.md`.
 
 ## Cursor Cloud dispatch (FR #876)
 
-Session envelope: Priority MCP pinned to `https://mcp.ntsa.uk/mcp`, model from `AskCursorModel`:
+Session envelope: Priority MCP pinned to `https://priority-mcp.ntsa.uk/mcp`, model from `AskCursorModel`:
 
 ```python
 from ask_ntsa.config import load_ask_config

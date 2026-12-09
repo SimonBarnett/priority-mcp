@@ -27,7 +27,7 @@ Vision: [feature-request-ask-ntsa-2026-11-26.md](./feature-request-ask-ntsa-2026
 | D1 | #873 | FR: Include internal + customer text; redaction tests |
 | D2 | #874 | FR: Read Cursor model from web.config (fail closed) |
 | D2 | #875 | FR: Build Cursor Cloud context bundle from D1 JSON |
-| D2 | #876 | FR: Cursor session loads mcp.ntsa.uk with configured model |
+| D2 | #876 | FR: Cursor session loads priority-mcp.ntsa.uk with configured model |
 | D2 | #877 | FR: Require bob-sofa SOFA skill (Depends-on #9143) |
 | D2 | #878 | FR: Search https://prioritysoftware.github.io/ only |
 | D2 | #879 | FR: Capture agent output schema fix + clarifying questions |

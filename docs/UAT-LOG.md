@@ -54,7 +54,7 @@ Live chair GET against production `/gitcust` not exercised on this seat (offline
 | PRI-01..08 | prior Priority Agent client gates | PASS | prior pins still green in 40 Test-*.ps1 |
 | V7 | Form Prep EXECPREPLOCK/LASTPREPDATE live | SKIP | No C:\passwords\priority-mcp-connections.txt on flamingo; not CE-PRIORITY-DEV1. Same class as prior UATs. Not filed. |
 
-Root `tests/Test-*.ps1`: **40 PASS**, 0 FAIL. `tests/test_*.py`: **8 passed**. Catalog PASS. launcher.Tests: **116 PASS** exit 0. mcp.ntsa.uk initialize HTTP 200 (mcp-priority 1.1.1).
+Root `tests/Test-*.ps1`: **40 PASS**, 0 FAIL. `tests/test_*.py`: **8 passed**. Catalog PASS. launcher.Tests: **116 PASS** exit 0. priority-mcp.ntsa.uk initialize HTTP 200 (mcp-priority 1.1.1).
 
 ## Release
 
@@ -81,7 +81,7 @@ none
 |----|-----------|--------|----------|
 | PRI-01 | model/context/effort start settings | PASS | tests/Test-Fr738-Pri01Settings.ps1 exit 0 |
 | PRI-02 | no-token dialog + quit | PASS | tests/test_pri02_no_token_gate.py (pytest suite) |
-| PRI-03 | skills from mcp.ntsa.uk | PASS | POST https://mcp.ntsa.uk/mcp initialize HTTP 200 serverInfo mcp-priority 1.1.1 |
+| PRI-03 | skills from priority-mcp.ntsa.uk | PASS | POST https://priority-mcp.ntsa.uk/mcp initialize HTTP 200 serverInfo mcp-priority 1.1.1 |
 | PRI-04 | harvest → priority-mcp via bob intake | PASS | pytest suite includes harvest-repo pin |
 | PRI-05 | MSI gaps vs launcher-v2.0.0 | PASS (N/A recorded) | docs/pri-05-msi-gaps-vs-launcher-v2.md; prior cycle |
 | PRI-07 | reuse launcher/priority.ico | PASS | pytest suite |

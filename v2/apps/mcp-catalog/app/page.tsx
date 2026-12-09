@@ -121,7 +121,7 @@ export default async function Home() {
           <a href="https://bob.ntsa.uk">bob.ntsa.uk</a>
         </li>
         <li>
-          <a href="https://plan.ntsa.uk">Sibling: Plan catalog plan.ntsa.uk</a>
+          <a href="https://plan-mcp.ntsa.uk">Sibling: Plan catalog plan-mcp.ntsa.uk</a>
         </li>
       </ul>
     </>

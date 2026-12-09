@@ -16,7 +16,7 @@ Produces JSON with:
 |-----|-----|---------|
 | `dispatch.model` | #874 | `AskCursorModel` from web.config (fail closed) |
 | `dispatch.context_bundle` | #875 | D1 SC context without secrets |
-| `dispatch.mcp_servers[].url` | #876 | Pinned `https://mcp.ntsa.uk/mcp` |
+| `dispatch.mcp_servers[].url` | #876 | Pinned `https://priority-mcp.ntsa.uk/mcp` |
 | `sofa` | #877 | Requires skill `bob-sofa` (Depends-on bobiverse#9143) |
 | `sdk_search_url` | #878 | Only when `--sdk-search-url` passes allowlist |
 

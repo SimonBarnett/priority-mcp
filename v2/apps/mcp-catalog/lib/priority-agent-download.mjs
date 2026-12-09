@@ -1,5 +1,5 @@
 /**
- * FR #607: resolve the current PriorityAgent.exe download for mcp.ntsa.uk home.
+ * FR #607: resolve the current PriorityAgent.exe download for priority-mcp.ntsa.uk home.
  *
  * Latest-selection policy (document in PR):
  * 1. Walk GitHub releases for SimonBarnett/priority-mcp newest-first (API default),

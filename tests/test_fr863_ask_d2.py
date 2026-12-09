@@ -114,7 +114,7 @@ def test_fr876_mcp_origin_and_model_from_config():
     assert dispatch["model"] == "pin-test-model"
     assert dispatch["mcp_servers"][0]["origin"] == MCP_NTSA_ORIGIN
     assert dispatch["mcp_servers"][0]["url"] == MCP_NTSA_MCP_URL
-    assert MCP_NTSA_ORIGIN == "https://mcp.ntsa.uk"
+    assert MCP_NTSA_ORIGIN == "https://priority-mcp.ntsa.uk"
 
 
 def test_fr877_sofa_depends_on_9143():

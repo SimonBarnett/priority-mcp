@@ -1,5 +1,5 @@
 /**
- * FR #606 links stay. FR #731 replaces the card chrome with plan.ntsa.uk document formatting.
+ * FR #606 links stay. FR #731 replaces the card chrome with plan-mcp.ntsa.uk document formatting.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ test('fr606 home links bob.ntsa.uk and priority-mcp GitHub', () => {
   assert.match(page, /GitHub/);
 });
 
-test('fr731 home uses plan.ntsa.uk document formatting', () => {
+test('fr731 home uses plan-mcp.ntsa.uk document formatting', () => {
   assert.match(css, /max-width:\s*44rem/);
   assert.match(css, /FR #731/);
   assert.match(page, /className="meta"/);

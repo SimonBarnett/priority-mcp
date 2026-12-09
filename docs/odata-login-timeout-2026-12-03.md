@@ -23,7 +23,7 @@ loaded customers.
 ```
 12:31:13 Priority Agent launcher 2.0.13
 12:31:13 === start args: --model grok-4.7 --context 256 --effort low
-12:31:13 [PASS] skills from hosted MCP https://mcp.ntsa.uk/mcp (no priority-mcp git clone)
+12:31:13 [PASS] skills from hosted MCP https://priority-mcp.ntsa.uk/mcp (no priority-mcp git clone)
 12:31:20 OData https://priority.medatecherp.co.uk
 12:31:20 Priority company live
 12:32:20 ERROR OData connection failed: The request was canceled due to the configured HttpClient.Timeout of 60 seconds elapsing.

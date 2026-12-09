@@ -13,7 +13,7 @@
 | PRI-04 | P4 | [#740](https://github.com/SimonBarnett/priority-mcp/issues/740) | Harvest → priority-mcp via bob intake | `docs/feature-request-priority-harvest-priority-mcp-2026-11-21.md` |
 | PRI-07 | P4 | [#741](https://github.com/SimonBarnett/priority-mcp/issues/741) | Reuse existing priority icon | `docs/feature-request-priority-icon-reuse-2026-11-21.md` |
 | PRI-05 | P4 | [#742](https://github.com/SimonBarnett/priority-mcp/issues/742) | Standalone MSI gaps vs brief | `docs/feature-request-priority-msi-gaps-vs-brief-2026-11-21.md` |
-| PRI-03 | P4 | [#743](https://github.com/SimonBarnett/priority-mcp/issues/743) | Priority skills from mcp.ntsa.uk | `docs/feature-request-priority-skills-mcp-ntsa-2026-11-21.md` |
+| PRI-03 | P4 | [#743](https://github.com/SimonBarnett/priority-mcp/issues/743) | Priority skills from priority-mcp.ntsa.uk | `docs/feature-request-priority-skills-mcp-ntsa-2026-11-21.md` |
 | PRI-08 | P5 | [#744](https://github.com/SimonBarnett/priority-mcp/issues/744) | Vendor contract doc for bob-ear | `docs/feature-request-priority-vendor-contract-bob-ear-2026-11-21.md` |
 
 ## Notes
