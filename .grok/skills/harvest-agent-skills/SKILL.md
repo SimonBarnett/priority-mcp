@@ -408,4 +408,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Launcher FR that changes WithWait label strings must update FR-618 hostile pins in same PR or validate fails; never merge before Wait-PrLauncherValidate SUCCESS
 <!-- harvest-tip:intake-in_ens_8fe89acc7686 -->
 - Launcher `*.md`-only PRs may never get a `validate` status row; `Wait-PrLauncherValidate.PathGate.ps1` SKIP plus `launcher-release.yml` paths-ignore for `launcher/**/*.md` (FR #1152; do not TIMEOUT waiting)
+<!-- harvest-tip:intake-in_ens_854c2fc468a1 -->
+- WCF proc inputOptions sends the 1-based option index, not the CHOOSE EXPR, so FORMPREP Selected Forms never sets CHO=8 and the form-name step is skipped. prepare form --no-gate (FORMPREPDRCT2 RMFORMPREP -T) can rewrite the .p and set EXECPREPLOCK.UPD=N while the web client still says the form is unprepared. Do not SQL-set UPD=N to fake a prepare. --inputs applies only to the first inputFields step and must be a flat JSON file.
 <!-- harvest-lessons-eof -->
