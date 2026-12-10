@@ -37,15 +37,27 @@ public sealed class SystemConsolePickIO : IConsolePickIO
     public bool TryBeginMenu(int lineCount, out int top, out int width)
     {
         top = width = 0;
-        if (Console.IsInputRedirected || Console.IsOutputRedirected ||
+        // A real console uses the arrow selector. Output-redirected and "list taller than the
+        // window" used to drop customer, task, and Retry/Cancel back to "Pick [1-n]".
+        if (Console.IsInputRedirected ||
             (!OperatingSystem.IsWindows() &&
              string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TERM"))) ||
             Environment.GetEnvironmentVariable("TERM") == "dumb")
             return false;
         try
         {
-            width = Console.WindowWidth;
-            if (width < 8 || lineCount >= Console.WindowHeight)
+            width = Math.Max(Console.WindowWidth, 8);
+            int wantH = lineCount + 2;
+            if (wantH > Console.WindowHeight)
+            {
+                int bufW = Math.Max(Console.BufferWidth, width);
+                int bufH = Math.Max(Console.BufferHeight, wantH);
+                Console.SetBufferSize(bufW, bufH);
+                int winH = Math.Min(wantH, Math.Max(1, Console.LargestWindowHeight));
+                int winW = Math.Min(Math.Max(width, Console.WindowWidth), Console.LargestWindowWidth);
+                Console.SetWindowSize(Math.Max(8, winW), Math.Max(1, winH));
+            }
+            if (lineCount >= Console.WindowHeight)
                 return false;
             var position = Console.GetCursorPosition();
             Console.SetCursorPosition(position.Left, position.Top);
