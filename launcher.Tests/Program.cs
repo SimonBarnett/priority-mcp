@@ -1,4 +1,7 @@
 using PriorityAgent;
+using PriorityShell.Writer;
+using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -170,6 +173,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
     ("FR-1016: systemprofile USERPROFILE falls back to HOMEDRIVE+HOMEPATH", TestFr1016SystemProfileFallback),
     ("FR-1016: systemprofile LOCALAPPDATA uses profile AppData\\Local", TestFr1016LocalAppDataNotSystemProfile),
+    ("ShellFixtures: golden shell-writer texts match SHA256SUMS", TestShellFixturesSha256),
+    ("ShellGrammar: DBI and BRING specs emit FF FE envelope text", TestShellGrammar),
+    ("ShellWriterCli: priority-shell.exe writes golden and prints JSON", TestShellWriterCli),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3018,6 +3024,114 @@ static string? FindRepoFilePath(params string[] parts)
             return path;
     }
     return null;
+}
+
+static string ShellWriterFixtureDir()
+{
+    string fromOutput = Path.Combine(AppContext.BaseDirectory, "fixtures", "shell-writer");
+    if (Directory.Exists(fromOutput))
+        return fromOutput;
+    string? golden = FindRepoFilePath("tests", "fixtures", "shell-writer", "dbi-min.txt");
+    Assert(golden is not null, "shell-writer fixtures missing");
+    return Path.GetDirectoryName(golden)!;
+}
+
+static string FindPriorityShellExe()
+{
+    string besideTests = Path.Combine(AppContext.BaseDirectory, "priority-shell.exe");
+    if (File.Exists(besideTests))
+        return besideTests;
+    string? fromRepo = FindRepoFilePath("launcher", "shell-writer-cli", "bin", "Release", "net8.0", "priority-shell.exe");
+    Assert(fromRepo is not null, "priority-shell.exe not built; dotnet build launcher/shell-writer-cli");
+    return fromRepo;
+}
+
+static void TestShellGrammar()
+{
+    string dir = ShellWriterFixtureDir();
+    foreach (string name in new[] { "dbi-min", "bring-min" })
+    {
+        string specJson = File.ReadAllText(Path.Combine(dir, name + ".spec.json"));
+        string golden = File.ReadAllText(Path.Combine(dir, name + ".txt")).Replace("\r\n", "\n").Replace("\r", "\n");
+        ShellSpec spec = ShellSpec.ParseJson(specJson);
+        string actual = ShellGrammar.WriteEnvelopeText(spec).Replace("\r\n", "\n").Replace("\r", "\n");
+        Assert(actual == golden, name + " envelope text differs from golden");
+        byte[] bytes = ShellGrammar.WriteEnvelopeBytes(spec);
+        Assert(bytes.Length >= 2 && bytes[0] == ShellGrammar.Utf16LeBom0 && bytes[1] == ShellGrammar.Utf16LeBom1,
+            name + " bytes must start FF FE");
+    }
+}
+
+static void TestShellWriterCli()
+{
+    string dir = ShellWriterFixtureDir();
+    string exe = FindPriorityShellExe();
+    string root = NewTemp();
+    try
+    {
+        foreach (string name in new[] { "dbi-min", "bring-min" })
+        {
+            string specPath = Path.Combine(dir, name + ".spec.json");
+            string outPath = Path.Combine(root, name + ".sh");
+            string golden = File.ReadAllText(Path.Combine(dir, name + ".txt")).Replace("\r\n", "\n").Replace("\r", "\n");
+            var psi = new ProcessStartInfo(exe, $"--spec \"{specPath}\" --out \"{outPath}\"")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("start priority-shell");
+            string stdout = proc.StandardOutput.ReadToEnd();
+            string stderr = proc.StandardError.ReadToEnd();
+            proc.WaitForExit();
+            Assert(proc.ExitCode == 0, name + " exit " + proc.ExitCode + " stderr=" + stderr);
+            Assert(!string.IsNullOrWhiteSpace(stdout) && stdout.TrimStart().StartsWith('{'), name + " stdout must be JSON");
+            using JsonDocument doc = JsonDocument.Parse(stdout.Trim());
+            Assert(doc.RootElement.GetProperty("upgradeId").GetString()?.Length > 0, "upgradeId");
+            Assert(doc.RootElement.GetProperty("bytes").GetInt32() > 2, "bytes");
+            Assert(doc.RootElement.GetProperty("sha256").GetString()?.Length == 64, "sha256");
+            byte[] fileBytes = File.ReadAllBytes(outPath);
+            Assert(fileBytes[0] == ShellGrammar.Utf16LeBom0 && fileBytes[1] == ShellGrammar.Utf16LeBom1, name + " file BOM");
+            Assert(fileBytes.Length > 2, name + " file too short");
+            string decoded = Encoding.Unicode.GetString(fileBytes, 2, fileBytes.Length - 2)
+                .Replace("\r\n", "\n").Replace("\r", "\n");
+            Assert(decoded == golden, name + " decoded text differs from golden");
+        }
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestShellFixturesSha256()
+{
+    string dir = ShellWriterFixtureDir();
+    string sumsPath = Path.Combine(dir, "SHA256SUMS");
+    Assert(File.Exists(sumsPath), "tests/fixtures/shell-writer/SHA256SUMS missing");
+
+    var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (string line in File.ReadAllLines(sumsPath))
+    {
+        string trim = line.Trim();
+        if (trim.Length == 0 || trim.StartsWith('#'))
+            continue;
+        int split = trim.IndexOf("  ", StringComparison.Ordinal);
+        Assert(split > 0, $"bad SHA256SUMS line: {trim}");
+        string hash = trim[..split].Trim().ToLowerInvariant();
+        string name = trim[(split + 2)..].Trim();
+        Assert(hash.Length == 64 && hash.All(Uri.IsHexDigit), $"bad hash for {name}");
+        expected[name] = hash;
+    }
+
+    Assert(expected.ContainsKey("dbi-min.txt"), "SHA256SUMS must list dbi-min.txt");
+    Assert(expected.ContainsKey("bring-min.txt"), "SHA256SUMS must list bring-min.txt");
+
+    foreach (var (name, want) in expected)
+    {
+        string path = Path.Combine(dir, name);
+        Assert(File.Exists(path), $"fixture missing: {name}");
+        byte[] bytes = File.ReadAllBytes(path);
+        string got = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        Assert(got == want, $"{name} SHA-256 mismatch (got {got}, want {want})");
+    }
 }
 
 static void TestFr814SessionStoresCredman()

@@ -9,11 +9,13 @@ on:
     paths:
       - "launcher/**"
       - "launcher.Tests/**"
+      - "tests/fixtures/shell-writer/**"
       - ".github/workflows/launcher-release.yml"
   pull_request:
     paths:
       - "launcher/**"
       - "launcher.Tests/**"
+      - "tests/fixtures/shell-writer/**"
       - ".github/workflows/launcher-release.yml"
   workflow_dispatch:
     inputs:
@@ -63,6 +65,11 @@ jobs:
           -o launcher/out
       - name: Publish fake CLI for launcher integration tests
         run: dotnet publish launcher.Tests/FakeCli/FakeCli.csproj -c Release -r win-x64 -o launcher.Tests/FakeCli/out
+      - name: Publish priority-shell.exe for shell writer tests
+        run: >
+          dotnet publish launcher/shell-writer-cli/PriorityShell.Cli.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -o launcher/shell-writer-cli/out
       - name: Run launcher acceptance tests
         env:
           PRIORITY_AGENT_TEST_EXE: ${{ github.workspace }}/launcher/out/PriorityAgent.exe
