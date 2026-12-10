@@ -1220,10 +1220,25 @@ static class Program
                 if (DryRun && !alwaysPull) { Info($"would clone {fullName} -> {preferred}"); return null; }
                 Info($"cloning {fullName} -> {preferred}");
                 Directory.CreateDirectory(CloneRoot);
-                var swClone = Stopwatch.StartNew();
-                int rc = ConsoleWait.WithWait("clone", () => RunTo(Gh, CloneRoot, "repo", "clone", fullName, preferred));
-                swClone.Stop();
-                Phase("ensureclone_clone", swClone.ElapsedMilliseconds, path: preferred);
+                int rc;
+                while (true)
+                {
+                    var swClone = Stopwatch.StartNew();
+                    rc = ConsoleWait.WithWait("clone", () => RunTo(Gh, CloneRoot, "repo", "clone", fullName, preferred));
+                    swClone.Stop();
+                    Phase("ensureclone_clone", swClone.ElapsedMilliseconds, path: preferred);
+                    if (rc == 0)
+                        break;
+                    var retryPick = ConsolePick.PickListWithDismiss(new[] { "Retry", "Cancel" }, "Clone failed:");
+                    if (retryPick.Dismiss == PickDismiss.Back || retryPick.Index is null or 1)
+                        break;
+                    try
+                    {
+                        if (Directory.Exists(preferred))
+                            Directory.Delete(preferred, true);
+                    }
+                    catch { }
+                }
                 Check(rc == 0, $"cloned {fullName}");
                 return rc == 0 ? preferred : null;
             }
