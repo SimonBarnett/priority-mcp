@@ -1,0 +1,6 @@
+{
+  "name": "priority-screen-ascii",
+  "title": "Screen ASCII and mail export",
+  "description": "SQLI ASCII prints on screen. ASCII ADDTO of ../../mail/ENAME-TYPE.txt is the server mail folder, not a /primail URL. Unauthenticated primail GETs return the web UI HTML shell.",
+  "version": "1.0.0"
+}

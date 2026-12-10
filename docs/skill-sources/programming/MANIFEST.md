@@ -8,6 +8,7 @@ FR: `docs/feature-request-eshbel-priority-programming-harvest-2026-09-24.md`
 |------|----------------|
 | PROCEDURE_STYLE.md | priority-procedure-style | `:$.` this form, `:$$.` parent, `:$$$.` grandparent |
 | FORMAT_ADDTO_DUMMY_DEBUG.md | priority-format-addto-debug | Form trigger debug: FORMAT ADDTO FROM DUMMY on one TEXTLINE; classic nvarchar(68); chronological wipe proof |
+| SCREEN_ASCII_AND_MAIL.md | priority-screen-ascii | SQLI `ASCII` prints on screen; `ASCII ADDTO ../../mail/ENAME-TYPE.txt` is server mail, not a /primail URL |
 | SQL_UDATE_USER.md | priority-sql-udate-user |
 | FORMPREP_SHADOW_TABLES.md | priority-formprep-shadow-tables |
 | RECALC_CONCURRENCY.md | priority-recalc-concurrency |

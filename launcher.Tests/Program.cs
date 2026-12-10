@@ -3043,7 +3043,10 @@ static string FindPriorityShellExe()
     if (File.Exists(besideTests))
         return besideTests;
     string? fromRepo = FindRepoFilePath("launcher", "shell-writer-cli", "bin", "Release", "net8.0", "priority-shell.exe");
-    Assert(fromRepo is not null, "priority-shell.exe not built; dotnet build launcher/shell-writer-cli");
+    if (fromRepo is not null && File.Exists(fromRepo))
+        return fromRepo;
+    fromRepo = FindRepoFilePath("launcher", "shell-writer-cli", "out", "priority-shell.exe");
+    Assert(fromRepo is not null, "priority-shell.exe not built; dotnet publish launcher/shell-writer-cli");
     return fromRepo;
 }
 
@@ -3104,9 +3107,10 @@ static void TestShellWriterCli()
 
 static void TestShellFixturesSha256()
 {
-    string dir = ShellWriterFixtureDir();
-    string sumsPath = Path.Combine(dir, "SHA256SUMS");
-    Assert(File.Exists(sumsPath), "tests/fixtures/shell-writer/SHA256SUMS missing");
+    string? sumsPath = FindRepoFilePath("tests", "fixtures", "shell-writer", "SHA256SUMS");
+    Assert(sumsPath is not null, "tests/fixtures/shell-writer/SHA256SUMS missing");
+    string? dir = Path.GetDirectoryName(sumsPath);
+    Assert(dir is not null, "shell-writer fixture directory missing");
 
     var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     foreach (string line in File.ReadAllLines(sumsPath))
