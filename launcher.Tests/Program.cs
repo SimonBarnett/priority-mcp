@@ -1,6 +1,6 @@
 using Bobiverse.AgentBase;
 using PriorityAgent;
-using PriorityShell.Grammar;
+using PriorityShell.Writer;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -174,10 +174,10 @@ var checks = new List<(string Name, Action Run)>
     ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
     ("FR-1016: systemprofile USERPROFILE falls back to HOMEDRIVE+HOMEPATH", TestFr1016SystemProfileFallback),
     ("FR-1016: systemprofile LOCALAPPDATA uses profile AppData\\Local", TestFr1016LocalAppDataNotSystemProfile),
-    ("ShellGrammar: DBI spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarDbi),
-    ("ShellGrammar: BRING spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarBring),
-    ("ShellWriterRefuse: bad specs exit non-zero and leave no --out file", TestShellWriterRefuse),
     ("ShellFixtures: golden shell-writer texts match SHA256SUMS", TestShellFixturesSha256),
+    ("ShellGrammar: DBI and BRING specs emit FF FE envelope text", TestShellGrammar),
+    ("ShellWriterCli: priority-shell.exe writes golden and prints JSON", TestShellWriterCli),
+    ("ShellWriterRefuse: bad specs exit non-zero and leave no --out file", TestShellWriterRefuse),
     ("PR-1136: BaseAgent parse fills settings and mcps", TestPr1136BaseAgentParse),
     ("PR-1136: weights MCP ids map to grok registration names", TestPr1136GrokRegistrationMap),
     ("PR-1136: launcher loads weights before MCP register", TestPr1136LauncherWeightsMcpWired),
@@ -3031,6 +3031,84 @@ static string? FindRepoFilePath(params string[] parts)
     return null;
 }
 
+static string ShellWriterFixtureDir()
+{
+    string fromOutput = Path.Combine(AppContext.BaseDirectory, "fixtures", "shell-writer");
+    if (Directory.Exists(fromOutput))
+        return fromOutput;
+    string? golden = FindRepoFilePath("tests", "fixtures", "shell-writer", "dbi-min.txt");
+    Assert(golden is not null, "shell-writer fixtures missing");
+    return Path.GetDirectoryName(golden)!;
+}
+
+static string FindPriorityShellExe()
+{
+    string besideTests = Path.Combine(AppContext.BaseDirectory, "priority-shell.exe");
+    if (File.Exists(besideTests))
+        return besideTests;
+    string? fromRepo = FindRepoFilePath("launcher", "shell-writer-cli", "bin", "Release", "net8.0", "priority-shell.exe");
+    if (fromRepo is not null && File.Exists(fromRepo))
+        return fromRepo;
+    fromRepo = FindRepoFilePath("launcher", "shell-writer-cli", "out", "priority-shell.exe");
+    Assert(fromRepo is not null, "priority-shell.exe not built; dotnet publish launcher/shell-writer-cli");
+    return fromRepo;
+}
+
+static void TestShellGrammar()
+{
+    string dir = ShellWriterFixtureDir();
+    foreach (string name in new[] { "dbi-min", "bring-min" })
+    {
+        string specJson = File.ReadAllText(Path.Combine(dir, name + ".spec.json"));
+        string golden = File.ReadAllText(Path.Combine(dir, name + ".txt")).Replace("\r\n", "\n").Replace("\r", "\n");
+        ShellSpec spec = ShellSpec.ParseJson(specJson);
+        string actual = ShellGrammar.WriteEnvelopeText(spec).Replace("\r\n", "\n").Replace("\r", "\n");
+        Assert(actual == golden, name + " envelope text differs from golden");
+        byte[] bytes = ShellGrammar.WriteEnvelopeBytes(spec);
+        Assert(bytes.Length >= 2 && bytes[0] == ShellGrammar.Utf16LeBom0 && bytes[1] == ShellGrammar.Utf16LeBom1,
+            name + " bytes must start FF FE");
+    }
+}
+
+static void TestShellWriterCli()
+{
+    string dir = ShellWriterFixtureDir();
+    string exe = FindPriorityShellExe();
+    string root = NewTemp();
+    try
+    {
+        foreach (string name in new[] { "dbi-min", "bring-min" })
+        {
+            string specPath = Path.Combine(dir, name + ".spec.json");
+            string outPath = Path.Combine(root, name + ".sh");
+            string golden = File.ReadAllText(Path.Combine(dir, name + ".txt")).Replace("\r\n", "\n").Replace("\r", "\n");
+            var psi = new ProcessStartInfo(exe, $"--spec \"{specPath}\" --out \"{outPath}\"")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("start priority-shell");
+            string stdout = proc.StandardOutput.ReadToEnd();
+            string stderr = proc.StandardError.ReadToEnd();
+            proc.WaitForExit();
+            Assert(proc.ExitCode == 0, name + " exit " + proc.ExitCode + " stderr=" + stderr);
+            Assert(!string.IsNullOrWhiteSpace(stdout) && stdout.TrimStart().StartsWith('{'), name + " stdout must be JSON");
+            using JsonDocument doc = JsonDocument.Parse(stdout.Trim());
+            Assert(doc.RootElement.GetProperty("upgradeId").GetString()?.Length > 0, "upgradeId");
+            Assert(doc.RootElement.GetProperty("bytes").GetInt32() > 2, "bytes");
+            Assert(doc.RootElement.GetProperty("sha256").GetString()?.Length == 64, "sha256");
+            byte[] fileBytes = File.ReadAllBytes(outPath);
+            Assert(fileBytes[0] == ShellGrammar.Utf16LeBom0 && fileBytes[1] == ShellGrammar.Utf16LeBom1, name + " file BOM");
+            Assert(fileBytes.Length > 2, name + " file too short");
+            string decoded = Encoding.Unicode.GetString(fileBytes, 2, fileBytes.Length - 2)
+                .Replace("\r\n", "\n").Replace("\r", "\n");
+            Assert(decoded == golden, name + " decoded text differs from golden");
+        }
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
 static void TestShellFixturesSha256()
 {
     string? sumsPath = FindRepoFilePath("tests", "fixtures", "shell-writer", "SHA256SUMS");
@@ -3223,7 +3301,7 @@ static void TestPr1136BaseAgentParse()
            "mcps":{"priority-mcp":true,"plan-mcp":"yes","bob-mcp":false}}
         ]}
         """;
-  BaseAgent? row = BaseAgent.Parse(json, "Priority");
+    BaseAgent? row = BaseAgent.Parse(json, "Priority");
     Assert(row != null, "Priority row");
     Assert(row.Model == "gpt-5", "model");
     Assert(row.Context == "200k", "context");
@@ -3265,60 +3343,6 @@ static void TestPr1136LauncherWeightsMcpWired()
     Assert(load > mcp && load < mcp + 600, "EnsureGrokMcp loads weights first");
 }
 
-static void TestShellGrammarDbi()
-{
-    var spec = new ShellSpec
-    {
-        UpgradeId = "8363",
-        Title = "DBI-only sample",
-        Note = "fixture note",
-        Steps =
-        [
-            new ShellStep
-            {
-                Kind = "dbi",
-                Body = "CREATE TABLE Z_SAMPLE 'Title' 0\nCOL1(INT,13,'Label');\nEOF",
-            },
-        ],
-    };
-    ShellGrammar.WriteResult r = ShellGrammar.Encode(spec);
-    AssertShellEnvelopeUtf16(r, "DBI <<\\EOF");
-    Assert(r.Text.Contains("echo Title DBI-only sample", StringComparison.Ordinal), "Title line");
-    Assert(r.Text.Contains("echo NOTE fixture note", StringComparison.Ordinal), "NOTE line");
-}
-
-static void TestShellGrammarBring()
-{
-    var spec = new ShellSpec
-    {
-        UpgradeId = "8037",
-        Title = "BRING-only sample",
-        Steps =
-        [
-            new ShellStep
-            {
-                Kind = "bring",
-                Body = "LINE1\nLINE2\nEOF",
-            },
-        ],
-    };
-    ShellGrammar.WriteResult r = ShellGrammar.Encode(spec);
-    AssertShellEnvelopeUtf16(r, "BRING << \\EOF");
-    Assert(!r.Text.Contains("echo NOTE", StringComparison.Ordinal), "no NOTE when omitted");
-}
-
-static void AssertShellEnvelopeUtf16(ShellGrammar.WriteResult r, string heredocMarker)
-{
-    Assert(r.Bytes.Length >= 2 && r.Bytes[0] == 0xFF && r.Bytes[1] == 0xFE, "UTF-16 LE BOM");
-    byte[] asUtf8 = Encoding.UTF8.GetBytes(r.Text);
-    Assert(!r.Bytes.AsSpan().SequenceEqual(asUtf8), "envelope must be UTF-16 LE not UTF-8");
-    string decoded = Encoding.Unicode.GetString(r.Bytes, 2, r.Bytes.Length - 2);
-    Assert(decoded == r.Text, "decoded envelope equals spec text");
-    Assert(r.Text.Contains("echo Begin of Upgrade", StringComparison.Ordinal), "Begin marker");
-    Assert(r.Text.Contains(heredocMarker, StringComparison.Ordinal), "heredoc marker");
-    Assert(r.Text.Contains("echo End of Upgrade", StringComparison.Ordinal), "End marker");
-}
-
 static void TestShellWriterRefuse()
 {
     string work = NewTemp();
@@ -3331,7 +3355,7 @@ static void TestShellWriterRefuse()
         {
             UpgradeId = "9001",
             Title = "ok",
-            Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }],
+            Steps = [new ShellStep { Kind = "dbi", Body = "X;" }],
         }));
         var okRun = RunPriorityShellCli(proj, goodSpec, goodOut);
         Assert(okRun.ExitCode == 0, "happy path exits 0");
@@ -3339,12 +3363,12 @@ static void TestShellWriterRefuse()
 
         (string name, ShellSpec specModel, bool preseed)[] cases =
         [
-            ("title_missing", new ShellSpec { UpgradeId = "9002", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+            ("title_missing", new ShellSpec { UpgradeId = "9002", Steps = [new ShellStep { Kind = "dbi", Body = "X;" }] }, false),
             ("steps_empty", new ShellSpec { UpgradeId = "9003", Title = "t", Steps = [] }, false),
-            ("step_kind_invalid", new ShellSpec { UpgradeId = "9004", Title = "t", Steps = [new ShellStep { Kind = "take", Body = "X\nEOF" }] }, false),
-            ("step_body_no_eof", new ShellSpec { UpgradeId = "9005", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "no terminator" }] }, false),
-            ("upgrade_id_unsafe", new ShellSpec { UpgradeId = "../evil", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
-            ("out_path_dotdot", new ShellSpec { UpgradeId = "9006", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+            ("step_kind_invalid", new ShellSpec { UpgradeId = "9004", Title = "t", Steps = [new ShellStep { Kind = "take", Body = "X" }] }, false),
+            ("step_body_empty", new ShellSpec { UpgradeId = "9005", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "   " }] }, false),
+            ("upgrade_id_unsafe", new ShellSpec { UpgradeId = "../evil", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;" }] }, false),
+            ("out_path_dotdot", new ShellSpec { UpgradeId = "9006", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;" }] }, false),
         ];
 
         foreach ((string name, ShellSpec specModel, bool preseed) in cases)
@@ -3361,18 +3385,6 @@ static void TestShellWriterRefuse()
             Assert(!File.Exists(outFile), name + " must not leave --out file");
         }
 
-        string bringSpec = Path.Combine(work, "bring_no_eof.json");
-        File.WriteAllText(bringSpec, JsonSerializer.Serialize(new ShellSpec
-        {
-            UpgradeId = "9007",
-            Title = "t",
-            Steps = [new ShellStep { Kind = "bring", Body = "only" }],
-        }));
-        string bringOut = Path.Combine(work, "bring_no_eof.sh");
-        File.WriteAllText(bringOut, "partial");
-        var bringRun = RunPriorityShellCli(proj, bringSpec, bringOut);
-        Assert(bringRun.ExitCode != 0, "bring without EOF must fail");
-        Assert(!File.Exists(bringOut), "bring without EOF must delete partial out");
     }
     finally { DeleteTempDirectory(work); }
 }
@@ -3382,7 +3394,7 @@ static string PriorityShellWriterProjectPath()
     string? fromEnv = Environment.GetEnvironmentVariable("PRIORITY_SHELL_TEST_PROJECT");
     if (!string.IsNullOrWhiteSpace(fromEnv) && File.Exists(fromEnv))
         return Path.GetFullPath(fromEnv);
-    string local = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "launcher", "shell-writer", "PriorityShell.csproj"));
+    string local = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "launcher", "shell-writer-cli", "PriorityShell.Cli.csproj"));
     if (File.Exists(local))
         return local;
     throw new InvalidOperationException("priority-shell project not found at " + local);

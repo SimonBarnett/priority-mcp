@@ -213,3 +213,7 @@ WHERE PROG = @Prog AND TEXTLINE = @Line;
 ```
 
 Keep each TEXT line ≤ **68** characters (same limit as FORMTRIGTEXT).
+
+## Prefixed column trigger on a standard form
+
+On a non-bespoke form, do not edit the standard `POST-FIELD`. Create a trigger named `<prefix>_POST-FIELD` (development package: `Z???_` prefix). It runs after `POST-FIELD`. An upgrade that replaces the standard trigger leaves the prefixed trigger in place. Custom lines written inside the standard trigger are lost on upgrade when they were not recorded as a standard-trigger change.

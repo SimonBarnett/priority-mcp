@@ -1,13 +1,15 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>priority-shell</AssemblyName>
     <RootNamespace>PriorityShell.Cli</RootNamespace>
+    <DebugType>none</DebugType>
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\ShellWriterGrammar\ShellWriterGrammar.csproj" />
+    <ProjectReference Include="..\shell-writer\PriorityShell.Writer.csproj" />
   </ItemGroup>
 </Project>

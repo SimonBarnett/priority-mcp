@@ -6,9 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\launcher\ShellWriterGrammar\ShellWriterGrammar.csproj" />
-  </ItemGroup>
-  <ItemGroup>
+    <ProjectReference Include="../launcher/shell-writer/PriorityShell.Writer.csproj" />
+    <ProjectReference Include="../launcher/shell-writer-cli/PriorityShell.Cli.csproj" />
     <Compile Remove="FakeCli/**/*.cs" />
     <Compile Include="../launcher/BaseAgent.cs" Link="BaseAgent.cs" />
     <Compile Include="../launcher/WcfSupport.cs" Link="WcfSupport.cs" />
@@ -66,5 +65,6 @@
     <None Include="fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../launcher/agent-rules.md" Link="fixtures/agent-rules.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../launcher/README.md" Link="fixtures/launcher-README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../tests/fixtures/shell-writer/**/*" LinkBase="fixtures/shell-writer" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

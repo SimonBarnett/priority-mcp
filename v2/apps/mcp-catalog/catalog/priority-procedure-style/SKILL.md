@@ -38,6 +38,7 @@ Authoring or heavily editing form triggers, SQLI procedures, or #INCLUDE bodies.
 12. **`ERRMSG` / `WRNMSG` use a numeric message id only**, never a quoted string. Add **FORMMSG** / **TRIGMSG** / **TRIGCLMSG** text in the system DB for that form `EXEC` and number before Form Prep succeeds (FR #1070).
 13. **Report work tables:** prefer `T$TABLE` / `REPTABLES` without SQLI `LINK` / report `FILE` PROGPARAM. Orphan FILE params cause the system *file links* message (not your TRIGMSG).
 14. When editing report expressions, clear **`REPCLMNSA.EXPR`** as well as `REPCLMNSTEXT`.
+15. **Do not put custom code inside a standard column trigger** on a non-bespoke form. Create `<prefix>_POST-FIELD` (development rule: `Z???_` prefix). It runs after `POST-FIELD`. An upgrade replaces the standard trigger and leaves the prefixed one. Custom lines inside `POST-FIELD` are lost on upgrade (`priority-service-desk-upgrade-missing-custom-trigger-code`).
 
 ## Related
 
