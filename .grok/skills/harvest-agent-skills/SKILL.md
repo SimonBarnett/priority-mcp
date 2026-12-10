@@ -381,4 +381,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Dictionary TYPE A PRIO 1 with two INDCLMNS columns makes prep emit SELECT MAX(a,b) parse error; keep one column on A key, composite on SQL/TYPE U.
 <!-- harvest-tip:intake-in_ens_3729fdf4e60d -->
 - When fix/console-pick-selector conflicts on ConsolePick TryBeginMenu with main, keep-both: ConsoleHost from tip plus main buffer resize; prefer tip inner try/catch on SetBufferSize so resize failure still allows in-window arrow chooser.
+<!-- harvest-tip:intake-in_ens_43778711d0d4 -->
+- No findings. Customer work stayed in the customer repo. Nothing to add to the generic catalog.
 <!-- harvest-lessons-eof -->
