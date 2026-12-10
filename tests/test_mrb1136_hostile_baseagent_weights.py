@@ -18,6 +18,8 @@ def test_mrb1136_ensure_grok_mcp_weights_branch():
     window = prog[idx : idx + 500]
     assert "LoadWeightsRowIfNeeded" in window
     assert "WeightsEnabledMcps" in window
+    assert "DecideGrokMcpAction" not in window
+    assert "WeightMcpSentence" in prog
 
 
 def test_mrb1136_baseagent_grok_name_map():
