@@ -1448,7 +1448,10 @@ static class Program
     {
         _ = localClone;
         PriorityStartSettings.LoadWeightsRowIfNeeded();
-        EnsureWeightsHostedMcps(grok, PriorityStartSettings.WeightsEnabledMcps ?? System.Array.Empty<string>());
+        var enabled = PriorityStartSettings.WeightsEnabledMcps ?? System.Array.Empty<string>();
+        Header("Priority Agent " + LauncherBannerVersion());
+        if (enabled.Count == 0) Info("MCP none");
+        EnsureWeightsHostedMcps(grok, enabled);
     }
 
     static void EnsureWeightsHostedMcps(string grok, IReadOnlyList<string> enabledIds)
@@ -1457,7 +1460,8 @@ static class Program
         {
             if (!Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(weightsId, out string grokName, out string url))
                 continue;
-            var (rc, outp, _) = ConsoleWait.WithWait("mcp register", () => Capture(grok, null, "mcp", "list"));
+            Info("MCP " + grokName + " " + url);
+            var (rc, outp, _) = ConsoleWait.WithWait("mcp " + grokName, () => Capture(grok, null, "mcp", "list"));
             string current = LauncherSupport.ParseGrokMcpListValue(outp, grokName) ?? "";
             if (current.Contains(url, StringComparison.OrdinalIgnoreCase))
             {
@@ -1469,7 +1473,7 @@ static class Program
                 Info($"would run: grok mcp add --transport http {grokName} {url}   (weights {weightsId})");
                 continue;
             }
-            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
+            var (arc, _, addErr) = ConsoleWait.WithWait("mcp " + grokName, () =>
                 GrokMcpAddWithConfigLockRetry(grok, "register-hosted", "", "mcp", "add", "--transport", "http", grokName, url));
             CheckGrokMcpAdd(arc, addErr, grok, "register-hosted", "", $"registered MCP '{grokName}' (weights {weightsId}) -> {url}");
         }
