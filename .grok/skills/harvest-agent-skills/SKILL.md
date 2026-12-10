@@ -393,4 +393,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - UTF-8 golden .txt fixtures must be written without BOM; SHA256SUMS hashes file bytes on disk (CRLF per ShellGrammar when regenerated from PriorityShell.Writer).
 <!-- harvest-tip:intake-in_ens_53cfd83b4e69 -->
 - When parent digest lands ShellGrammar/ShellWriterRefuse on main before a fixtures child merges, resolve Program.cs checks list to include all four shell-writer tests and push before auto-merge.
+<!-- harvest-tip:intake-in_ens_911bb966c506 -->
+- When main lands shell-writer fixture helper (#1115) while #1116 adds Writer+Cli, fold TestShellFixturesSha256 onto FindRepoFilePath and drop interim ShellWriterGrammar.
 <!-- harvest-lessons-eof -->
