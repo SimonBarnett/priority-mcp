@@ -406,4 +406,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Launcher-touching PR #1147 merged before validate FAILURE on main; bypass paths (owner merge, docs-only gh pr merge --merge) need the same wait — use tools\Merge-PriorityPr.ps1 or Wait-PrLauncherValidate before any merge (FR #1148).
 <!-- harvest-tip:intake-in_ens_056e3a7737a5 -->
 - Launcher FR that changes WithWait label strings must update FR-618 hostile pins in same PR or validate fails; never merge before Wait-PrLauncherValidate SUCCESS
+<!-- harvest-tip:intake-in_ens_8fe89acc7686 -->
+- validate may not schedule on PR when only launcher/*.md changes; Wait-PrLauncherValidate TIMEOUT without workflow_dispatch evidence; fold keep-both harvest tips when main adds FR-618 lesson
 <!-- harvest-lessons-eof -->
