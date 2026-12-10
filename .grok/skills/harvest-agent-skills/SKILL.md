@@ -385,4 +385,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - MRB on harvest FR: run v2/tests/test-fr1110-harvest-no-findings-no-pr.ps1; gh pr merge --auto --merge after GitGuardian pass; gh pr comment --body-file on WinPS not bash heredoc.
 <!-- harvest-tip:intake-in_ens_94ab380421ee -->
 - Nested launcher tools (shell-writer) must use Compile Remove in PriorityAgent.csproj or SDK glob merges a second entry point and validate help fails.
+<!-- harvest-tip:intake-in_ens_82d784ad571a -->
+- Adding shell-writer under launcher/ without csproj excludes can make PriorityAgent publish the wrong entry point; validate --help catches it (fixed PR 1122).
 <!-- harvest-lessons-eof -->
