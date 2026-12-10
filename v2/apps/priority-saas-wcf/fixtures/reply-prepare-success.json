@@ -1,9 +1,21 @@
 {
-  "ok": true,
+  "ok": false,
   "verb": "prepare",
   "kind": "form",
   "name": "Z_FORM_STUB",
   "walkOk": true,
-  "preparedClaim": true,
-  "errors": []
+  "preparedClaim": false,
+  "reason": "form_direct_reprep_not_web_prepared",
+  "gate": {
+    "status": "dict_prepared_not_web",
+    "dictPreparedClaim": true,
+    "preparedClaim": false
+  },
+  "errors": [
+    {
+      "source": "prepare",
+      "severity": "Blocker",
+      "text": "form_direct_reprep_not_web_prepared"
+    }
+  ]
 }

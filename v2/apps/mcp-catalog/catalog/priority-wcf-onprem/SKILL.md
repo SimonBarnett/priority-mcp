@@ -50,7 +50,14 @@ Search `EFORM` first. If that returns no row and the message is not "already con
 
 "Already connected" is `session_busy`, not `name_missing`. `logout()` in the client finally block does not drop the server session. Recycle the IIS pool that hosts WCF only to clear that session, then run the one call that matters. Do not recycle as a routine prepare step.
 
-`--no-gate` sets `reason` to `prepare_gate_skipped` and leaves `preparedClaim` false. That flag does not mean the form prepared. Prepared means `EXECPREPLOCK.UPD = N` and `LASTPREPDATE` moved. Never SQL-update `UPD`.
+`--no-gate` sets `reason` to `prepare_gate_skipped` and leaves `preparedClaim` false. That flag does not mean the form prepared. Never SQL-update `UPD`.
+
+**FR #1159 — web vs dictionary:** default `prepare form` walks **FORMPREPDRCT2**
+(`RMFORMPREP -T`). When the OData gate passes, JSON may show `gate.dictPreparedClaim:
+true` but `preparedClaim: false` and `reason: form_direct_reprep_not_web_prepared`.
+That is expected: lock rows moved but the web client may still refuse `formStart`.
+Run full Form Preparation on the desktop (or FR #1158 walker when shipped). Playbook:
+`docs/skill-sources/programming/FORM_PREP_WEB_DIRECT_REPREP.md`.
 
 ## What prepared the forms on 2026-12-08
 

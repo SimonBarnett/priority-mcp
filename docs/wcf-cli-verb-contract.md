@@ -42,12 +42,15 @@ Verbs: `prepare form`, `prepare procedure`, `prepare report`, `prepare interface
 | Field | Meaning |
 |--------|---------|
 | `walkOk` | WCF prep walk ended with no `Blocker` rows in the walk scrape (`walkProcSteps` + optional `FORMPREPERRS` for **form** only). |
-| `preparedClaim` | Independent gate passed: OData re-read (`instance.odataBase`) shows `UPD=N` and prep date advanced, unless `--no-gate` (gate skipped — never claim prepared in automation). |
-| `ok` | `walkOk && preparedClaim` only. **`walkOk` alone is not prepared.** |
+| `preparedClaim` | **Web-actionable** prepared: for default `prepare form` (`FORMPREPDRCT2`), stays **false** even when the OData gate passes — direct reprep runs `RMFORMPREP -T` only (FR #1159). Procedures/reports still use the EXECPREPLOCK gate. `--no-gate` skips the gate (never claim prepared). |
+| `gate.dictPreparedClaim` | When present: OData/SQL saw `UPD=N` and `LASTPREPDATE` advanced, but `preparedClaim` was withheld for web form open (FORMPREPDRCT2). |
+| `ok` | `walkOk && preparedClaim` only. **`walkOk` alone is not prepared.** Dictionary lock + rewritten `.p` is not enough for form action (FR #1159). |
 | `errors[]` | Walk rows, `FORMPREPERRS` scrape (forms), and gate/policy rows. On **`ok: false`**, `errors[]` length is always ≥ 1 (never an empty array). On success, `errors[]` may be `[]` or carry non-blocker `Info`/`Warning` only. |
 | `gate` | Gate snapshot (`status`, `preparedClaim`, optional `message` / `hint`). `gate.status=unavailable` with `walkOk: true` → exit `4` (`prepare_gate_failed`). |
 
 Golden shapes: `v2/apps/priority-saas-wcf/fixtures/reply-prepare-*.json` (one success or fail exemplar per kind). Tests: `fr-847-prepare-deterministic.test.mjs`.
+
+**FR #1159 — `prepare form` / web open:** `FORMPREPDRCT2` may advance `EXECPREPLOCK` while the web client still reports unprepared. `reason: form_direct_reprep_not_web_prepared`, `gate.dictPreparedClaim: true`, `preparedClaim: false`. Playbook: `docs/skill-sources/programming/FORM_PREP_WEB_DIRECT_REPREP.md`. Full compile needs Form Preparation (`RMFORMPREP` without `-T`; walker FR #1158).
 
 **FR #1043 — `prepare form` vs EFORM/EXEC:** search starts on `EFORM`. When that catalog has no row but `EXEC` lists the same `ENAME` with `TYPE=F`, prepare activates `FORMPREPDRCT2` from `EXEC` (`catalog=EXEC`, optional `eformAbsent: true`). If `EXEC` shows the form but activation fails, `reason` is `form_on_exec_not_eform` (not `name_missing`). Tests: `fr-1043-prepare-eform-exec.test.mjs`.
 

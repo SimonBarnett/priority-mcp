@@ -1087,6 +1087,17 @@ async function cmdPrepare(kind) {
           }),
         );
       }
+      if (!result.preparedClaim && result.reason === 'form_direct_reprep_not_web_prepared') {
+        return fail(
+          'form_direct_reprep_not_web_prepared',
+          prepareFailExtra('form_direct_reprep_not_web_prepared', {
+            action: 'prepare.' + k,
+            instanceId: instance.id,
+            tokenSource,
+            ...result,
+          }),
+        );
+      }
       if (!result.preparedClaim && !hasFlag('--no-gate')) {
         return fail(
           'prepare_gate_failed',

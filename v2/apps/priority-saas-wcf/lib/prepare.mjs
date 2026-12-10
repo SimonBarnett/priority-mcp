@@ -12,6 +12,7 @@ import {
   appendFormPrepLineHints,
   buildFormPrepHintContext,
 } from '../../../lib/form-prep-errmsg-hint.mjs';
+import { applyWebFormPreparedClaim } from './form-prep-web-claim.mjs';
 
 /**
  * FR #854: prepare and post-edit flows accept exactly one ENAME — never bulk pending.
@@ -683,20 +684,32 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     }
   }
 
-  const preparedClaim = Boolean(gate.preparedClaim);
+  const webClaim = applyWebFormPreparedClaim({
+    kind: defaults.kind,
+    proc: started.proc || defaults.proc,
+    gate,
+  });
+  gate = webClaim.gate ?? gate;
+  const preparedClaim = Boolean(webClaim.preparedClaim);
   const gateStatus = String(gate?.status || '');
   // FR #698: surface OData dictionary miss separately so agents do not re-prep forever.
-  let reason;
-  if (walkOk && !preparedClaim && /^odata_http_/.test(gateStatus)) {
+  let reason = webClaim.reason;
+  let message = webClaim.message;
+  let hint = webClaim.hint;
+  if (walkOk && !preparedClaim && !reason && /^odata_http_/.test(gateStatus)) {
     reason = 'prepare_gate_unreachable';
-  } else if (walkOk && !preparedClaim && gateStatus === 'skipped') {
+    message = gate.message;
+    hint = gate.hint;
+  } else if (walkOk && !preparedClaim && !reason && gateStatus === 'skipped') {
     reason = 'prepare_gate_skipped';
+    message = gate.message;
+    hint = gate.hint;
   }
   return sealPrepareResult({
     ok: walkOk && preparedClaim,
     walkOk,
     preparedClaim,
-    ...(reason ? { reason, message: gate.message, hint: gate.hint } : {}),
+    ...(reason ? { reason, message, hint } : {}),
     stage: walkOk ? 'walked' : 'incomplete',
     kind: defaults.kind,
     name,
