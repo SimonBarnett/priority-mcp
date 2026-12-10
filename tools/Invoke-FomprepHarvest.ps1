@@ -65,6 +65,26 @@ function Test-FomprepSecretText([string]$Text) {
     return [bool]($Text -match $secretRx)
 }
 
+function Test-FomprepHarvestLessonLineIsNoop([string]$Line) {
+    # FR #4986 / FR #1110 (priority-mcp): match Invoke-BobiverseHarvest noop receipts.
+    $L = ([string]$Line).Trim()
+    if (-not $L) { return $true }
+    if ($L -match '(?i)^no findings\b') { return $true }
+    if ($L -match '(?i)^\(?\s*(?:no new playbook line|skip|none|n/?a|noop|nothing|no lessons?)\s*\)?$') {
+        return $true
+    }
+    return $false
+}
+
+function Test-FomprepHarvestNoopOrEmptyLesson([string[]]$LessonLines) {
+    $lines = @($LessonLines | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+    if (-not $lines.Count) { return $true }
+    foreach ($L in $lines) {
+        if (-not (Test-FomprepHarvestLessonLineIsNoop $L)) { return $false }
+    }
+    return $true
+}
+
 function Get-IntakeResponseProp {
     param($Response, [Parameter(Mandatory)][string]$Name, $Default = $null)
     if ($null -eq $Response) { return $Default }
@@ -199,6 +219,16 @@ if ($Lesson -and $Lesson.Count) {
         if ($null -eq $L) { continue }
         $t = ([string]$L).Trim()
         if ($t) { $lessonLines += $t }
+    }
+}
+if (Test-FomprepHarvestNoopOrEmptyLesson -LessonLines $lessonLines) {
+    Write-Host ("SKIPPED harvest noop/no-findings lesson (FR #4986/#1110): not filing when lesson is empty or receipt-only for: {0}" -f $Summary.Trim().Substring(0, [Math]::Min(80, $Summary.Trim().Length)))
+    return [pscustomobject]@{
+        ok              = $true
+        skipped         = $true
+        reason          = 'noop_harvest_lesson'
+        repo            = $Repo
+        idempotency_key = $null
     }
 }
 $lessonBlock = if ($lessonLines.Count) {
