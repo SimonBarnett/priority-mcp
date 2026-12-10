@@ -383,4 +383,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When fix/console-pick-selector conflicts on ConsolePick TryBeginMenu with main, keep-both: ConsoleHost from tip plus main buffer resize; prefer tip inner try/catch on SetBufferSize so resize failure still allows in-window arrow chooser.
 <!-- harvest-tip:intake-in_ens_1945b0d2dc7a -->
 - MRB on harvest FR: run v2/tests/test-fr1110-harvest-no-findings-no-pr.ps1; gh pr merge --auto --merge after GitGuardian pass; gh pr comment --body-file on WinPS not bash heredoc.
+<!-- harvest-tip:intake-in_ens_94ab380421ee -->
+- Nested launcher tools (shell-writer) must use Compile Remove in PriorityAgent.csproj or SDK glob merges a second entry point and validate help fails.
 <!-- harvest-lessons-eof -->
