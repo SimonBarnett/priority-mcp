@@ -21,6 +21,7 @@
   <ItemGroup>
     <Compile Remove="ShellWriterGrammar\**" />
     <Compile Remove="shell-writer\**" />
+    <Compile Remove="shell-writer-cli\**" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="agent-rules.md" LogicalName="agent-rules.md" />
