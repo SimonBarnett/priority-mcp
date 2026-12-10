@@ -137,6 +137,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-793: customer cache loads within TTL and rejects stale/wrong topic", TestFr793CustomerCacheTtl),
     ("FR-793: --general skips ListCustomers; --list/--refresh force live", TestFr793DeferAndRefreshWired),
     ("FR-810: /gitcust parse maps customers and SC/SO/WBS folders", TestFr810GitcustParse),
+    ("FR-1164: gitcust repos[0] is clone FullName; Name stays display label", TestFr1164GitcustReposFullName),
     ("FR-810: Medatech login bind is before Pick customer", TestFr810LoginBeforeCustomerPick),
     ("FR-635: digest fixture maps several hosts including domain", TestFr635ParseSeveralHosts),
     ("FR-635: empty roster message without PickList", TestFr635EmptyRosterMessage),
@@ -2535,6 +2536,20 @@ static void TestFr810GitcustParse()
     string window = src.Substring(method, Math.Min(1800, src.Length - method));
     int git = window.IndexOf("GitcustCatalog.TryLoad", StringComparison.Ordinal);
     Assert(git >= 0 && !window.Contains("gh api", StringComparison.Ordinal), "gitcust only, no gh api fallback");
+}
+
+static void TestFr1164GitcustReposFullName()
+{
+    string json = """
+        {"customers":[{"name":"merley paper converters limited","repos":["SimonBarnett/merley-paper-converters-limited"],"tasks":[]}]}
+        """;
+    var snap = GitcustCatalog.Parse(json);
+    Assert(snap.Customers.Count == 1, "one customer");
+    Assert(snap.Customers[0].Name == "merley paper converters limited", "display name unchanged");
+    Assert(snap.Customers[0].FullName == "SimonBarnett/merley-paper-converters-limited", "clone from repos[0]");
+    string fallback = """{"customers":[{"name":"rees","tasks":[]}]}""";
+    var snap2 = GitcustCatalog.Parse(fallback);
+    Assert(snap2.Customers[0].FullName == "SimonBarnett/rees", "no repos falls back to SimonBarnett/name");
 }
 
 static void TestFr793DeferAndRefreshWired()
