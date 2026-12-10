@@ -391,4 +391,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - SDK default Compile glob under launcher/ includes nested tools; PriorityAgent.csproj needs Compile Remove for shell-writer and ShellWriterGrammar so --help is launcher not priority-shell refuse.
 <!-- harvest-tip:intake-in_ens_05845453b3a0 -->
 - UTF-8 golden .txt fixtures must be written without BOM; SHA256SUMS hashes file bytes on disk (CRLF per ShellGrammar when regenerated from PriorityShell.Writer).
+<!-- harvest-tip:intake-in_ens_53cfd83b4e69 -->
+- When parent digest lands ShellGrammar/ShellWriterRefuse on main before a fixtures child merges, resolve Program.cs checks list to include all four shell-writer tests and push before auto-merge.
 <!-- harvest-lessons-eof -->
