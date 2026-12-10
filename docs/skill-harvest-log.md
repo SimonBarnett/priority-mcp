@@ -1,5 +1,7 @@
 # Skill harvest log
 
+- 2026-12-10: `priority-create-table`. `FOR TABLE USERS INSERT` fails: `CE_H??s is a special system table. It cannot be revised.` Custom columns go on the customer extension table, not on `USERS`. Authority `CREATE_TABLE.md` §6.
+
 - 2026-12-10: `priority-screen-ascii` 1.0.0. SQLI `ASCII` prints on screen. `ASCII ADDTO` of `../../mail/<ENAME>-<TYPE>.txt` is the server mail folder (SFTP `files.p.priority-connect.online`, directory `mail/`). Unauthenticated `/primail/` and `html/priority/primail/` GETs return the web UI HTML shell. Web uploads are a dated hash under the tenant ini. Authority `SCREEN_ASCII_AND_MAIL.md`.
 - 2026-12-10: `priority-medatech-work` 1.1.0. Job text is a second read: order and quote line remarks. A customer PO reference is often an attachment, not `PORDERS`. `9999999.99` on a custom price column is a sentinel. Script `$select` unchanged.
 

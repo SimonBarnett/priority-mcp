@@ -33,6 +33,9 @@ Grab from catalog MCP `https://mcp-priority.ntsa.uk/mcp` (`get_skill` with `name
    column title (quoted labels).
 8. **Add a column** on an existing table in WINDBI with
    `FOR TABLE <T> INSERT` + column line(s). Do **not** use `CHANGE TABLE ... ADD`.
+9. **Special system tables cannot be revised.** `FOR TABLE USERS INSERT`
+   fails: `CE_H??s is a special system table. It cannot be revised.`
+   Put the custom column on the customer extension table, not on `USERS`.
 
 ## Minimal physical + SIZE
 
