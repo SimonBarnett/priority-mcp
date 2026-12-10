@@ -9,6 +9,7 @@
     <ProjectReference Include="../launcher/shell-writer/PriorityShell.Writer.csproj" />
     <ProjectReference Include="../launcher/shell-writer-cli/PriorityShell.Cli.csproj" />
     <Compile Remove="FakeCli/**/*.cs" />
+    <Compile Include="../launcher/BaseAgent.cs" Link="BaseAgent.cs" />
     <Compile Include="../launcher/WcfSupport.cs" Link="WcfSupport.cs" />
     <Compile Include="../launcher/LauncherSupport.cs" Link="LauncherSupport.cs" />
     <Compile Include="../launcher/InstallPathDiscovery.cs" Link="InstallPathDiscovery.cs" />

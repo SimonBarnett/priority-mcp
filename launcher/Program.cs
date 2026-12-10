@@ -1433,6 +1433,13 @@ static class Program
     // is only registered when --mcp-local or PRIORITY_AGENT_MCP_LOCAL opts in.
     static void EnsureGrokMcp(string grok, string? localClone)
     {
+        PriorityStartSettings.LoadWeightsRowIfNeeded();
+        if (PriorityStartSettings.WeightsEnabledMcps != null)
+        {
+            EnsureWeightsHostedMcps(grok, PriorityStartSettings.WeightsEnabledMcps);
+            return;
+        }
+
         string script = string.IsNullOrEmpty(localClone) ? "" : Path.Combine(localClone, "v2", "apps", "mcp-catalog", "stdio.mjs");
         string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PriorityAgent.exe");
         string seen = "";
@@ -1519,6 +1526,30 @@ static class Program
             }
         }
         Check(handshakeOk, $"grok mcp doctor {McpName}: " + Trunc(Regex.Replace(d, @"\s+", " "), 300));
+    }
+
+    static void EnsureWeightsHostedMcps(string grok, IReadOnlyList<string> enabledIds)
+    {
+        foreach (string weightsId in enabledIds)
+        {
+            if (!Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(weightsId, out string grokName, out string url))
+                continue;
+            var (rc, outp, _) = ConsoleWait.WithWait("mcp register", () => Capture(grok, null, "mcp", "list"));
+            string current = LauncherSupport.ParseGrokMcpListValue(outp, grokName) ?? "";
+            if (current.Contains(url, StringComparison.OrdinalIgnoreCase))
+            {
+                Check(true, $"MCP '{grokName}' kept (weights): {current}");
+                continue;
+            }
+            if (DryRun)
+            {
+                Info($"would run: grok mcp add --transport http {grokName} {url}   (weights {weightsId})");
+                continue;
+            }
+            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
+                GrokMcpAddWithConfigLockRetry(grok, "register-hosted", "", "mcp", "add", "--transport", "http", grokName, url));
+            CheckGrokMcpAdd(arc, addErr, grok, "register-hosted", "", $"registered MCP '{grokName}' (weights {weightsId}) -> {url}");
+        }
     }
 
     // stdio.mjs needs Node 18+ (ES modules, node: imports). MarchHare's PATH node is v8, so check versions.

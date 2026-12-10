@@ -14,6 +14,8 @@ $readme = [IO.File]::ReadAllText((Join-Path $repo 'launcher\README.md'))
 $driver = Join-Path $repo 'tests\Pri01SettingsDriver.cs'
 
 Gate 'settings-class' (Test-Path (Join-Path $repo 'launcher\PriorityStartSettings.cs')) 'PriorityStartSettings.cs present'
+Gate 'baseagent-class' (Test-Path (Join-Path $repo 'launcher\BaseAgent.cs')) 'BaseAgent.cs present'
+Gate 'baseagent-load' ($settings -match 'BaseAgent\.Load') 'FillFromWebhook uses BaseAgent'
 Gate 'driver' (Test-Path $driver) 'Pri01SettingsDriver.cs present'
 Gate 'parse-model' ($prog -match 'case "--model"' -and $prog -match 'PriorityStartSettings\.TrySet\("model"') 'Program parses --model'
 Gate 'parse-context' ($prog -match 'case "--context"' -and $prog -match 'PriorityStartSettings\.TrySet\("context"') 'Program parses --context'
