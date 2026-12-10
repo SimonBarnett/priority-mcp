@@ -408,4 +408,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Launcher FR that changes WithWait label strings must update FR-618 hostile pins in same PR or validate fails; never merge before Wait-PrLauncherValidate SUCCESS
 <!-- harvest-tip:intake-in_ens_8fe89acc7686 -->
 - validate may not schedule on PR when only launcher/*.md changes; Wait-PrLauncherValidate TIMEOUT without workflow_dispatch evidence; fold keep-both harvest tips when main adds FR-618 lesson
+<!-- harvest-tip:intake-in_ens_14739dbeeb7b -->
+- Launcher PR #1147 merged before validate FAILURE; fix pins #1149; bypass paths need Wait-PrLauncherValidate or Merge-PriorityPr.ps1 not only MRB --auto (FR #1148).
 <!-- harvest-lessons-eof -->
