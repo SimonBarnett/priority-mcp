@@ -1,6 +1,24 @@
 # Priority SQL unique indexes: IGNORE_DUP_KEY = ON
 
-Harvest 2026-09-28 from CE DEV Tabula login error (Day Works WP3).
+CAST IRON. Harvest 2026-09-28 from CE DEV Tabula login error (Day Works WP3). Confirmed 2026-12-10: a unique index added later to an existing custom table, without this option, blocks Tabula with the same dialog. The quoted name is the table.
+
+## CAST IRON
+
+Every unique index Priority opens, including one added after the table already exists, is created with `WITH (IGNORE_DUP_KEY = ON)`. `CREATE UNIQUE INDEX` without that clause stores `ignore_dup_key = 0`. Tabula then refuses to open:
+
+```
+You have defined tables with unique indexes but have not allowed the
+"Ignore Duplicate Values" option. This is inconsistent with the
+application's functionality. Please rebuild the indexes in SQL Server
+and mark the "Ignore Duplicate values" box. The first table in which
+the problem was encountered is "<name>".
+```
+
+When `<name>` is a table, rebuild that table's unique index. When `<name>` is a company, scan that company's unique indexes for `ignore_dup_key = 0`.
+
+Dedupe key collisions first. `IGNORE_DUP_KEY` does not let you build the index over rows that already clash. Drop the index and recreate it with the option. Confirm `sys.indexes.ignore_dup_key = 1`. Close Tabula and open it again.
+
+This is not the Form Preparation button labelled Ignore Duplicate Values. Do not click that. Fix the index.
 
 ## Tabula error
 
@@ -10,7 +28,7 @@ You have defined tables with unique indexes but have not allowed the
 was encountered is 'system'.
 ```
 
-`system` here is the **Priority company / SQL database name**, not a physical table. Scan `system`, `base`, and `pritempdb` (and any other companies Tabula opens).
+The quoted name is whichever object Tabula hit first. A company name such as `system` means scan that company, `base`, and `pritempdb`. A table name means that table's unique index has `ignore_dup_key = 0`.
 
 ## Rule
 
