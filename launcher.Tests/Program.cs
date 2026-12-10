@@ -1,3 +1,4 @@
+using Bobiverse.AgentBase;
 using PriorityAgent;
 using PriorityShell.Grammar;
 using System.Diagnostics;
@@ -177,6 +178,9 @@ var checks = new List<(string Name, Action Run)>
     ("ShellGrammar: BRING spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarBring),
     ("ShellWriterRefuse: bad specs exit non-zero and leave no --out file", TestShellWriterRefuse),
     ("ShellFixtures: golden shell-writer texts match SHA256SUMS", TestShellFixturesSha256),
+    ("PR-1136: BaseAgent parse fills settings and mcps", TestPr1136BaseAgentParse),
+    ("PR-1136: weights MCP ids map to grok registration names", TestPr1136GrokRegistrationMap),
+    ("PR-1136: launcher loads weights before MCP register", TestPr1136LauncherWeightsMcpWired),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3209,6 +3213,56 @@ static void TestFr1016LocalAppDataNotSystemProfile()
         Environment.SetEnvironmentVariable("HOMEPATH", prevPath);
         Environment.SetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv, string.IsNullOrEmpty(prevLocalOverride) ? null : prevLocalOverride);
     }
+}
+
+static void TestPr1136BaseAgentParse()
+{
+    string json = """
+        {"agents":[
+          {"agent":"Priority","model":"gpt-5","context":"200k","effort":"low",
+           "mcps":{"priority-mcp":true,"plan-mcp":"yes","bob-mcp":false}}
+        ]}
+        """;
+  BaseAgent? row = BaseAgent.Parse(json, "Priority");
+    Assert(row != null, "Priority row");
+    Assert(row.Model == "gpt-5", "model");
+    Assert(row.Context == "200k", "context");
+    Assert(row.Effort == "low", "effort");
+    Assert(row.EnabledMcps != null && row.EnabledMcps.Count == 2, "two mcps on");
+    Assert(row.EnabledMcps!.Contains("priority-mcp", StringComparer.OrdinalIgnoreCase), "priority on");
+    Assert(row.EnabledMcps.Contains("plan-mcp", StringComparer.OrdinalIgnoreCase), "plan on");
+    string noMcps = """{"agents":[{"id":"Priority","model":"m","context":"c","effort":"e"}]}""";
+    BaseAgent? bare = BaseAgent.Parse(noMcps, "Priority");
+    Assert(bare != null && bare.EnabledMcps == null, "missing mcps object");
+}
+
+static void TestPr1136GrokRegistrationMap()
+{
+    Assert(BaseAgent.TryGrokRegistration("priority-mcp", out string n, out string u)
+           && n == "priority-catalog" && u == "https://priority-mcp.ntsa.uk/mcp", "priority");
+    Assert(BaseAgent.TryGrokRegistration("plan-mcp", out n, out u)
+           && n == "plan" && u == "https://plan-mcp.ntsa.uk/mcp", "plan");
+    Assert(!BaseAgent.TryGrokRegistration("unknown-mcp", out _, out _), "unknown");
+}
+
+static void TestPr1136LauncherWeightsMcpWired()
+{
+    string prog = ReadLauncherProgram();
+    string launcherDir = Path.GetDirectoryName(
+        new[]
+        {
+            Path.GetFullPath(Path.Combine("..", "launcher", "Program.cs")),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "launcher", "Program.cs")),
+            Path.GetFullPath("launcher/Program.cs"),
+        }.First(File.Exists)!)!;
+    string settings = File.ReadAllText(Path.Combine(launcherDir, "PriorityStartSettings.cs"));
+    Assert(settings.Contains("BaseAgent.Load", StringComparison.Ordinal), "settings uses BaseAgent");
+    Assert(settings.Contains("WeightsEnabledMcps", StringComparison.Ordinal), "weights mcps stored");
+    Assert(prog.IndexOf("EnsureGrokMcp(", StringComparison.Ordinal) < prog.IndexOf("EnsureWeightsHostedMcps", StringComparison.Ordinal),
+        "EnsureWeightsHostedMcps defined near EnsureGrokMcp");
+    int mcp = prog.IndexOf("static void EnsureGrokMcp(", StringComparison.Ordinal);
+    int load = prog.IndexOf("LoadWeightsRowIfNeeded", mcp, StringComparison.Ordinal);
+    Assert(load > mcp && load < mcp + 600, "EnsureGrokMcp loads weights first");
 }
 
 static void TestShellGrammarDbi()

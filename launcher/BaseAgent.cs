@@ -91,6 +91,26 @@ public sealed class BaseAgent
         }
     }
 
+    /// <summary>Map weights mcps id to the grok mcp name registered on the seat.</summary>
+    public static bool TryGrokRegistration(string weightsId, out string grokName, out string url)
+    {
+        grokName = "";
+        url = "";
+        if (!McpHosts.TryGetValue(weightsId, out string? host)) return false;
+        string? name = weightsId.ToLowerInvariant() switch
+        {
+            "plan-mcp" => "plan",
+            "priority-mcp" => "priority-catalog",
+            "bob-mcp" => "skill-dag",
+            "jeeves-mcp" => "jeeves",
+            _ => null,
+        };
+        if (name == null) return false;
+        grokName = name;
+        url = host;
+        return true;
+    }
+
     public string HostsSentence()
     {
         if (EnabledMcps == null) return "";
