@@ -1,13 +1,13 @@
 /**
  * Live hosting smoke against the public Amplify MCP (FR #364 / FR #354 acceptance #5).
- * Default origin: https://mcp.ntsa.uk  Override: SMOKE_MCP_ORIGIN
+ * Default origin: https://priority-mcp.ntsa.uk  Override: SMOKE_MCP_ORIGIN
  *
  * Usage: node scripts/smoke-mcp-live.mjs
  * Exit 0 on PASS; prints a short evidence block suitable for docs / PR bodies.
  */
 import assert from 'node:assert/strict';
 
-const origin = String(process.env.SMOKE_MCP_ORIGIN || 'https://mcp.ntsa.uk').replace(/\/$/, '');
+const origin = String(process.env.SMOKE_MCP_ORIGIN || 'https://priority-mcp.ntsa.uk').replace(/\/$/, '');
 const mcpUrl = `${origin}/mcp`;
 const timeoutMs = Number(process.env.SMOKE_MCP_TIMEOUT_MS || 60000);
 

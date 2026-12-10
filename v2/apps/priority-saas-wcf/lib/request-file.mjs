@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #389 / FR-007: --request <path> UTF-8 JSON for verb arguments.
  * Keys fields, filter, inputs, name, form, subform override matching flags.
@@ -20,7 +21,7 @@ export function loadRequestFile(filePath) {
       ok: false,
       reason: 'request_invalid',
       detail: 'read_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
       path: p,
     };
   }
@@ -33,7 +34,7 @@ export function loadRequestFile(filePath) {
       ok: false,
       reason: 'request_invalid',
       detail: 'json_parse',
-      message: String(e?.message || e),
+      message: errorText(e),
       path: p,
     };
   }
@@ -110,7 +111,7 @@ export function loadFieldsFile(filePath) {
       ok: false,
       reason: 'fields_file_invalid',
       detail: 'read_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
       path: p,
     };
   }
@@ -123,7 +124,7 @@ export function loadFieldsFile(filePath) {
       ok: false,
       reason: 'fields_file_invalid',
       detail: 'json_parse',
-      message: String(e?.message || e),
+      message: errorText(e),
       path: p,
     };
   }

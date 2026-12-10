@@ -1,4 +1,4 @@
-﻿# FR #876: Cursor Cloud dispatch — MCP mcp.ntsa.uk pin + model from web.config.
+﻿# FR #876: Cursor Cloud dispatch — MCP priority-mcp.ntsa.uk pin + model from web.config.
 # Run: powershell -NoProfile -File .\v2\tests\test-fr876-ask-cursor-dispatch.ps1
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -12,7 +12,7 @@ if (-not (Test-Path -LiteralPath $module)) {
 } else {
     $m = Get-Content -LiteralPath $module -Raw -Encoding UTF8
     if ($m -notmatch 'https://mcp\.ntsa\.uk') {
-        $fail += 'cursor_dispatch.py missing mcp.ntsa.uk pin'
+        $fail += 'cursor_dispatch.py missing priority-mcp.ntsa.uk pin'
     }
     if ($m -notmatch 'build_cursor_session_request') {
         $fail += 'cursor_dispatch.py missing build_cursor_session_request'
@@ -24,7 +24,7 @@ if (-not (Test-Path -LiteralPath $doc)) {
 } else {
     $d = Get-Content -LiteralPath $doc -Raw -Encoding UTF8
     if ($d -notmatch 'mcp\.ntsa\.uk') {
-        $fail += 'cursor-dispatch.md missing mcp.ntsa.uk'
+        $fail += 'cursor-dispatch.md missing priority-mcp.ntsa.uk'
     }
     if ($d -notmatch 'AskCursorModel') {
         $fail += 'cursor-dispatch.md missing AskCursorModel'

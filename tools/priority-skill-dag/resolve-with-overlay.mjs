@@ -4,7 +4,7 @@
  *
  * Usage:
  *   node tools/priority-skill-dag/resolve-with-overlay.mjs --task "..." [--overlay <customerRepo>] [--project SCxxxxxx]
- *     [--mcp-url https://mcp.ntsa.uk] [--public-json path|-]
+ *     [--mcp-url https://priority-mcp.ntsa.uk] [--public-json path|-]
  *   --mcp-url accepts base host or .../mcp (normalized).
  *
  * Only {task, max*} are sent to the public MCP. Overlay never leaves the seat.

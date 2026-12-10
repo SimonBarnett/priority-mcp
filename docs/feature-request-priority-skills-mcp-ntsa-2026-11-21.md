@@ -1,4 +1,4 @@
-# Feature request: Priority skills from mcp.ntsa.uk
+# Feature request: Priority skills from priority-mcp.ntsa.uk
 
 **Repo:** `SimonBarnett/priority-mcp`  
 **ID:** `PRI-03`  
@@ -12,7 +12,7 @@
 
 ## Objective
 
-Deliver exactly one acceptance slice: **Priority skills from mcp.ntsa.uk**.
+Deliver exactly one acceptance slice: **Priority skills from priority-mcp.ntsa.uk**.
 
 LOCKED
 
@@ -20,7 +20,7 @@ LOCKED
 
 | id | metric | target | how measured | fail-when |
 |----|--------|--------|--------------|-----------|
-| S1 | Skills from mcp.ntsa.uk | MCP load path confirmed | Config/smoke https://mcp.ntsa.uk | Wrong/missing MCP |
+| S1 | Skills from priority-mcp.ntsa.uk | MCP load path confirmed | Config/smoke https://priority-mcp.ntsa.uk | Wrong/missing MCP |
 
 LOCKED
 

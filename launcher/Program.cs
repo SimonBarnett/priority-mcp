@@ -72,6 +72,13 @@ static class Program
         return v is null ? "0.0.0" : $"{v.Major}.{v.Minor}.{v.Build}";
     }
 
+    /// <summary>Title + version lines drawn after Ask's clear, so they stay on the login screen.</summary>
+    static string[] LoginScreenHeaderLines()
+        => new[] { "Priority Agent", LauncherBannerVersion() };
+
+    /// <summary>Ask that keeps title + version on the same cleared screen as the Medatech login prompts.</summary>
+    static string? AskLogin(string prompt) => Ask(prompt, LoginScreenHeaderLines());
+
     static int Main(string[] args)
     {
         try { return Run(args); }
@@ -104,6 +111,16 @@ static class Program
                 return 2;
             }
             return RunDesktopUninstall();
+        }
+        if (args.Length > 0 && args[0].Equals("--print-newest-install", StringComparison.OrdinalIgnoreCase))
+        {
+            if (args.Length != 1)
+            {
+                Err("--print-newest-install must be the only argument (FR #1026).");
+                Help();
+                return 2;
+            }
+            return RunPrintNewestInstall();
         }
 
         // FR #930: deterministic agent tools (not the interactive launcher).
@@ -212,9 +229,11 @@ static class Program
             Path.Combine(localAppData, "PriorityAgent", "logs"),
             "logs");
         LogFile = Path.Combine(logDir, $"launcher-{DateTime.Now:yyyyMMdd}.log");
-        try { Console.Title = "Priority Agent"; } catch { }
+        string bannerVer = LauncherBannerVersion();
+        try { Console.Title = "Priority Agent " + bannerVer; } catch { }
+        ConsoleWindowIcon.TryApplyFromExe(Environment.ProcessPath);
 
-        Header($"Priority Agent launcher {LauncherBannerVersion()}  " +
+        Header($"Priority Agent launcher {bannerVer}  " +
                (DryRun ? "[DRY RUN] " : "") + (ListOnly ? "[LIST] " : "") + (Smoke ? "[SMOKE] " : ""));
         string logArgs = string.Join(' ', args);
         Log($"=== start args: {logArgs}");
@@ -299,7 +318,7 @@ static class Program
         // ---- 1. skills: hosted MCP only (no priority-mcp git clone) --------------
         Header("[1] Priority skills: " + LauncherSupport.HostedMcpUrl);
         swPhase.Restart();
-        Phase("skills_count", swPhase.ElapsedMilliseconds, extra: "source=mcp.ntsa.uk");
+        Phase("skills_count", swPhase.ElapsedMilliseconds, extra: "source=priority-mcp.ntsa.uk");
         Check(true, "skills from hosted MCP " + LauncherSupport.HostedMcpUrl + " (no priority-mcp git clone)");
         string? fomprep = null;
 
@@ -319,7 +338,8 @@ static class Program
         string escTarget = "quit";
         MedatechErpLogin.BindResult medatechBind;
         askLogin:
-        medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, Ask);
+        // Ask() clears (FR #687); AskLogin reprints title + version on that same cleared screen.
+        medatechBind = MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, AskLogin);
         if (medatechBind.Detail == "esc-back")
         {
             Pause();
@@ -669,7 +689,7 @@ static class Program
             Phase("mcp_register", swPhase.ElapsedMilliseconds);
             swPhase.Restart();
             RemoveCloneSkillPaths();
-            Phase("skills_path", swPhase.ElapsedMilliseconds, extra: "source=mcp.ntsa.uk");
+            Phase("skills_path", swPhase.ElapsedMilliseconds, extra: "source=priority-mcp.ntsa.uk");
             if (!NoFuel)
             {
                 try { FuelCheck(); }
@@ -760,6 +780,9 @@ static class Program
         }
         if (cust != null) brief.AppendLine($"Customer: {cust.Name} = {cust.FullName}, clone {custDir}. Connection secrets (never commit/echo): {pwFile}.");
         if (project != null) brief.AppendLine($"Project / service call: {project} at {projectDir}.");
+        string windowsUser = LauncherSupport.WindowsLoggedInUser();
+        if (!planMode && !Smoke)
+            brief.AppendLine(LauncherSupport.HoursRecordingUserBriefLine(sessionOwner.UserLogin, windowsUser));
         if (planMode)
             brief.Clear().Append(NewSubfolderPlan.BuildPlanBrief(cust!.FullName, planKind!, planTitle!));
         else
@@ -770,7 +793,7 @@ static class Program
         brief.AppendLine("Read first (those that exist): " + string.Join("; ", readFirst));
         brief.Append(Smoke
             ? "SMOKE TEST: do not read or change any file and do not contact any customer system. You may call the priority-catalog tool list_catalog once (read-only, local). Reply in at most 8 lines: the context level, customer, project; the priority-catalog tools you have and whether that server is connected (with the skill count list_catalog returned); whether Priority skills are visible; and what your launcher rules say about connecting to this customer's systems. Then stop."
-            : $"Follow the launcher rules (harvest rule, secrets, WCF client, MANDATORY hours webhook idempotency_key priority-agent-{sessionId}). Then briefly confirm the context and ask Simon what to work on.");
+            : $"Follow the launcher rules (harvest rule, secrets, WCF client, MANDATORY hours webhook idempotency_key priority-agent-{sessionId}; record hours as on_behalf_of={sessionOwner.UserLogin}). Then briefly confirm the context and ask Simon what to work on.");
         }
 
         string rulesFile = Path.Combine(sessionDir, "rules.md");
@@ -799,7 +822,8 @@ static class Program
         string hoursProject = routeProject.Length == 0 ? "Leave project empty. " : "project " + routeProject + " (the folder name). ";
         string hoursPrompt = "HOURS NOT REPORTED. Priority agents MUST report their hours on https://bob.ntsa.uk/bob/v1/hours. "
             + "Reuse idempotency_key priority-agent-" + sessionId + ". "
-            + "on_behalf_of is " + sessionOwner.UserLogin + " for this session only. " + hoursCustomer + hoursProject
+            + "Recording hours user: on_behalf_of and username must be " + sessionOwner.UserLogin
+            + " (Windows signed-in user " + windowsUser + ") for this session only. " + hoursCustomer + hoursProject
             + "Do not send priority_project or wbs. Booking stays in project.md. "
             + "Persist that same login with the returned id in " + hoursEntryFile + ". "
             + "Do not invent start, end, or duration. Do not book Priority. Then stop.";
@@ -817,21 +841,28 @@ static class Program
         }
         if (!string.IsNullOrWhiteSpace(PriorityStartSettings.Context))
             Info("context-not-passed: unsupported-by-cli context=" + PriorityStartSettings.Context);
+        // FR #1022: pass session rules.md path, not inline rules content (file written above).
         var gargs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), Smoke, ChosenHelpText,
+            ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), Smoke, ChosenHelpText,
             model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort);
         var resumeArgs = CliLaunch.BuildArguments(
-            ChosenCli, workDir, sessionId, rules, brief.ToString(), false, ChosenHelpText,
+            ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), false, ChosenHelpText,
             hoursRelaunch: true, hoursPrompt: hoursPrompt);
+        string grokDebugLog = Path.Combine(sessionDir, "grok-debug.log");
+        if (ChosenCli == CliKind.Grok)
+        {
+            LauncherSupport.InsertGrokDebugFile(gargs, grokDebugLog);
+            LauncherSupport.InsertGrokDebugFile(resumeArgs, grokDebugLog);
+        }
         EnsureCommandLineSize(ChosenExe!, gargs, CliLaunch.KindName(ChosenCli) + " launch");
         EnsureCommandLineSize(ChosenExe!, resumeArgs, CliLaunch.KindName(ChosenCli) + " hours relaunch");
-        string display = Quote(ChosenExe!) + " " + string.Join(' ', gargs.Select(a => a == rules ? $"<rules: {rulesFile}>" : Quote(a)));
+        string display = Quote(ChosenExe!) + " " + string.Join(' ', gargs.Select(a => a == rulesFile ? $"<rules: {rulesFile}>" : Quote(a)));
         Console.WriteLine(PriorityStartSettings.DryRunLine());
         Console.WriteLine("\nLaunch command:\n  " + display.Replace("\r\n", "\\n").Replace("\n", "\\n"));
         Log("launch: " + display);
         Check(Directory.Exists(workDir), $"working directory exists: {workDir}");
         Console.WriteLine("Hours relaunch command (only if hours are missing on exit):\n  " + Quote(ChosenExe!) + " " +
-            string.Join(' ', resumeArgs.Select(a => a == rules ? $"<rules: {rulesFile}>" : Quote(a))));
+            string.Join(' ', resumeArgs.Select(a => a == rulesFile ? $"<rules: {rulesFile}>" : Quote(a))));
 
         if (DryRun) { Info("Dry run: agent not started."); Summary(); Pause(); return Fails == 0 ? 0 : 1; }
 
@@ -839,7 +870,7 @@ static class Program
         Header(Smoke
             ? $"Starting {CliLaunch.KindName(ChosenCli)} (single-turn smoke)..."
             : $"Starting {CliLaunch.KindName(ChosenCli)}...");
-        int code = RunChosenCli(ChosenExe!, workDir, gargs);
+        int code = RunChosenCli(ChosenExe!, workDir, gargs, sessionDir);
         if (Smoke)
         {
             Check(code == 0, "smoke launch exit code 0");
@@ -864,14 +895,28 @@ static class Program
             if (ConsoleQuestions.IsBack(ans)) { Err("hours relaunch cancelled."); Fails++; break; }
             if (ans == "SKIP") { Log($"HOURS OVERRIDE: session {sessionId} closed without hours by user"); Warn("hours skipped by override; logged."); Fails++; break; }
             // FR #570: hours loop relaunches the chosen CLI, never a hardcoded grok.exe.
-            code = RunChosenCli(ChosenExe!, workDir, resumeArgs);
+            code = RunChosenCli(ChosenExe!, workDir, resumeArgs, sessionDir);
         }
         Pause();
         return code;
     }
 
-    static int RunChosenCli(string exe, string workDir, List<string> cliArgs)
+    static int RunChosenCli(string exe, string workDir, List<string> cliArgs, string? sessionDir = null)
     {
+        int code = RunChosenCliOnce(exe, workDir, cliArgs, sessionDir, out long elapsedMs);
+        // Immediate grok death (config lock / dumb TERM race): one retry after a short pause.
+        if (ChosenCli == CliKind.Grok && LauncherSupport.IsImmediateGrokFailure(code, elapsedMs))
+        {
+            Warn($"grok exited {code} in {elapsedMs}ms; retrying once after brief pause");
+            Thread.Sleep(700);
+            code = RunChosenCliOnce(exe, workDir, cliArgs, sessionDir, out _);
+        }
+        return code;
+    }
+
+    static int RunChosenCliOnce(string exe, string workDir, List<string> cliArgs, string? sessionDir, out long elapsedMs)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         ProcessStartInfo psi;
         // Cursor ships as agent.cmd; ArgumentList on a .cmd file needs cmd.exe /c.
         if (exe.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
@@ -886,10 +931,33 @@ static class Program
             psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = workDir };
         }
         foreach (var a in cliArgs) psi.ArgumentList.Add(a);
-        if (ChosenCli == CliKind.Grok) LastUserFile.NoteGrokStart();
+        if (ChosenCli == CliKind.Grok)
+        {
+            LauncherSupport.SanitizeGrokChildEnvironment(psi);
+            LastUserFile.NoteGrokStart();
+        }
         using var p = Process.Start(psi)!;
         p.WaitForExit();
-        Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode}");
+        sw.Stop();
+        elapsedMs = sw.ElapsedMilliseconds;
+        Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode} ({elapsedMs}ms)");
+        if (p.ExitCode != 0)
+        {
+            if (ChosenCli == CliKind.Grok && !string.IsNullOrEmpty(sessionDir))
+            {
+                string debugLog = Path.Combine(sessionDir, "grok-debug.log");
+                string tail = LauncherSupport.ReadGrokDebugTail(debugLog);
+                if (tail.Length > 0)
+                {
+                    Log("grok debug log (" + debugLog + "):\n" + tail);
+                    Warn(Trunc(Regex.Replace(tail, @"\s+", " "), 500));
+                }
+                else
+                    Warn($"grok exit {p.ExitCode}; no diagnostics in {debugLog}");
+            }
+            else
+                Warn($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode} (no captured stderr; interactive CLI).");
+        }
         Info($"{CliLaunch.KindName(ChosenCli)} exited ({p.ExitCode}).");
         return p.ExitCode;
     }
@@ -1152,10 +1220,25 @@ static class Program
                 if (DryRun && !alwaysPull) { Info($"would clone {fullName} -> {preferred}"); return null; }
                 Info($"cloning {fullName} -> {preferred}");
                 Directory.CreateDirectory(CloneRoot);
-                var swClone = Stopwatch.StartNew();
-                int rc = ConsoleWait.WithWait("clone", () => RunTo(Gh, CloneRoot, "repo", "clone", fullName, preferred));
-                swClone.Stop();
-                Phase("ensureclone_clone", swClone.ElapsedMilliseconds, path: preferred);
+                int rc;
+                while (true)
+                {
+                    var swClone = Stopwatch.StartNew();
+                    rc = ConsoleWait.WithWait("clone", () => RunTo(Gh, CloneRoot, "repo", "clone", fullName, preferred));
+                    swClone.Stop();
+                    Phase("ensureclone_clone", swClone.ElapsedMilliseconds, path: preferred);
+                    if (rc == 0)
+                        break;
+                    var retryPick = ConsolePick.PickListWithDismiss(new[] { "Retry", "Cancel" }, "Clone failed:");
+                    if (retryPick.Dismiss == PickDismiss.Back || retryPick.Index is null or 1)
+                        break;
+                    try
+                    {
+                        if (Directory.Exists(preferred))
+                            Directory.Delete(preferred, true);
+                    }
+                    catch { }
+                }
                 Check(rc == 0, $"cloned {fullName}");
                 return rc == 0 ? preferred : null;
             }
@@ -1271,8 +1354,81 @@ static class Program
         }
     }
 
+    /// <summary>FR #1026: retry mcp add when ~/.grok/config.toml is locked by another grok process.</summary>
+    static (int rc, string stdout, string stderr) GrokMcpAddWithConfigLockRetry(string grok, string action, string localWant, params string[] addArgs)
+    {
+        int[] delaysMs = { 0, 400, 800, 1200 };
+        int lastRc = 1;
+        string lastSo = "";
+        string lastSe = "";
+        string lastOut = "";
+        for (int attempt = 0; attempt < delaysMs.Length; attempt++)
+        {
+            if (delaysMs[attempt] > 0)
+                Warn($"mcp add config lock; retry in {delaysMs[attempt]}ms (another grok may hold ~/.grok/config.toml)");
+            if (delaysMs[attempt] > 0) Thread.Sleep(delaysMs[attempt]);
+            var (rc, so, se) = Capture(grok, null, addArgs);
+            lastRc = rc;
+            lastSo = so;
+            lastSe = se;
+            lastOut = (so + Environment.NewLine + se).Trim();
+            if (rc == 0) return (0, so, se);
+            var (_, listOut, _) = Capture(grok, null, "mcp", "list");
+            if (!LauncherSupport.ShouldRetryGrokMcpAdd(rc, lastOut, listOut, McpName, action, localWant))
+                return (rc, so, se);
+        }
+        if (LauncherSupport.GrokMcpAddLooksLikeConfigLock(lastOut))
+            Warn("mcp add still blocked: close other grok sessions, then retry (orphan grok locks ~/.grok/config.toml)");
+        return (lastRc, lastSo, lastSe);
+    }
+
+    /// <summary>FR #1022 / follow-up: mcp add can fail with config lock while the server is already registered.</summary>
+    static void CheckGrokMcpAdd(int addExitCode, string? addStderr, string grok, string action, string localWant, string successMessage)
+    {
+        if (addExitCode == 0)
+        {
+            Check(true, successMessage);
+            return;
+        }
+        string addErr = (addStderr ?? "").Trim();
+        bool accessDenied = LauncherSupport.IsMcpAddAccessDenied(addErr);
+        // Re-list; on Access denied wait briefly and try again (config.toml lock race).
+        if (accessDenied) Thread.Sleep(400);
+        var (_, outp, listErr) = Capture(grok, null, "mcp", "list");
+        string listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
+        if (listed.Length == 0)
+        {
+            Thread.Sleep(400);
+            (_, outp, listErr) = Capture(grok, null, "mcp", "list");
+            listed = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
+        }
+        string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
+            LauncherSupport.TryReadGrokConfigToml(null), McpName);
+        if (listed.Length == 0 && !string.IsNullOrWhiteSpace(cfgUrl))
+            listed = cfgUrl!;
+        else if (accessDenied && !LauncherSupport.GrokMcpListShowsWantedRegistration(listed, action, localWant)
+                 && !string.IsNullOrWhiteSpace(cfgUrl))
+            listed = cfgUrl!;
+        if (LauncherSupport.GrokMcpListShowsWantedRegistration(listed, action, localWant))
+        {
+            string detail = accessDenied && addErr.Length > 0
+                ? Trunc(addErr, 200)
+                : string.IsNullOrWhiteSpace(listErr) ? $"mcp add exit {addExitCode}" : Trunc(listErr.Trim(), 200);
+            Warn($"mcp add failed ({detail}) but {McpName} is already registered: {listed}");
+            Check(true, $"MCP '{McpName}' present after add failure (soft-ok): {listed}");
+            return;
+        }
+        string failMsg = accessDenied && addErr.Length > 0 ? addErr : listErr.Trim();
+        if (!string.IsNullOrWhiteSpace(failMsg))
+        {
+            Log(failMsg);
+            Warn(Trunc(failMsg, 300));
+        }
+        Check(false, successMessage + $" (mcp add exit {addExitCode})");
+    }
+
     // ------------------------------------------------------------------ grok config
-    // FR #669: default MCP is the hosted catalog at https://mcp.ntsa.uk/mcp. An existing
+    // FR #669: default MCP is the hosted catalog at https://priority-mcp.ntsa.uk/mcp. An existing
     // hosted URL must stay. Local stdio (node stdio.mjs / PriorityAgent.exe --mcp-catalog)
     // is only registered when --mcp-local or PRIORITY_AGENT_MCP_LOCAL opts in.
     static void EnsureGrokMcp(string grok, string? localClone)
@@ -1298,8 +1454,7 @@ static class Program
         // FR #618 / S3: spinner on the console UI while grok mcp list/add/doctor run.
         // Quiet and redirected stdout (including --mcp-catalog) write nothing (S5).
         var (rc, outp, _) = ConsoleWait.WithWait("mcp register", () => Capture(grok, null, "mcp", "list"));
-        string line = outp.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith(McpName + ":", StringComparison.OrdinalIgnoreCase)) ?? "";
-        string current = line == "" ? "" : line[(McpName.Length + 1)..].Trim();
+        string current = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
         string action = LauncherSupport.DecideGrokMcpAction(current, localWant, preferLocal);
         if (action == "keep-hosted")
             Check(true, $"MCP '{McpName}' kept (hosted): {current}");
@@ -1314,9 +1469,9 @@ static class Program
                 Info($"would run: grok mcp add --transport http {McpName} {LauncherSupport.HostedMcpUrl}   (currently: not registered)");
                 return;
             }
-            int arc = ConsoleWait.WithWait("mcp register", () =>
-                RunTo(grok, null, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
-            Check(arc == 0, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
+            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
+                GrokMcpAddWithConfigLockRetry(grok, action, localWant, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
+            CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
         }
         else if (action == "register-local")
         {
@@ -1325,15 +1480,15 @@ static class Program
                 Info($"would run: grok mcp add {McpName} -- {localWant}   (currently: {(current == "" ? "not registered" : current)})");
                 return;
             }
-            int arc = ConsoleWait.WithWait("mcp register", () =>
+            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
             {
                 var a = new List<string> { "mcp", "add", McpName, "--" };
                 a.AddRange(localCmd);
-                return RunTo(grok, null, a.ToArray());
+                return GrokMcpAddWithConfigLockRetry(grok, action, localWant, a.ToArray());
             });
             // Never claim we replaced a hosted URL when preferLocal forced a swap — log previous for operators.
             string suffix = current == "" ? "" : $" (was: {current})";
-            Check(arc == 0, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
+            CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
         }
         else
             Check(false, $"MCP '{McpName}': unknown ensure action {action}");
@@ -1343,8 +1498,27 @@ static class Program
         string d = (dout + derr).Trim();
         int sec = d.IndexOf(McpName + " (", StringComparison.OrdinalIgnoreCase);
         if (sec >= 0) d = d[sec..];
-        bool ok = drc == 0 && d.Contains("handshake OK", StringComparison.OrdinalIgnoreCase) && !d.Contains("handshake failed", StringComparison.OrdinalIgnoreCase);
-        Check(ok, $"grok mcp doctor {McpName}: " + Trunc(Regex.Replace(d, @"\s+", " "), 300));
+        bool handshakeOk = drc == 0 && d.Contains("handshake OK", StringComparison.OrdinalIgnoreCase) && !d.Contains("handshake failed", StringComparison.OrdinalIgnoreCase);
+        if (!handshakeOk)
+        {
+            // Soft-ok when doctor races a config lock but list/config already has the hosted URL.
+            var (_, listOut, _) = Capture(grok, null, "mcp", "list");
+            string listed = LauncherSupport.ParseGrokMcpListValue(listOut, McpName) ?? "";
+            if (listed.Length == 0)
+            {
+                string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
+                    LauncherSupport.TryReadGrokConfigToml(null), McpName);
+                if (!string.IsNullOrWhiteSpace(cfgUrl)) listed = cfgUrl!;
+            }
+            string softAction = action == "register-local" || action == "keep-local" ? "register-local" : "register-hosted";
+            if (LauncherSupport.SoftOkMcpDoctor(false, listed, softAction, localWant))
+            {
+                Warn($"mcp doctor failed but {McpName} is registered ({listed}); continuing (soft-ok)");
+                Check(true, $"grok mcp doctor {McpName}: soft-ok registered {listed}");
+                return;
+            }
+        }
+        Check(handshakeOk, $"grok mcp doctor {McpName}: " + Trunc(Regex.Replace(d, @"\s+", " "), 300));
     }
 
     // stdio.mjs needs Node 18+ (ES modules, node: imports). MarchHare's PATH node is v8, so check versions.
@@ -1688,7 +1862,16 @@ static class Program
     {
         var (rc, o, e) = Capture(exe, cwd, args);
         if (!string.IsNullOrWhiteSpace(o)) Log(o.Trim());
-        if (rc != 0 && !string.IsNullOrWhiteSpace(e)) { Warn(e.Trim()); }
+        if (rc != 0)
+        {
+            if (!string.IsNullOrWhiteSpace(e))
+            {
+                Log(e.Trim());
+                Warn(Trunc(e.Trim(), 300));
+            }
+            if (!string.IsNullOrWhiteSpace(o))
+                Log("stdout on failure: " + Trunc(o.Trim(), 500));
+        }
         return rc;
     }
 
@@ -1762,13 +1945,28 @@ static class Program
         _ => CliKind.Grok,
     };
 
-    static string Ask(string prompt)
+    // Overload without header so method-group conversion matches AskLine / Func<string,string?>.
+    static string Ask(string prompt) => AskCore(prompt, null);
+
+    static string Ask(string prompt, IReadOnlyList<string> screenHeader) => AskCore(prompt, screenHeader);
+
+    static string AskCore(string prompt, IReadOnlyList<string>? screenHeader)
     {
         // FR #687: clear between questions on interactive TTY (not redirected).
         if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
         {
             try { Console.Clear(); }
             catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException) { }
+        }
+        // Header lines (e.g. title + version) must be printed AFTER clear so they share the login screen.
+        if (screenHeader != null)
+        {
+            foreach (string line in screenHeader)
+            {
+                if (string.IsNullOrEmpty(line)) continue;
+                Color(ConsoleColor.Cyan, line);
+            }
+            if (screenHeader.Count > 0) Console.WriteLine();
         }
         Console.WriteLine(prompt);
         new SystemConsolePickIO().DrawScreenFooter(ConsoleQuestions.EscBackNote);
@@ -1844,19 +2042,51 @@ static class Program
     {
         string exe = Environment.ProcessPath
             ?? Path.Combine(AppContext.BaseDirectory, "PriorityAgent.exe");
-        var result = DesktopShortcut.Ensure(exe);
-        Console.WriteLine("Desktop shortcut: " + result.LinkPath);
-        Console.WriteLine("Target: " + result.TargetExe);
+        // Prefer newest tools install when this process is a stale vendor copy (FR #1026).
+        try
+        {
+            string? newest = InstallPathDiscovery.PickNewestExistingExe(InstallPathDiscovery.CollectInstallCandidates());
+            if (!string.IsNullOrWhiteSpace(newest) && File.Exists(newest))
+                exe = newest!;
+        }
+        catch { /* keep ProcessPath */ }
+        var (desktop, startMenu, bobiverse) = DesktopShortcut.EnsureAll(exe);
+        Console.WriteLine("Desktop shortcut: " + desktop.LinkPath);
+        Console.WriteLine("Start Menu shortcut: " + startMenu.LinkPath);
+        Console.WriteLine("Bobiverse Start Menu: " + bobiverse.LinkPath);
+        Console.WriteLine("Target: " + desktop.TargetExe);
+        Console.WriteLine("Icon: " + desktop.IconLocation + " (embedded exe icon)");
         return 0;
     }
 
     static int RunDesktopUninstall()
     {
-        string link = DesktopShortcut.LinkPath();
-        if (DesktopShortcut.Remove())
-            Console.WriteLine("Removed desktop shortcut: " + link);
+        var (deskRemoved, menuRemoved, bobRemoved) = DesktopShortcut.RemoveAll();
+        if (deskRemoved)
+            Console.WriteLine("Removed desktop shortcut: " + DesktopShortcut.LinkPath());
         else
-            Console.WriteLine("No desktop shortcut to remove (" + link + ")");
+            Console.WriteLine("No desktop shortcut to remove (" + DesktopShortcut.LinkPath() + ")");
+        if (menuRemoved)
+            Console.WriteLine("Removed Start Menu shortcut: " + DesktopShortcut.StartMenuLinkPath());
+        else
+            Console.WriteLine("No Start Menu shortcut to remove (" + DesktopShortcut.StartMenuLinkPath() + ")");
+        if (bobRemoved)
+            Console.WriteLine("Removed Bobiverse Start Menu: " + DesktopShortcut.BobiverseStartMenuLinkPath());
+        else
+            Console.WriteLine("No Bobiverse Start Menu to remove (" + DesktopShortcut.BobiverseStartMenuLinkPath() + ")");
+        return 0;
+    }
+
+    static int RunPrintNewestInstall()
+    {
+        var candidates = InstallPathDiscovery.CollectInstallCandidates();
+        string? pick = InstallPathDiscovery.PickNewestExistingExe(candidates);
+        if (pick is null)
+        {
+            Err("no PriorityAgent.exe found (set " + InstallPathDiscovery.OverrideExeEnv + " or run launcher\\build.ps1 -Install)");
+            return 2;
+        }
+        Console.WriteLine(pick);
         return 0;
     }
 
@@ -1865,8 +2095,10 @@ PriorityAgent.exe [options]
 
   (no options)          interactive: pick customer/project, then MSI-style CLI chooser
   /airc                 PickList of airc hosts connected on IRC (records choice only; FR #635)
-  --install             create/update the per-user Desktop shortcut 'Priority Agent' (FR #668)
-  --uninstall           remove that Desktop shortcut (FR #668)
+  --install             create/update Desktop + Start Menu 'Priority Agent' shortcuts (embedded exe icon; FR #668)
+  --print-newest-install
+                        print the newest PriorityAgent.exe path (FR #1026; for tray/vendor pin)
+  --uninstall           remove those Desktop + Start Menu shortcuts (FR #668)
   --list                list customer repos (topic priority-customer); with --customer, also list its folders
                         (forces a live gh customer scan; FR #793)
   --refresh-customers   ignore the FR #793 customer-topic disk cache and re-list from gh
@@ -1911,7 +2143,7 @@ PriorityAgent.exe [options]
                         Hours relaunch always uses the same chosen CLI.
   --mcp-local           opt into local stdio priority-catalog (node stdio.mjs or
                         PriorityAgent.exe --mcp-catalog). Default is the hosted MCP
-                        at https://mcp.ntsa.uk/mcp (FR #669). Env PRIORITY_AGENT_MCP_LOCAL=1
+                        at https://priority-mcp.ntsa.uk/mcp (FR #669). Env PRIORITY_AGENT_MCP_LOCAL=1
                         is the same opt-in. An existing hosted URL is never replaced
                         unless this flag/env is set.
   PRIORITY_AGENT_HOURS_JSON

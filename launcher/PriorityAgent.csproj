@@ -19,6 +19,10 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="ShellWriterGrammar\**" />
+    <Compile Remove="shell-writer\**" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="agent-rules.md" LogicalName="agent-rules.md" />
   </ItemGroup>
 </Project>

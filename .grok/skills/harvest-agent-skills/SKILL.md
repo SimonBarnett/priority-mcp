@@ -25,7 +25,7 @@ frontmatter `github:` MUST name the public repo that owns that book.
 | IRC wire, Jeeves, talk seats, SEAL, moot, file, dumb, Ergo, Watch-Bobiverse | `SimonBarnett/agentic_irc` | `.grok/skills/harvest-agent-skills/SKILL.md` |
 | Fleet / build / MRB / Bob jobs / TipForm | `SimonBarnett/agentic_build` | `.grok/skills/harvest-agent-skills/SKILL.md` |
 | MUD / Discworld | `SimonBarnett/mud-skill` | `.grok/skills/harvest-agent-skills/SKILL.md` |
-| Visionary / new-product strategy | `SimonBarnett/skills-visionary` | `.grok/skills/harvest-agent-skills/SKILL.md` |
+| Visionary / new-product strategy | `SimonBarnett/plan-mcp` | `.grok/skills/harvest-agent-skills/SKILL.md` |
 | Design UAT | `SimonBarnett/bob-design-uat` | `.grok/skills/harvest-agent-skills/SKILL.md` |
 | Club Madeira Awin connector | `SimonBarnett/club-madeira-awin-connector` | `.grok/skills/harvest-agent-skills/SKILL.md` |
 | Other skill products | that public repo | `.grok/skills/harvest-agent-skills/SKILL.md` |
@@ -189,8 +189,8 @@ books use `harvest-agent-skills` pointing at their home.)
 - MRB README/docs: reject C0 BEL/BS/VT in changed .md; string-contains gates on tokenFile can PASS via a clean JSON example while prose is corrupted --- pin contiguous SaaS words and a no-C0 regex.
 - After a schema change on a record type, grep the whole product for old field names before DONE; unit string-gates on WcfSupport alone miss Program.cs compile breaks that only show in dotnet publish CI.
 - MCP get_skill should return skillMd plus required skill ids from DAG depends_on and topic-dependency skills (exclude same-topic peers); stack get_skill follow-ups on the open DAG tip (fr-354) and note manual issue close when base is not main.
-- After Amplify deploys mcp-catalog DAG tools, run npm run smoke:live (scripts/smoke-mcp-live.mjs) against mcp.ntsa.uk and record evidence in docs/amplify-hosting.md Live evidence (FR #364).
-- Seat-side resolve_skills overlay: merge public MCP with local customer .grok/skills + SO/SC markdown; never POST overlay; normalizeMcpToolsUrl accepts https://mcp.ntsa.uk or .../mcp.
+- After Amplify deploys mcp-catalog DAG tools, run npm run smoke:live (scripts/smoke-mcp-live.mjs) against priority-mcp.ntsa.uk and record evidence in docs/amplify-hosting.md Live evidence (FR #364).
+- Seat-side resolve_skills overlay: merge public MCP with local customer .grok/skills + SO/SC markdown; never POST overlay; normalizeMcpToolsUrl accepts https://priority-mcp.ntsa.uk or .../mcp.
 - Read %USERPROFILE%\.priority-agent\last-user.json by WCF instance id for the interactive USERLOGIN prompt; do not invent the OS account as a default.
 - fail() must emit boolean retryable; true only for login_connect; api_licence and token_expired keep a hint and retryable false.
 - When folding a verb PR into FR-008 help, add the new verb to usage() and HELP_TOPICS so help <verb> stays one screen.
@@ -216,14 +216,14 @@ books use `harvest-agent-skills` pointing at their home.)
 - After GitHub repo rename, MRB assign may keep the old owner/repo id while Closes and intake use the new name; DONE/ACK keep the exact assign id; leftovers of the old leaf are OK only as documented launcher/folder/origin aliases gated by a rename test.
 - WinPS 5.1 Join-Path takes only 2 args: nest Join-Path when syncing .grok skills to mcp-catalog mirrors, or catalog mirrors stay stale and mirror pin gates FAIL
 - catalog home training explainer section: place What the agent has been trained on above Skills; Medatech playbooks; allowlisted local execute; host never compiles forms or sees SQL; pin via training-explainer.mjs node:test
-- mcp.ntsa.uk Priority Agent download: resolve GitHub releases newest-first including prereleases for exact asset PriorityAgent.exe; UI label Priority Agent never launcher; show version+sha256; pin with node:test
+- priority-mcp.ntsa.uk Priority Agent download: resolve GitHub releases newest-first including prereleases for exact asset PriorityAgent.exe; UI label Priority Agent never launcher; show version+sha256; pin with node:test
 - mcp home beauty MRB: when CONFLICTING after sibling FR merges, rebuild linear tip on current origin/main keep-both chrome+download+training; single-branch clones need force-fetch main before fold; GitHub can stay DIRTY on merge-commit tips that merge cleanly locally
 - Priority Agent console UX pack: child FR-B/C/D (#610-612) GIVEUP while foundation PickList FR-A #609 PR is open; comment blocked + re-offer after merge; do not stack implement PRs on open foundation
 - Priority Agent wait spinner: ConsoleWait.Quiet + IsOutputRedirected skip all writes; set Quiet before CatalogMcp.Serve so --mcp-catalog stdout stays JSON-RPC only
 - CustomerPick mirrors ProjectFolderPick (General/names/New + TryResolve); --general/--customer stay above the interactive PickList branch; do not fold merely-behind MERGEABLE tips (FR #4649)
 - FR #619 issue text may say git fetch origin/hours; live gate wait is webhook hours list GET --- wrap that path with HoursListFetch/WithWait; throw-inside-WithWait preserves no-done on failure
 - Docs FR README rewrite that CONFLICTS with WaitSpinner call-site paragraphs: keep Interactive UX structure and merge MCP/skills call sites into the call-sites list
-- Catalogue user-visible name is Priority MCP (page chrome + serverInfo.name); keep mcp.ntsa.uk host and Priority Agent download labels unchanged
+- Catalogue user-visible name is Priority MCP (page chrome + serverInfo.name); keep priority-mcp.ntsa.uk host and Priority Agent download labels unchanged
 - Airc session host is process memory only: relay to that host channel, error with /airc and no fallback when it drops, and a fresh session has no selection.
 - Ship PriorityAgent.exe as non-prerelease: change launcher-release.yml to full release + gh release edit --prerelease=false --latest on the current launcher-v* tag so /releases/latest/download works
 - When a session-host FR conflicts with the picker that landed on main, compile both source files in the test project.
@@ -251,7 +251,7 @@ books use `harvest-agent-skills` pointing at their home.)
 - The priority bob-ear embed unit is embed/bob-ear/, not the mcp-catalog source tree.
 - When a launcher tag ships the exe only, record the missing MSI as N/A against that tag instead of inventing an installer in the same slice.
 - PRI-08 S1 is met by docs/vendor-contract-bob-ear.md with contract version, BOB-50 launcher download URL, and BOB-55 embed/bob-ear include path.
-- PRI-03: Priority skills default MCP load path is https://mcp.ntsa.uk/mcp (LauncherSupport.HostedMcpUrl / register-hosted); --mcp-local opts into local stdio.
+- PRI-03: Priority skills default MCP load path is https://priority-mcp.ntsa.uk/mcp (LauncherSupport.HostedMcpUrl / register-hosted); --mcp-local opts into local stdio.
 - FR #597 / #765: git grep for the former repo leaf may only hit allowlisted alias surfaces (README/AGENTS/VISION/launcher/Program.cs/Test-Fr597); rewrite archival docs/intake-harvest path evidence to priority-mcp rather than widen the allowlist
 - UAT FAIL evidence issues that already filed gap FRs: fix remaining gaps in one PR that Closes the evidence issue and each gap; supersede narrower open PRs for the same gaps
 - UAT FAIL when Test-Fr571 suite-offline trips on an Assert that pins cursor.com/install and says irm in the same message string --- split the host or drop irm from the message; MSI park Test-Mrb574 expects exactly one FR-*.md per ISSUED row (duplicate FR-003-*.md fails the count).
@@ -260,7 +260,7 @@ books use `harvest-agent-skills` pointing at their home.)
 - EnsureClone warm starts: stamp .git/priority-agent-last-pull.json after successful ff when HEAD==origin/branch; skip fetch within TTL (default 45m) unless --force-pull; keep dirty FR #240 skip-merge.
 - When rebasing PhaseTiming (FR #794) onto CustomerListCache (#793), keep ListCustomers(forceRefresh) paths and Phase wrap; EnsureClone source window must IndexOf ListCustomers( not zero-arg () (FIX #805).
 <!-- harvest-tip:intake-in_8ff817adcc464f96 -->
-- A PriorityAgent new-subfolder choice must start Plan mode against https://plan.ntsa.uk/mcp and POST the task to /bob/v1/gitcust; do not stop at an Ask Haitch clipboard line.
+- A PriorityAgent new-subfolder choice must start Plan mode against https://plan-mcp.ntsa.uk/mcp and POST the task to /bob/v1/gitcust; do not stop at an Ask Haitch clipboard line.
 <!-- harvest-tip:intake-in_de18c34a819a41b2 -->
 - Priority-mcp FR-P3: use injectable GitcustClient + PostAudit in tests; enable flow with PRIORITY_AGENT_GITCUST=1 or PRIORITY_AGENT_PLAN_MODE.
 <!-- harvest-tip:intake-in_ens_ddab1c8715ea -->
@@ -339,4 +339,54 @@ books use `harvest-agent-skills` pointing at their home.)
 - When fr-863 stacks on merged D1 main, MRB fold ask/README keep-both D1 SC context + D2 Cursor sections before PASS.
 <!-- harvest-tip:intake-in_ens_590592b7365c -->
 - Hot-assign MRB: zipball worktree when FETCH_HEAD locked; pytest at head SHA; board + DONE PASS without merge gate
+<!-- harvest-tip:intake-in_ens_d91e89ebf0d7 -->
+- PriorityAgent marchhare install: D:\dotnet on PATH, launcher/build.ps1 -Version -Install to D:\tools\PriorityAgent and mirror C:\ai\bob\vendor\priority; tag launcher-vX.Y.Z for gh release
+<!-- harvest-tip:intake-in_ens_a3da7eb21b67 -->
+- PriorityAgent must log grok stderr on nonzero exit; soft-ok mcp add when list already has priority-catalog; pass --rules session rules.md path not inline body
+<!-- harvest-tip:intake-in_ens_6fdd5524d1fc -->
+- Late-merged MRB: skip merge gate; post PASS @ head SHA; keep issue open when Closes missing and scope is partial (#1026 vendor copy).
+<!-- harvest-tip:intake-in_ens_1bcf4921b7fd -->
+- Launcher FR MRB: merge origin/main keep-both when sibling intake merges touch same launcher files; seat without dotnet cites CI validate plus static FR hostile pins.
+<!-- harvest-tip:intake-in_ens_f231dc7f4e9b -->
+- Fold main into launcher MCP add: GrokMcpAddWithConfigLockRetry must return Capture-shaped tuple so CheckGrokMcpAdd gets add stderr on both hosted and local paths.
+<!-- harvest-tip:intake-in_ens_09357f9ac4b0 -->
+- Duplicate twin FR after fix already on main: verify merged Closes PR on origin/main, DONE MRB with that PR URL, close the duplicate issue; do not open a second implement PR.
+<!-- harvest-tip:intake-in_ens_d0f5a8648f82 -->
+- New catalog leaflets need Foundation harvest-priority-skills line (CAT-T50); MRB tip-fix both catalog and .grok mirror before merge.
+<!-- harvest-tip:intake-in_ens_427c59d0efef -->
+- Custom reports may exist on EXEC without an EFORM row; prepare walk should fall back to EXEC catalog and treat already-connected as session_busy not name_missing.
+<!-- harvest-tip:intake-in_ens_31342b03a58e -->
+- SDK formStart arg 5=1 for rows; catalog_query_empty vs name_missing
+<!-- harvest-tip:intake-in_ens_fe48762f7297 -->
+- Password WCF rows need wcfUrl set to the service.svc URL that returns HTTP 200 on that IIS site; public hostname often required; probe is skipped for password auth.
+<!-- harvest-tip:intake-in_ens_f935f6473933 -->
+- When FR #1044 stacks on merged #1043 prepare, fold prepare.mjs keep-both activatePrepareCatalog EXEC probe and session-connect login_already_connected; docs keep wcfUrl + devicename.
+<!-- harvest-tip:intake-in_ens_59144e423082 -->
+- When prepare walk fails, mergeSdkCrashMessagesIntoErrors copies Priority program crashed from messages into errors[] before ensurePrepareErrors; prepareFailExtra does the same for CLI prepare_walk_failed.
+<!-- harvest-tip:intake-in_ens_be065889d70e -->
+- When FORMPREPERRS has both CMESSAGE tail and MESSAGE sentence, pick MESSAGE if longer than CMESSAGE; on-prem run-formprep duplicates must stay in sync.
+<!-- harvest-tip:intake-in_ens_b1dd78b56860 -->
+- Form prep rejects ERRMSG string literals and GOTO WHERE NOT EXISTS; use ERRMSG n WHERE NOT EXISTS plus FORMMSG/TRIGMSG/TRIGCLMSG row (see FORM_PREP_ERRMSG_MESSAGES.md)
+<!-- harvest-tip:intake-in_ens_22691bc1d90d -->
+- When prepare messages include Priority program crashed, drop scraped FORMPREPERRS except open/getRows/no-rows meta rows; keep dump path in errors via mergeSdkCrashMessagesIntoErrors.
+<!-- harvest-tip:intake-in_ens_37dad5cadd30 -->
+- CHOSE-FIELD text is FORMCLTRIGTEXT; third sort literal fails prep on on-prem build; FORMPREPERRS /INSERT mislabel when prep.err cursor is FILL_CHOOSE_*
+<!-- harvest-tip:intake-in_ens_1c26cdabbd1a -->
+- When retargeting HostedMcpUrl, update docs/pri-03-mcp-ntsa-evidence.md in the same PR or FR743 config test fails before live smoke.
+<!-- harvest-tip:intake-in_ens_a30483d60cf3 -->
+- Fleet SiteFrame nav: Home href should be https://bob.ntsa.uk/ like Fleet item; do not use relative / on hosted catalog.
+<!-- harvest-tip:intake-in_ens_87834ca3c46b -->
+- FORMCLTRIG row required; search needs LIKE percent; client runs system\prep\d{exec}.prp; USER column is T$USER; identity key needs INDEXES type A; WINACTIVF -x writes the file after inputs are assigned.
+<!-- harvest-tip:intake-in_ens_49c4412637e8 -->
+- Dictionary TYPE A PRIO 1 with two INDCLMNS columns makes prep emit SELECT MAX(a,b) parse error; keep one column on A key, composite on SQL/TYPE U.
+<!-- harvest-tip:intake-in_ens_3729fdf4e60d -->
+- When fix/console-pick-selector conflicts on ConsolePick TryBeginMenu with main, keep-both: ConsoleHost from tip plus main buffer resize; prefer tip inner try/catch on SetBufferSize so resize failure still allows in-window arrow chooser.
+<!-- harvest-tip:intake-in_ens_1945b0d2dc7a -->
+- MRB on harvest FR: run v2/tests/test-fr1110-harvest-no-findings-no-pr.ps1; gh pr merge --auto --merge after GitGuardian pass; gh pr comment --body-file on WinPS not bash heredoc.
+<!-- harvest-tip:intake-in_ens_94ab380421ee -->
+- Nested launcher tools (shell-writer) must use Compile Remove in PriorityAgent.csproj or SDK glob merges a second entry point and validate help fails.
+<!-- harvest-tip:intake-in_ens_82d784ad571a -->
+- Adding shell-writer under launcher/ without csproj excludes can make PriorityAgent publish the wrong entry point; validate --help catches it (fixed PR 1122).
+<!-- harvest-tip:intake-in_ens_a94e1d828532 -->
+- SDK default Compile glob under launcher/ includes nested tools; PriorityAgent.csproj needs Compile Remove for shell-writer and ShellWriterGrammar so --help is launcher not priority-shell refuse.
 <!-- harvest-lessons-eof -->

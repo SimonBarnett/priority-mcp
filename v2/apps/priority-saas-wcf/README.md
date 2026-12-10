@@ -36,7 +36,7 @@ Allowlist row with `auth: "password"` (or `passwordFile` / `credentialTarget`):
 
 - `passwordFile` — path under `C:\passwords\` only; JSON `{"password":"..."}` or a single line in the file (never in git).
 - `credentialTarget` — Windows CredMan target (reads via `scripts/Read-CredmanTarget.ps1`; optional env `PRIORITY_SDK_PASSWORD` for automation on trusted hosts only).
-- Set `tabulaini` and usually `wcfUrl` (`…/wcf/service.svc`) on the row for on-prem hosts.
+- Set `tabulaini` and **`wcfUrl`** on the row for on-prem hosts: the **full** `https://…/service.svc` that answers on **your** IIS site. The sample `…/wcf/service.svc` in `instances.example.json` is not universal — some sites only return HTTP 200 at `…/wcf/wcf/service.svc`. Host-only login makes the SDK append `/wcf/wcf/Service.svc` and fails with `login_connect`. Prefer the **public hostname** the server is bound for; `127.0.0.1` and short internal names often fail even when the path is correct. Password auth **does not run probe**, so verify `wcfUrl` with an HTTP GET (or a Bearer `probe` on the same host) before relying on password login.
 
 Bearer rows (`tokenFile` / `PRIORITY_SAAS_TOKEN`) are unchanged.
 
@@ -170,7 +170,7 @@ node bin\priority-wcf.mjs interface run --instance customer-saas-dev --name MYIF
 node bin\priority-wcf.mjs interface map set --instance customer-saas-dev --name MYIFACE --fields-file C:\temp\map.json
 ```
 
-- Form prep: `EFORM` + `FORMPREPDRCT2`, then scrape `FORMPREPERRS`.
+- Form prep: `EFORM` + `FORMPREPDRCT2`, then scrape `FORMPREPERRS`. **FR #1043:** when `EFORM` has no row but `EXEC` lists the same `ENAME` with `TYPE=F`, prep runs from `EXEC` (`eformAbsent: true`); `form_on_exec_not_eform` when activation fails (not `name_missing`). Tests: `tests/fr-1043-prepare-eform-exec.test.mjs`. **FR #1064 / #1077:** `Priority program crashed` (dump path) is merged into `errors[]`; stale FORMPREPERRS from the prior `prep.err` are dropped when that crash is present (`formprepErrsStaleOmitted`). Tests: `tests/fr-1064-prepare-crash-errors.test.mjs`, `tests/fr-1077-stale-formpreperrs-on-crash.test.mjs`.
 - Procedure/report prep: `EXEC` + `REPPREPDIRECT2`.
 - Interface prep: reads `config/interface-prep.json`. Empty/missing `proc` returns `interface_prep_unknown` (exit 2) before login. A pinned non-empty proc runs that prepare walk with the same OData gate as report prep. Do not invent an interface proc ENAME in the shipped config.
 - **OData prep gate (FR #698):** `preparedClaim` needs a successful OData re-read of the prep-lock row (`instance.odataBase` + `odataPrepPath`, default `FORMS`). Company `odataBase` can serve the service document while some dictionary entities return HTTP 404. In that case the walk may end with `formprepErrs: 0` / `walkOk: true` while `preparedClaim` stays false and `reason` is `prepare_gate_unreachable` (`gate.status` like `odata_http_404`). That is **not** proof the form is prepared — do not loop `prepare`. Set `odataPrepPath` to an entity that exists in the service document, and/or `odataPrepFallbacks` (array or comma list, e.g. `EXECPREPLOCK`). For procedure step SQLI when top-level `PROG` stays unprepared, use `EPROG` → `PROG` → `PROGTEXT` (`docs/skill-sources/programming/PROC_TEXT_VIA_EPROG_SUBFORM.md`).

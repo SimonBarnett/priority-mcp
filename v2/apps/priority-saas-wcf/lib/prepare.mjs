@@ -1,12 +1,17 @@
+import { errorText } from './json-out.mjs';
 /**
  * SaaS prepare form | procedure | report (FR #339).
  * Ports run-formprep.mjs / run-repprep-via-exec.mjs onto accessToken sessions.
  */
-import { formStart, formGetRows } from './form.mjs';
+import { catalogLookupMissReason, formGetRows, formStart } from './form.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 import { walkProcSteps } from './proc-walk.mjs';
 import { evaluatePrepGate, fetchODataPrepSnapshot, gateUnavailable } from './gate.mjs';
+import {
+  appendFormPrepLineHints,
+  buildFormPrepHintContext,
+} from '../../../lib/form-prep-errmsg-hint.mjs';
 
 /**
  * FR #854: prepare and post-edit flows accept exactly one ENAME — never bulk pending.
@@ -71,6 +76,64 @@ function resolveSinglePrepareName(name) {
   return { ok: true, name: trimmed };
 }
 
+const PRIORITY_CRASH_RE = /Priority program crashed/i;
+
+const FORMPREP_ERRS_META_RE =
+  /FORMPREPERRS (open|getRows) failed|FORMPREPERRS returned no rows after failed/i;
+
+/** @param {unknown} messages @param {unknown} [errors] */
+export function messagesIndicatePriorityCrash(messages, errors) {
+  for (const m of messages || []) {
+    const text = String(m?.message || m?.text || '').trim();
+    if (text && PRIORITY_CRASH_RE.test(text)) return true;
+  }
+  for (const e of errors || []) {
+    const text = String(e?.text || '').trim();
+    if (text && PRIORITY_CRASH_RE.test(text)) return true;
+  }
+  return false;
+}
+
+/**
+ * FR #1077: after a FORMPREP crash, prep.err is often not rewritten; FORMPREPERRS still lists the prior run.
+ * @param {unknown} errors
+ * @param {unknown} messages
+ */
+export function dropStaleFormprepErrsOnCrash(errors, messages) {
+  const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
+  if (!messagesIndicatePriorityCrash(messages, list)) {
+    return { errors: list, staleOmitted: 0 };
+  }
+  const kept = [];
+  let staleOmitted = 0;
+  for (const e of list) {
+    if (e.source === 'FORMPREPERRS' && e.text && !FORMPREP_ERRS_META_RE.test(String(e.text))) {
+      staleOmitted += 1;
+      continue;
+    }
+    kept.push(e);
+  }
+  return { errors: kept, staleOmitted };
+}
+
+/**
+ * FR #1064: copy SDK crash lines from messages into errors[] when absent (remote consoles truncate messages).
+ * @param {unknown} errors
+ * @param {unknown} messages
+ */
+export function mergeSdkCrashMessagesIntoErrors(errors, messages) {
+  const list = Array.isArray(errors) ? errors.filter(Boolean).map((e) => ({ ...e })) : [];
+  const known = new Set(list.map((e) => String(e.text || '').trim()).filter(Boolean));
+  for (const m of messages || []) {
+    const text = String(m?.message || m?.text || '').trim();
+    if (!text || !PRIORITY_CRASH_RE.test(text)) continue;
+    if (known.has(text)) continue;
+    known.add(text);
+    list.push({ source: 'sdk', severity: 'Blocker', text });
+  }
+  return list;
+}
+
 /**
  * FR #847: deterministic prepare stdout — failures never ship with errors: [].
  * @param {unknown} errors
@@ -109,6 +172,15 @@ export function ensurePrepareErrors(errors, ctx = {}) {
   return [{ source, severity: 'Blocker', text }];
 }
 
+function finalizePrepareFailureErrors(errors, messages, ctx) {
+  const merged = mergeSdkCrashMessagesIntoErrors(errors, messages);
+  const { errors: dropped, staleOmitted } = dropStaleFormprepErrsOnCrash(merged, messages);
+  return {
+    errors: ensurePrepareErrors(dropped, ctx),
+    staleOmitted,
+  };
+}
+
 /** @param {object} result */
 export function sealPrepareResult(result) {
   if (!result || typeof result !== 'object') return result;
@@ -116,7 +188,7 @@ export function sealPrepareResult(result) {
     if (!Array.isArray(result.errors)) result.errors = [];
     return result;
   }
-  result.errors = ensurePrepareErrors(result.errors, {
+  const finalized = finalizePrepareFailureErrors(result.errors, result.messages, {
     reason: result.reason,
     gate: result.gate,
     message: result.message,
@@ -124,6 +196,11 @@ export function sealPrepareResult(result) {
     name: result.name,
     kind: result.kind,
   });
+  result.errors = finalized.errors;
+  if (finalized.staleOmitted > 0) {
+    result.formprepErrsStaleOmitted = finalized.staleOmitted;
+    result.formprepErrs = result.errors.filter((e) => e.source === 'FORMPREPERRS').length;
+  }
   return result;
 }
 
@@ -135,7 +212,7 @@ export function sealPrepareResult(result) {
 export function prepareFailExtra(reason, extra = {}) {
   const out = { ...extra };
   if (out.ok === true) return out;
-  out.errors = ensurePrepareErrors(out.errors, {
+  const finalized = finalizePrepareFailureErrors(out.errors, out.messages, {
     reason,
     gate: out.gate,
     message: out.message,
@@ -143,6 +220,11 @@ export function prepareFailExtra(reason, extra = {}) {
     name: out.name,
     kind: out.kind,
   });
+  out.errors = finalized.errors;
+  if (finalized.staleOmitted > 0) {
+    out.formprepErrsStaleOmitted = finalized.staleOmitted;
+    out.formprepErrs = out.errors.filter((e) => e.source === 'FORMPREPERRS').length;
+  }
   return out;
 }
 
@@ -203,11 +285,32 @@ function typeSeverityFromRow(type) {
   return 'Warning';
 }
 
-export function rowToPrepError(row, wantedName) {
+function trimFormPrepField(v) {
+  if (v === undefined || v === null) return '';
+  return String(v).trim();
+}
+
+/**
+ * FR #1063: FORMPREPERRS splits one sentence across MESSAGE and CMESSAGE.
+ * MESSAGE is cut at the column width. CMESSAGE is the rest, with no extra space
+ * (`mis` + `sing from …`, `sy` + `mbol …`). Preferring either column hides half.
+ */
+export function pickFormPrepErrText(row) {
+  const c = trimFormPrepField(row.CMESSAGE);
+  const m = trimFormPrepField(row.MESSAGE);
+  if (m && c) {
+    if (m.includes(c)) return m;
+    if (c.includes(m)) return c;
+    return m + c;
+  }
+  if (m || c) return m || c;
+  const order = [row.TEXT, row.ERRMSG, row.MSG, row.TITLE];
+  return order.find((v) => trimFormPrepField(v) !== '');
+}
+
+export function rowToPrepError(row, wantedName, hintContext = '') {
   const type = row.TYPE;
-  const msg = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE].find(
-    (v) => v !== undefined && v !== null && String(v).trim() !== '',
-  );
+  const msg = pickFormPrepErrText(row);
   const blob = Object.keys(row)
     .filter(
       (k) =>
@@ -217,7 +320,8 @@ export function rowToPrepError(row, wantedName) {
     .join('; ');
   const text = msg ? String(msg).trim() : blob;
   if (!text) return null;
-  const line = type ? String(type).trim() + ': ' + text : text;
+  let line = type ? String(type).trim() + ': ' + text : text;
+  line = appendFormPrepLineHints(line, hintContext);
   const mentions = wantedName ? new RegExp(wantedName, 'i').test(line) : false;
   return {
     source: 'FORMPREPERRS',
@@ -238,7 +342,11 @@ export function rowMatchesPrepareScope(row, wantedName) {
   return Boolean(item.formHint);
 }
 
-export function collectFormPrepErrsFromRows(rows, wantedName, { scoped = true } = {}) {
+export function collectFormPrepErrsFromRows(
+  rows,
+  wantedName,
+  { scoped = true, hintContext = '' } = {},
+) {
   const out = [];
   let omitted = 0;
   for (const row of rows || []) {
@@ -246,7 +354,7 @@ export function collectFormPrepErrsFromRows(rows, wantedName, { scoped = true } 
       omitted += 1;
       continue;
     }
-    const item = rowToPrepError(row, wantedName);
+    const item = rowToPrepError(row, wantedName, hintContext);
     if (item) out.push(item);
   }
   if (scoped && omitted > 0) {
@@ -278,7 +386,7 @@ async function collectAllRows(form) {
   return all;
 }
 
-async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
+async function scrapeFormPrepErrs(priority, company, wantedName, messages, hintContext = '') {
   const errors = [];
   let errForm = null;
   const ref = { f: null };
@@ -293,13 +401,16 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
     errors.push({
       source: 'FORMPREPERRS',
       severity: 'Info',
-      text: 'FORMPREPERRS open failed: ' + String(e.message || e),
+      text: 'FORMPREPERRS open failed: ' + errorText(e),
     });
     return { errors, formprepErrsOmitted: 0 };
   }
   try {
     const rows = await collectAllRows(errForm);
-    const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, { scoped: true });
+    const scopedErrs = collectFormPrepErrsFromRows(rows, wantedName, {
+      scoped: true,
+      hintContext,
+    });
     const omitted = scopedErrs.omittedUnscoped || 0;
     errors.push(...scopedErrs.filter((e) => e && e.source));
     if (omitted > 0) errors._formprepOmitted = omitted;
@@ -307,7 +418,7 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
     errors.push({
       source: 'FORMPREPERRS',
       severity: 'Info',
-      text: 'FORMPREPERRS getRows failed: ' + String(e.message || e),
+      text: 'FORMPREPERRS getRows failed: ' + errorText(e),
     });
   }
   await safeEnd(errForm);
@@ -316,24 +427,61 @@ async function scrapeFormPrepErrs(priority, company, wantedName, messages) {
   return { errors, formprepErrsOmitted: omitted };
 }
 
-async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
-  const catalog = defaults.catalogForm;
-  const procName = procOverride || defaults.proc;
-  const form = await formStart(priority, catalog, instance.company, { messages });
-  const field = defaults.searchField || 'ENAME';
-  await form.setSearchFilter(enameSearchFilter(field, name));
-  const got = await formGetRows(form, 1);
-  if (got.count < 1) {
-    await safeEnd(form);
-    return { ok: false, reason: 'name_missing', catalog, name };
-  }
-  let idx = Number(got.rows[0]._idx);
-  for (const row of got.rows) {
-    if (String(row.ENAME || row.NAME || '').trim() === name) {
+function pickNamedRowIndex(rows, name) {
+  const want = String(name || '').trim();
+  let idx = Number(rows?.[0]?._idx);
+  if (!rows?.length) return idx;
+  for (const row of rows) {
+    if (String(row.ENAME || row.NAME || '').trim() === want) {
       idx = Number(row._idx);
       break;
     }
   }
+  return idx;
+}
+
+function alreadyConnected(messages) {
+  const text = (messages || []).map((m) => String(m?.message || '')).join('\n');
+  return /already connected/i.test(text);
+}
+
+function execRowType(row) {
+  return String(row?.TYPE || '')
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * FR #1043: shared catalog open + activate for prepare.
+ * @param {{ catalog: string, procName: string, field: string, name: string, requireExecType?: string }} ctx
+ */
+export async function activatePrepareCatalog(priority, instance, messages, ctx) {
+  const { catalog, procName, field, name, requireExecType } = ctx;
+  const form = await formStart(priority, catalog, instance.company, { messages });
+  await form.setSearchFilter(enameSearchFilter(field, name));
+  const got = await formGetRows(form, 1);
+  const miss = catalogLookupMissReason({ filterApplied: true, count: got.count });
+  if (miss || !got.rows?.length) {
+    await safeEnd(form);
+    return { ok: false, reason: miss || 'name_missing', catalog, name };
+  }
+  const row = got.rows.find(
+    (r) => String(r.ENAME || r.NAME || '').trim() === String(name || '').trim(),
+  );
+  if (requireExecType) {
+    const rowType = execRowType(row || got.rows[0]);
+    if (rowType !== requireExecType) {
+      await safeEnd(form);
+      return {
+        ok: false,
+        reason: 'name_missing',
+        catalog,
+        name,
+        execType: rowType || undefined,
+      };
+    }
+  }
+  const idx = pickNamedRowIndex(got.rows, name);
   if (typeof form.setActiveRow === 'function') {
     await form.setActiveRow(idx);
   }
@@ -345,13 +493,63 @@ async function searchActivate(priority, instance, defaults, name, messages, { pr
     return {
       ok: false,
       reason: 'activate_failed',
-      message: String(e.message || e),
+      message: errorText(e),
       catalog,
       proc: procName,
       name,
     };
   }
   return { ok: true, form, step, catalog, proc: procName };
+}
+
+async function searchActivate(priority, instance, defaults, name, messages, { procOverride } = {}) {
+  const catalog = defaults.catalogForm;
+  const procName = procOverride || defaults.proc;
+  const field = defaults.searchField || 'ENAME';
+  const primary = await activatePrepareCatalog(priority, instance, messages, {
+    catalog,
+    procName,
+    field,
+    name,
+  });
+  if (primary.ok) return primary;
+
+  const eformMiss =
+    defaults.kind === 'form' &&
+    catalog === 'EFORM' &&
+    primary.reason === 'name_missing';
+  if (!eformMiss) return primary;
+
+  if (alreadyConnected(messages)) {
+    return { ok: false, reason: 'session_busy', catalog, name, message: 'already connected' };
+  }
+
+  const execProbe = await activatePrepareCatalog(priority, instance, messages, {
+    catalog: 'EXEC',
+    procName,
+    field,
+    name,
+    requireExecType: 'F',
+  });
+  if (execProbe.ok) {
+    return { ...execProbe, eformAbsent: true, catalogSearched: 'EFORM' };
+  }
+  if (execProbe.reason === 'name_missing') {
+    return primary;
+  }
+  return {
+    ok: false,
+    reason: 'form_on_exec_not_eform',
+    stage: execProbe.reason || 'form_on_exec_not_eform',
+    message:
+      'Form exists on EXEC (TYPE=F) but not on EFORM; not reported as name_missing.',
+    catalog: 'EFORM',
+    activateCatalog: 'EXEC',
+    name,
+    proc: procName,
+    detail: execProbe.reason,
+    ...(execProbe.message ? { activateMessage: execProbe.message } : {}),
+  };
 }
 
 /**
@@ -434,9 +632,17 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
   }
   errors.push(...walk.errors);
 
+  const formPrepHintContext = buildFormPrepHintContext([...messages, ...walk.errors]);
+
   let formprepErrsOmitted = 0;
   if (defaults.errorForm === 'FORMPREPERRS') {
-    const scraped = await scrapeFormPrepErrs(priority, instance.company, name, messages);
+    const scraped = await scrapeFormPrepErrs(
+      priority,
+      instance.company,
+      name,
+      messages,
+      formPrepHintContext,
+    );
     formprepErrsOmitted = scraped.formprepErrsOmitted || 0;
     errors.push(...scraped.errors);
     if (!walk.ended && scraped.errors.length === 0) {

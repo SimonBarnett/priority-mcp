@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * Dictionary table reads (FR #412 / FR-030) and DDL (FR #415 / FR-033, FR #416 / FR-034).
  * COLUMNS is OData-only. Column add needs sqlProfile. Table create: sqlProfile or FR #852 dictionary forms.
@@ -45,7 +46,7 @@ export async function fetchTableExists(instance, tableName, opts = {}) {
       reason: 'odata_fetch_failed',
       name,
       exists: false,
-      message: String(e.message || e),
+      message: errorText(e),
     };
   }
   const text = await res.text();
@@ -61,7 +62,7 @@ export async function fetchTableExists(instance, tableName, opts = {}) {
       reason: 'odata_invalid_json',
       name,
       exists: false,
-      message: String(e.message || e),
+      message: errorText(e),
     };
   }
   const rows = json.value || json.d?.results || [];
@@ -199,7 +200,7 @@ export async function fetchTableColumns(instance, tableName, opts = {}) {
       reason: 'odata_fetch_failed',
       exists: false,
       columns: [],
-      message: String(e.message || e),
+      message: errorText(e),
     };
   }
   const text = await res.text();
@@ -220,7 +221,7 @@ export async function fetchTableColumns(instance, tableName, opts = {}) {
       reason: 'odata_invalid_json',
       exists: false,
       columns: [],
-      message: String(e.message || e),
+      message: errorText(e),
     };
   }
   const rows = json.value || json.d?.results || [];

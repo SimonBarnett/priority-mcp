@@ -1,9 +1,18 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #854: dictionary entity edit scoped to one ENAME (never whole catalog).
  */
 import { INTERFACE_MAP_FORM } from './interface-map.mjs';
 import { enameSearchFilter } from './ename-scope.mjs';
-import { formStart, formGetRows, formSetFields, formSave, safeEnd } from './form.mjs';
+import {
+  catalogLookupMissReason,
+  formGetRows,
+  formSave,
+  formSetFields,
+  formStart,
+  safeEnd,
+} from './form.mjs';
+import { alreadyConnectedFromMessages, reasonForEmptyNamedRow } from './session-connect.mjs';
 
 export { enameSearchFilter };
 
@@ -65,19 +74,37 @@ export async function editNamedEntity(session, instance, kind, name, fields, opt
   const save = opts.formSave || formSave;
   const end = opts.safeEnd || safeEnd;
   const searchField = catalog.searchField || 'ENAME';
+  const msgs = opts.messages || [];
   let form;
   try {
     form = await start(session.priority, catalog.catalogForm, instance?.company, {
-      messages: opts.messages || [],
+      messages: msgs,
     });
+    let filterApplied = false;
     if (typeof form.setSearchFilter === 'function') {
       await form.setSearchFilter(enameSearchFilter(searchField, ename));
+      filterApplied = true;
     }
     const got = await getRows(form, 1);
-    if (!got || got.count < 1 || !got.rows?.length) {
+    const miss = catalogLookupMissReason({
+      filterApplied,
+      count: got?.count ?? 0,
+    });
+    if (miss || !got?.rows?.length) {
+      if (alreadyConnectedFromMessages(msgs)) {
+        const busy = reasonForEmptyNamedRow(msgs);
+        return {
+          ok: false,
+          reason: busy.reason,
+          message: busy.message,
+          catalog: catalog.catalogForm,
+          name: ename,
+          kind: catalog.kind,
+        };
+      }
       return {
         ok: false,
-        reason: 'name_missing',
+        reason: miss || 'name_missing',
         catalog: catalog.catalogForm,
         name: ename,
         kind: catalog.kind,
@@ -119,7 +146,7 @@ export async function editNamedEntity(session, instance, kind, name, fields, opt
       reason: 'entity_edit_failed',
       kind,
       name: ename,
-      message: String(e?.message || e),
+      message: errorText(e),
     };
   } finally {
     if (form) await end(form);

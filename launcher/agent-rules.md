@@ -29,6 +29,7 @@ AIRC is the bobiverse console (`SimonBarnett/bobiverse`, tree `airc`). The shell
 - Do not `Invoke-AircRemote -MachineId airc`. That is not a host. `{machine}_console` is only the console on the agent machine.
 - The PowerShell text must be 400 bytes or under. `$` is expanded on the far side. Escape it as `` `$ ``.
 - A large reply is cut at about 48 lines.
+- If truncating `outbox.txt` to `outbox.txt.pos` does not resume sending, pad the file past its length before the truncate, then append the `PRIVMSG` again; do not keep truncating to the same pos (FR #1075).
 - Priority code is in database `system`, not the company database. A `.prp` file is binary. Procedures: `PROGRAMSTEXT` via `PROGRAMS.PROG` (`PROG` is not `T$EXEC`). Forms: `FORMTRIGTEXT` (`FORM` is `T$EXEC`). Reports: `REPCLMNSTEXT`. Interfaces: `LOADTEXT` via `T$LOAD`. Skill `priority-read-procedure-code`.
 
 ## Docs
@@ -211,8 +212,8 @@ Before you stop:
 
 ## Skills DAG + customer overlay (FR #354; FR #362)
 
-- Prefer public MCP resolve_skills on https://mcp.ntsa.uk/mcp for generic Priority skills (bounded).
+- Prefer public MCP resolve_skills on https://priority-mcp.ntsa.uk/mcp for generic Priority skills (bounded).
 - Customer-private lessons stay in the customer repo overlay (repo-root .grok/skills, SO/SC folder markdown).
 - Merge on the seat with tools/priority-skill-dag/Resolve-WithOverlay.ps1 (or resolve-with-overlay.mjs).
-  Never POST overlay paths, lesson bodies, or customer-private text to mcp.ntsa.uk - only the task string (+limits).
+  Never POST overlay paths, lesson bodies, or customer-private text to priority-mcp.ntsa.uk - only the task string (+limits).
 

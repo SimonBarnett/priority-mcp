@@ -1,5 +1,5 @@
 /**
- * FR #606 links stay. FR #731 replaces the card chrome with plan.ntsa.uk document formatting.
+ * FR #606 links stay. FR #731 replaces the card chrome with plan-mcp.ntsa.uk document formatting.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,16 +18,10 @@ test('fr606 home links bob.ntsa.uk and priority-mcp GitHub', () => {
   assert.match(page, /GitHub/);
 });
 
-test('fr731 home uses plan.ntsa.uk document formatting', () => {
-  assert.match(css, /max-width:\s*44rem/);
-  assert.match(css, /FR #731/);
-  assert.match(page, /className="meta"/);
-  assert.match(page, /className="badge"/);
-  assert.match(page, /mcp-home/);
-  assert.match(page, /className="skill-list"/);
-  assert.match(page, /<h2>MCP<\/h2>/);
-  assert.match(page, /<h2>Also<\/h2>/);
-  assert.match(page, /https:\/\/plan\.ntsa\.uk/);
-  assert.doesNotMatch(page, /className="shell"/);
-  assert.doesNotMatch(page, /className="site-header"/);
+test('home uses the bob.ntsa.uk fleet shell', () => {
+  assert.match(css, /--paper:/);
+  assert.match(css, /site-header/);
+  assert.match(page, /SkillGroups/);
+  assert.match(page, /https:\/\/bob\.ntsa\.uk\/downloads/);
+  assert.match(page, /className="site-header"|SiteFrame/);
 });

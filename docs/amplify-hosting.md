@@ -1,4 +1,4 @@
-﻿# Amplify Hosting for https://mcp.ntsa.uk
+﻿# Amplify Hosting for https://priority-mcp.ntsa.uk
 
 The only component Amplify can host from this repository is the skill **catalog**
 at `v2/apps/mcp-catalog`. It is a Next.js 14 App Router server (lockfile
@@ -92,7 +92,7 @@ The running app needs no environment variables.
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `AMPLIFY_MONOREPO_APP_ROOT` | Yes, in the Amplify console when the console did not set it | Must be `v2/apps/mcp-catalog`. Build wiring only. |
-| `CATALOG_PUBLIC_ORIGIN` | No | Fallback origin when the request Host is not allowlisted. Allowlisted hosts: `mcp.ntsa.uk`, `mcp-priority.ntsa.uk`, `*.amplifyapp.com`, and local `localhost` / `127.0.0.1`. https only, except localhost. No userinfo, path, query, or hash. |
+| `CATALOG_PUBLIC_ORIGIN` | No | Fallback origin when the request Host is not allowlisted. Allowlisted hosts: `priority-mcp.ntsa.uk`, `mcp-priority.ntsa.uk`, `*.amplifyapp.com`, and local `localhost` / `127.0.0.1`. https only, except localhost. No userinfo, path, query, or hash. |
 
 Do not set `PRIORITY_SDK_PASSWORD`, OData passwords, PAT tokens, SQL passwords,
 or CredMan material on the Amplify app. The hosted process never executes the
@@ -112,7 +112,7 @@ In the Amplify console, after a `main` deploy has succeeded:
    certificate is created in us-east-1 because CloudFront requires it. Amplify
    does this; do not import a private key into the repo.
 4. Copy the DNS records the console shows. They are a certificate-validation
-   CNAME and a CNAME from `mcp.ntsa.uk` to the branch's `*.amplifyapp.com`
+   CNAME and a CNAME from `priority-mcp.ntsa.uk` to the branch's `*.amplifyapp.com`
    hostname. The target is printed only after the app exists. Do not guess it.
 5. Leave existing `ntsa.uk` records alone except for the records Amplify lists
    for `mcp`.
@@ -147,15 +147,15 @@ A JSON array (batched JSON-RPC) is rejected. There is no SSE `GET`, no
 hosted server. The stdio entry point negotiates newer protocol versions; Amplify
 does not run it.
 
-Client URL: `https://mcp.ntsa.uk/mcp`.
+Client URL: `https://priority-mcp.ntsa.uk/mcp`.
 
 The Priority Agent launcher treats this hosted URL as the **default** MCP (FR #669).
 Starting an interactive session must not replace it with a local stdio catalog.
 Local stdio is opt-in only (`PriorityAgent.exe --mcp-local` or `PRIORITY_AGENT_MCP_LOCAL=1`).
 
 ```bash
-curl -sS https://mcp.ntsa.uk/mcp
-curl -sS -X POST https://mcp.ntsa.uk/mcp \
+curl -sS https://priority-mcp.ntsa.uk/mcp
+curl -sS -X POST https://priority-mcp.ntsa.uk/mcp \
   -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_catalog","arguments":{}}}'
 ```
@@ -197,18 +197,18 @@ grab-only clients this host is for.
 ## Verification after the coordinator deploys
 
 Run these against the default `*.amplifyapp.com` URL before changing DNS, then
-again at `https://mcp.ntsa.uk` after the certificate is issued.
+again at `https://priority-mcp.ntsa.uk` after the certificate is issued.
 
 1. `GET /mcp` returns HTTP 200, `cache-control: no-store`, and the eight tool names (includes `resolve_skills`).
 2. `POST /mcp` `initialize` returns `protocolVersion` `2024-11-05` and `serverInfo.name` `mcp-priority`.
-3. `tools/call` `list_catalog` returns `host` `https://mcp.ntsa.uk` (or the amplifyapp.com host before DNS) and a non-empty `skills` array that includes `priority-formprep`.
+3. `tools/call` `list_catalog` returns `host` `https://priority-mcp.ntsa.uk` (or the amplifyapp.com host before DNS) and a non-empty `skills` array that includes `priority-formprep`.
 4. The same response does not offer `prepare_form`, `compile_shell`, `install_shell`, or `odata_get`.
 5. `get_skill` with `name` `priority-formprep` returns JSON with `skillMd` and a `required` array of DAG-derived skill ids (FR #361; may be empty when the skill topic has no depends_on parents).
 6. `tools/call` `resolve_skills` with `task` `form prep UAT` returns a non-empty `skills` array (FR #354).
 
 ### Customer overlay (FR #362 / #354 acceptance 8)
 
-Public `resolve_skills` on mcp.ntsa.uk stays generic-only. Customer lessons and skills stay in the
+Public `resolve_skills` on priority-mcp.ntsa.uk stays generic-only. Customer lessons and skills stay in the
 customer repo (`.grok/skills/` at repo root; SO/SC markdown under `SCxxxxxx` / `SOxxxxxx`) and are
 merged **on the seat** via `tools/priority-skill-dag/resolve-with-overlay.mjs` (or
 `Resolve-WithOverlay.ps1`). Only `{ task, maxLessons?, maxSkills?, maxBytes? }` is POSTed to MCP â€”
@@ -222,14 +222,14 @@ never overlay paths or bodies. Unit gate: `v2/apps/mcp-catalog/lib/customer-over
 ## Live evidence (FR #364)
 
 After PR #358 merged and Amplify redeployed, flamingo seat `flamingo-45296` ran the
-public smoke against `https://mcp.ntsa.uk` (FR #354 acceptance #5).
+public smoke against `https://priority-mcp.ntsa.uk` (FR #354 acceptance #5).
 
 Re-run any time:
 
 ```bash
 cd v2/apps/mcp-catalog
 npm run smoke:live
-# or: SMOKE_MCP_ORIGIN=https://mcp.ntsa.uk node scripts/smoke-mcp-live.mjs
+# or: SMOKE_MCP_ORIGIN=https://priority-mcp.ntsa.uk node scripts/smoke-mcp-live.mjs
 ```
 
 Recorded **2026-11-09T19:21:57Z** (UTC):
@@ -248,7 +248,7 @@ Verified with Node 20.19.5 (the Amplify `nvm use 20` runtime) in
 `v2/apps/mcp-catalog`: `npm test` (public-origin + skill-dag), `npm run build` (dynamic `/`
 and `/mcp`, 202 traced catalog files, 69 `SKILL.md` files, no standalone
 output), and `npm run smoke`. Smoke boots `next start` on port 3456 and checks
-the list above, including a forged `Host: evil.example` and `Host: mcp.ntsa.uk`.
+the list above, including a forged `Host: evil.example` and `Host: priority-mcp.ntsa.uk`.
 That build's `.next` directory was 30 MB, of which 29 MB was `.next/cache`
 (removed before upload). `.next/server` was 492 KB and `.next/static` was
 732 KB. The traced `catalog/` files are about 480 KB and stay in the build

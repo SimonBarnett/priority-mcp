@@ -11,6 +11,10 @@ public static class LastUser
     public const string RelativeDir = ".priority-agent";
     public const string FileName = "last-user.json";
 
+    /// <summary>FR #1046: refusal when allowlist <c>id</c> is not a safe CLI token.</summary>
+    public const string InstanceIdRefusalDetail =
+        "instance id must match ^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$; the SQL Server instance name is not the CLI --instance id";
+
     public static string FilePath(string userProfile) =>
         Path.Combine(userProfile ?? "", RelativeDir, FileName);
 
@@ -31,8 +35,10 @@ public static class LastUser
     {
         string path = FilePath(userProfile);
         string instance = (instanceId ?? "").Trim();
-        if (instance.Length == 0 || instance.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            return new(false, "instance id is not usable", path);
+        if (instance.Length == 0
+            || instance.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            || !BobHours.IsPriorityUserLogin(instance))
+            return new(false, InstanceIdRefusalDetail, path);
 
         string login = (userLogin ?? "").Trim();
         if (!BobHours.IsPriorityUserLogin(login))
@@ -117,6 +123,12 @@ public static class LastUser
             Gate("space-refused",
                 !refused.Ok && after == previous,
                 refused.Detail);
+
+            var sqlInst = RememberWhoami(profile, @"host\PRIORITY_INST", "UserOne", "DEMO", "whoami", at);
+            Gate("sql-instance-id-refused",
+                !sqlInst.Ok && sqlInst.Detail == InstanceIdRefusalDetail
+                && InstanceIdRefusalDetail.Contains("SQL Server instance name is not the CLI --instance id", StringComparison.Ordinal),
+                sqlInst.Detail);
         }
         finally
         {

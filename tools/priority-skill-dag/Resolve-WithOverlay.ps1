@@ -4,7 +4,7 @@ param(
   [Parameter(Mandatory)][string]$Task,
   [string]$OverlayRoot = $env:PRIORITY_CUSTOMER_ROOT,
   [string]$ProjectFolder = $env:PRIORITY_PROJECT_FOLDER,
-  [string]$McpUrl = $(if ($env:PRIORITY_MCP_URL) { $env:PRIORITY_MCP_URL } else { 'https://mcp.ntsa.uk' }),
+  [string]$McpUrl = $(if ($env:PRIORITY_MCP_URL) { $env:PRIORITY_MCP_URL } else { 'https://priority-mcp.ntsa.uk' }),
   [string]$PublicJson = '',
   [switch]$PublicEmpty,
   [int]$MaxLessons = 8,

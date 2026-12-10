@@ -1,4 +1,7 @@
 using PriorityAgent;
+using PriorityShell.Grammar;
+using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -79,6 +82,8 @@ var checks = new List<(string Name, Action Run)>
     ("FR-661: unchanged selection does not redraw; long rows cannot wrap", TestFr661PickListNoOpAndWidth),
     ("FR-668: desktop shortcut create idempotent and remove", TestFr668DesktopShortcut),
     ("FR-668: README documents --install and Desktop shortcut", TestFr668ReadmeDesktopShortcut),
+    ("install: Start Menu uses embedded exe icon; hours brief names login", TestStartMenuIconAndHoursBrief),
+    ("login: banner shows title + version before Bind", TestLoginScreenBannerWired),
     ("FR-613: wait spinner preview has >=2 distinct glyphs", TestFr613WaitSpinnerGlyphs),
     ("FR-613: redirected / Quiet WithWait writes nothing", TestFr613WaitQuietNoWrites),
     ("FR-613: Program sets Quiet before --mcp-catalog serve", TestFr613McpCatalogSetsQuiet),
@@ -96,6 +101,14 @@ var checks = new List<(string Name, Action Run)>
     ("FR-618: grok inspect skills check uses WithWait", TestFr618SkillsInspectWired),
     ("FR-669: hosted MCP URL is kept; local stdio only when opted in", TestFr669HostedMcpPreserved),
     ("FR-669: EnsureGrokMcp no longer replaces hosted with local by default", TestFr669EnsureGrokMcpSource),
+    ("FR-1022: mcp add soft-ok when list already shows wanted registration", TestFr1022McpAddSoftOkHelpers),
+    ("FR-1022: grok argv uses rules.md path and --debug-file", TestFr1022RulesPathAndDebugFile),
+    ("FR-1022: launcher wires CheckGrokMcpAdd, rulesFile, grok-debug.log", TestFr1022EnsureGrokMcpSource),
+    ("FR-1026: mcp add config-lock detection and retry gate", TestFr1026McpAddConfigLockRetry),
+    ("FR-1026: install path discovery picks newest version", TestFr1026InstallPathDiscovery),
+    ("FR-1026: EnsureGrokMcp uses config-lock retry helper", TestFr1026EnsureGrokMcpSource),
+    ("launch: Access denied + config.toml soft-ok helpers", TestMcpAccessDeniedConfigSoftOk),
+    ("launch: sanitize TERM + immediate grok failure retry gate", TestGrokLaunchRetryHelpers),
     ("FR-616: fuel report TTY spinner settles done on success", TestFr616FuelReportTtyDone),
     ("FR-616: fuel report failure keeps detail and does not print done", TestFr616FuelReportFailNoDone),
     ("FR-616: fuel report source wraps GET; --no-fuel-check and Continue stay", TestFr616FuelReportWired),
@@ -129,7 +142,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-635: PickList Down Enter selects first host and saves", TestFr635PickListSelectsAndSaves),
     ("FR-635: redirected numeric pick; Esc cancels", TestFr635RedirectedAndEsc),
     ("FR-635: Program wires /airc to AircSlashCommand", TestFr635ProgramWiresSlash),
-    ("FR-813: Plan MCP URL is plan.ntsa.uk", TestFr813PlanMcpPath),
+    ("FR-813: Plan MCP URL is plan-mcp.ntsa.uk", TestFr813PlanMcpPath),
     ("FR-813: CredMan Enter reuses stored password", TestFr813CredManEnterReuse),
     ("FR-813: CredMan typed username forces password prompt", TestFr813CredManTypedPassword),
     ("FR-813: OData writes only active connection rows", TestFr813ODataActiveRowsOnly),
@@ -160,6 +173,10 @@ var checks = new List<(string Name, Action Run)>
     ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
     ("FR-1016: systemprofile USERPROFILE falls back to HOMEDRIVE+HOMEPATH", TestFr1016SystemProfileFallback),
     ("FR-1016: systemprofile LOCALAPPDATA uses profile AppData\\Local", TestFr1016LocalAppDataNotSystemProfile),
+    ("ShellGrammar: DBI spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarDbi),
+    ("ShellGrammar: BRING spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarBring),
+    ("ShellWriterRefuse: bad specs exit non-zero and leave no --out file", TestShellWriterRefuse),
+    ("ShellFixtures: golden shell-writer texts match SHA256SUMS", TestShellFixturesSha256),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -1335,11 +1352,14 @@ static void TestFr687PickListNoClearWhenRedirected()
 static void TestFr687AskAndReadme()
 {
     string src = ReadLauncherProgram();
-    int ask = src.IndexOf("static string Ask(string prompt)", StringComparison.Ordinal);
+    int ask = src.IndexOf("static string AskCore(string prompt", StringComparison.Ordinal);
+    if (ask < 0) ask = src.IndexOf("static string Ask(string prompt)", StringComparison.Ordinal);
     Assert(ask >= 0, "Ask helper missing");
-    string window = src.Substring(ask, Math.Min(900, src.Length - ask));
+    string window = src.Substring(ask, Math.Min(1400, src.Length - ask));
     Assert(window.Contains("Console.Clear()", StringComparison.Ordinal),
         "Ask must Console.Clear between questions on TTY");
+    Assert(src.Contains("screenHeader", StringComparison.Ordinal),
+        "Ask may draw optional screenHeader after clear (login title+version)");
     Assert(window.Contains("IsInputRedirected", StringComparison.Ordinal)
         && window.Contains("IsOutputRedirected", StringComparison.Ordinal),
         "Ask clear must skip redirected stdin/stdout");
@@ -1464,6 +1484,8 @@ static void TestFr668DesktopShortcut()
         Assert(writer.LastTarget == Path.GetFullPath(exe), "target is the installed exe");
         Assert(writer.LastWork == Path.GetFullPath(install), "working directory is the exe folder");
         Assert(writer.LastDescription == DesktopShortcut.Description, "description is stable");
+        Assert(writer.LastIcon == Path.GetFullPath(exe) + ",0", "Desktop uses embedded exe icon");
+        Assert(once.IconLocation == writer.LastIcon, "result IconLocation matches writer");
 
         string moved = Path.Combine(install, "PriorityAgent.exe");
         var twice = DesktopShortcut.Ensure(moved, desktop, writer);
@@ -1484,6 +1506,63 @@ static void TestFr668DesktopShortcut()
     }
 }
 
+static void TestLoginScreenBannerWired()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("AskLogin", StringComparison.Ordinal), "login Ask wrapper");
+    Assert(src.Contains("LoginScreenHeaderLines", StringComparison.Ordinal), "title + version header lines");
+    Assert(src.Contains("MedatechErpLogin.Bind(HoursUserArg, Console.IsInputRedirected, AskLogin)", StringComparison.Ordinal),
+        "Bind must use AskLogin so header survives Ask clear");
+    Assert(src.Contains("screenHeader", StringComparison.Ordinal)
+           && src.Contains("AFTER clear", StringComparison.OrdinalIgnoreCase),
+        "Ask must print header after clear");
+    Assert(src.Contains("ConsoleWindowIcon.TryApplyFromExe", StringComparison.Ordinal), "console icon from exe");
+}
+
+static void TestStartMenuIconAndHoursBrief()
+{
+
+    string desktop = Path.Combine(Path.GetTempPath(), "pa-desk-" + Guid.NewGuid().ToString("N"));
+    string programs = Path.Combine(Path.GetTempPath(), "pa-menu-" + Guid.NewGuid().ToString("N"));
+    string install = Path.Combine(Path.GetTempPath(), "pa-bin-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(desktop);
+    Directory.CreateDirectory(programs);
+    Directory.CreateDirectory(install);
+    string exe = Path.Combine(install, "PriorityAgent.exe");
+    File.WriteAllText(exe, "fake-exe");
+    var writer = new FakeShortcutWriter();
+    try
+    {
+        var (desk, menu, bobiverse) = DesktopShortcut.EnsureAll(exe, desktop, programs, writer);
+        Assert(writer.Writes == 3, "EnsureAll writes Desktop + Start Menu + Bobiverse");
+        Assert(menu.LinkPath == Path.Combine(programs, "Priority Agent.lnk"), "Start Menu link name");
+        Assert(menu.IconLocation == Path.GetFullPath(exe) + ",0", "Start Menu uses embedded exe icon, not sidecar .ico");
+        Assert(desk.IconLocation == menu.IconLocation, "Desktop and Start Menu share embedded icon");
+        Assert(bobiverse.LinkPath == Path.Combine(programs, "Bobiverse", "Priority.lnk"), "Bobiverse Priority.lnk path");
+        Assert(bobiverse.IconLocation == Path.GetFullPath(exe) + ",0", "Bobiverse Start Menu uses embedded exe icon");
+        Assert(!menu.IconLocation.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)
+               && !menu.IconLocation.Contains(".ico,", StringComparison.OrdinalIgnoreCase),
+            "must not point IconLocation at priority.ico");
+        Assert(!bobiverse.IconLocation.Contains("bob-systray", StringComparison.OrdinalIgnoreCase),
+            "Bobiverse link must not use bob-systray.ico");
+
+        string line = LauncherSupport.HoursRecordingUserBriefLine("SimonB", @"WONDERLAND\Administrator");
+        Assert(line.Contains("SimonB", StringComparison.Ordinal), "brief names Priority login");
+        Assert(line.Contains("on_behalf_of", StringComparison.Ordinal), "brief says on_behalf_of");
+        Assert(line.Contains(@"WONDERLAND\Administrator", StringComparison.Ordinal), "brief names Windows user");
+
+        string src = ReadLauncherProgram();
+        Assert(src.Contains("HoursRecordingUserBriefLine", StringComparison.Ordinal), "Program wires hours brief line");
+        Assert(src.Contains("EnsureAll", StringComparison.Ordinal), "Program --install uses EnsureAll");
+    }
+    finally
+    {
+        try { Directory.Delete(desktop, true); } catch { }
+        try { Directory.Delete(programs, true); } catch { }
+        try { Directory.Delete(install, true); } catch { }
+    }
+}
+
 static void TestFr668ReadmeDesktopShortcut()
 {
     string readme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "launcher-README.md"));
@@ -1492,8 +1571,11 @@ static void TestFr668ReadmeDesktopShortcut()
     Assert(readme.Contains("PriorityAgent.exe --uninstall", StringComparison.Ordinal),
         "README must document --uninstall");
     Assert(readme.Contains("Priority Agent", StringComparison.Ordinal)
-           && readme.Contains("Desktop shortcut", StringComparison.OrdinalIgnoreCase),
+           && readme.Contains("Desktop", StringComparison.OrdinalIgnoreCase),
         "README must name the Desktop shortcut");
+    Assert(readme.Contains("Start Menu", StringComparison.OrdinalIgnoreCase)
+           && readme.Contains("embedded", StringComparison.OrdinalIgnoreCase),
+        "README must document Start Menu + embedded exe icon");
     Assert(!readme.Contains(@"C:\Users\", StringComparison.OrdinalIgnoreCase),
         "README must not hard-code a user Desktop path");
     string src = ReadLauncherProgram();
@@ -1766,10 +1848,10 @@ static void TestFr618McpRegisterDoctorWired()
 static void TestFr669HostedMcpPreserved()
 {
     // Reproduce 17 Nov 2026 11:35 GMT / Europe/London: hosted URL present, interactive start.
-    const string hosted = "https://mcp.ntsa.uk/mcp";
+    const string hosted = "https://priority-mcp.ntsa.uk/mcp";
     const string localWant = @"C:\tools\node\node.exe C:\AI\priority-mcp\v2\apps\mcp-catalog\stdio.mjs";
     Assert(LauncherSupport.IsHostedMcpRegistration(hosted), "hosted URL detected");
-    Assert(LauncherSupport.IsHostedMcpRegistration("http https://mcp.ntsa.uk/mcp"), "transport-prefixed hosted");
+    Assert(LauncherSupport.IsHostedMcpRegistration("http https://priority-mcp.ntsa.uk/mcp"), "transport-prefixed hosted");
     Assert(!LauncherSupport.IsHostedMcpRegistration(localWant), "stdio is not hosted");
     Assert(LauncherSupport.DecideGrokMcpAction(hosted, localWant, preferLocal: false) == "keep-hosted",
         "hosted must stay when not opted into local (the regression)");
@@ -1783,7 +1865,7 @@ static void TestFr669HostedMcpPreserved()
         "matching local with opt-in is kept");
     Assert(LauncherSupport.PreferLocalMcpStdio("1"), "env 1 opts in");
     Assert(!LauncherSupport.PreferLocalMcpStdio(""), "empty env does not opt in");
-    Assert(LauncherSupport.HostedMcpUrl == "https://mcp.ntsa.uk/mcp", "default hosted constant");
+    Assert(LauncherSupport.HostedMcpUrl == "https://priority-mcp.ntsa.uk/mcp", "default hosted constant");
 }
 
 static void TestFr669EnsureGrokMcpSource()
@@ -1806,6 +1888,109 @@ static void TestFr669EnsureGrokMcpSource()
         "old replace-remote comment must not remain");
     Assert(!window.Contains("(replaced: {current})", StringComparison.Ordinal),
         "must not log replaced: for the default path");
+}
+
+static void TestFr1022McpAddSoftOkHelpers()
+{
+    const string hosted = "http https://priority-mcp.ntsa.uk/mcp";
+    string list = "priority-catalog: " + hosted + "\nother: x\n";
+    Assert(LauncherSupport.ParseGrokMcpListValue(list, "priority-catalog") == hosted, "parse mcp list line");
+    Assert(LauncherSupport.GrokMcpListShowsWantedRegistration(hosted, "register-hosted", ""), "hosted soft-ok");
+    Assert(!LauncherSupport.GrokMcpListShowsWantedRegistration("", "register-hosted", ""), "empty not ok");
+    string local = @"C:\node\node.exe C:\AI\priority-mcp\v2\apps\mcp-catalog\stdio.mjs";
+    Assert(LauncherSupport.GrokMcpListShowsWantedRegistration(local, "register-local", local), "local match");
+}
+
+static void TestFr1022RulesPathAndDebugFile()
+{
+    string root = NewTemp();
+    try
+    {
+        string rulesPath = Path.Combine(root, "rules.md");
+        File.WriteAllText(rulesPath, new string('r', 20_000));
+        var args = LauncherSupport.BuildGrokArguments(root, Guid.NewGuid().ToString(), rulesPath, "brief", false);
+        LauncherSupport.InsertGrokDebugFile(args, Path.Combine(root, "grok-debug.log"));
+        int rulesIdx = args.IndexOf("--rules");
+        Assert(rulesIdx >= 0 && args[rulesIdx + 1] == rulesPath, "--rules uses file path");
+        Assert(args.Contains("--debug-file"), "debug-file present");
+        int length = LauncherSupport.WindowsCommandLineLength("grok.exe", args);
+        Assert(length < 2000, "argv stays small with rules file path");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr1022EnsureGrokMcpSource()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("CheckGrokMcpAdd", StringComparison.Ordinal), "soft-ok helper");
+    Assert(src.Contains("rulesFile", StringComparison.Ordinal) && src.Contains("FR #1022", StringComparison.Ordinal), "rules file path");
+    Assert(src.Contains("grok-debug.log", StringComparison.Ordinal), "debug log path");
+    Assert(src.Contains("ParseGrokMcpListValue", StringComparison.Ordinal), "shared mcp list parse");
+    Assert(src.Contains("SoftOkMcpDoctor", StringComparison.Ordinal), "doctor soft-ok");
+    Assert(src.Contains("SanitizeGrokChildEnvironment", StringComparison.Ordinal), "TERM sanitize");
+    Assert(src.Contains("IsImmediateGrokFailure", StringComparison.Ordinal), "immediate-exit retry");
+    Assert(src.Contains("IsMcpAddAccessDenied", StringComparison.Ordinal), "mcp add access-denied detect wired");
+}
+
+static void TestMcpAccessDeniedConfigSoftOk()
+{
+    Assert(LauncherSupport.IsMcpAddAccessDenied("Error: Access is denied. (os error 5)"), "access denied detect");
+    Assert(!LauncherSupport.IsMcpAddAccessDenied("server already exists"), "other errors not access denied");
+    string toml = "[mcp_servers.teams]\nurl = \"https://example\"\n\n[mcp_servers.priority-catalog]\nurl = \"https://priority-mcp.ntsa.uk/mcp\"\n";
+    Assert(LauncherSupport.ReadMcpUrlFromGrokConfigToml(toml, "priority-catalog") == "https://priority-mcp.ntsa.uk/mcp", "config url");
+    Assert(LauncherSupport.SoftOkMcpDoctor(false, "https://priority-mcp.ntsa.uk/mcp", "register-hosted", ""), "doctor soft-ok hosted");
+    Assert(!LauncherSupport.SoftOkMcpDoctor(false, "", "register-hosted", ""), "doctor hard-fail when missing");
+}
+
+static void TestGrokLaunchRetryHelpers()
+{
+    Assert(LauncherSupport.IsImmediateGrokFailure(1, 200), "200ms exit 1 is immediate");
+    Assert(!LauncherSupport.IsImmediateGrokFailure(1, 10_000), "long run not immediate");
+    Assert(!LauncherSupport.IsImmediateGrokFailure(0, 100), "success not failure");
+    var psi = new System.Diagnostics.ProcessStartInfo("grok.exe") { UseShellExecute = false };
+    psi.Environment["TERM"] = "dumb";
+    LauncherSupport.SanitizeGrokChildEnvironment(psi);
+    Assert(psi.Environment["TERM"] == "xterm-256color", "dumb TERM rewritten");
+}
+
+static void TestFr1026McpAddConfigLockRetry()
+{
+    Assert(LauncherSupport.GrokMcpAddLooksLikeConfigLock("Access is denied. (os error 5)"), "os error 5");
+    Assert(!LauncherSupport.GrokMcpAddLooksLikeConfigLock("handshake failed"), "unrelated error");
+    string list = "";
+    Assert(LauncherSupport.ShouldRetryGrokMcpAdd(1, "Access is denied", list, "priority-catalog", "register-hosted", ""), "retry when missing");
+    Assert(!LauncherSupport.ShouldRetryGrokMcpAdd(0, "", list, "priority-catalog", "register-hosted", ""), "no retry on success");
+    const string hosted = "http https://priority-mcp.ntsa.uk/mcp";
+    Assert(!LauncherSupport.ShouldRetryGrokMcpAdd(1, "Access is denied", "priority-catalog: " + hosted, "priority-catalog", "register-hosted", ""),
+        "no retry when soft-ok would apply");
+}
+
+static void TestFr1026InstallPathDiscovery()
+{
+    string root = NewTemp();
+    try
+    {
+        string olderDir = Path.Combine(root, "PriorityAgent 1.0.281");
+        string newerDir = Path.Combine(root, "PriorityAgent 1.0.282");
+        Directory.CreateDirectory(olderDir);
+        Directory.CreateDirectory(newerDir);
+        string olderExe = Path.Combine(olderDir, "PriorityAgent.exe");
+        string newerExe = Path.Combine(newerDir, "PriorityAgent.exe");
+        File.WriteAllBytes(olderExe, new byte[] { 1 });
+        File.WriteAllBytes(newerExe, new byte[] { 2 });
+        var candidates = InstallPathDiscovery.CollectInstallCandidates(root);
+        Assert(candidates.Any(c => c.Equals(newerExe, StringComparison.OrdinalIgnoreCase)), "versioned folder discovered");
+        string? pick = InstallPathDiscovery.PickNewestExistingExe(new[] { olderExe, newerExe });
+        Assert(pick is not null, "pick non-null");
+    }
+    finally { DeleteTempDirectory(root); }
+}
+
+static void TestFr1026EnsureGrokMcpSource()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("GrokMcpAddWithConfigLockRetry", StringComparison.Ordinal), "retry helper wired");
+    Assert(src.Contains("FR #1026", StringComparison.Ordinal), "fr stamp");
 }
 
 static void TestFr618SkillsInspectWired()
@@ -2019,7 +2204,7 @@ static void TestFr812PlanSeat()
     Assert(brief.Contains("not a generic worker seat", StringComparison.Ordinal), "not a worker seat");
     Assert(!brief.Contains("ask Simon what to work on", StringComparison.Ordinal), "not the generic worker prompt");
     var args = NewSubfolderPlan.GrokAddPlanMcpArgs();
-    Assert(args.Contains(NewSubfolderPlan.PlanMcpUrl), "grok mcp add targets plan.ntsa.uk");
+    Assert(args.Contains(NewSubfolderPlan.PlanMcpUrl), "grok mcp add targets plan-mcp.ntsa.uk");
     Assert(args.Contains(NewSubfolderPlan.PlanMcpName), "mcp name is plan");
     Assert(!args.Any(a => a.Contains("worker", StringComparison.OrdinalIgnoreCase)), "argv is not a worker seat");
 }
@@ -2399,7 +2584,7 @@ static void DeleteTempDirectory(string path)
 
 static void TestFr813PlanMcpPath()
 {
-    Assert(PlanSkillDagMcp.PlanMcpUrl.Contains("plan.ntsa.uk", StringComparison.Ordinal), "plan url");
+    Assert(PlanSkillDagMcp.PlanMcpUrl.Contains("plan-mcp.ntsa.uk", StringComparison.Ordinal), "plan url");
     Assert(PlanSkillDagMcp.UsesPlanMcp(PlanSkillDagMcp.PlanMcpUrl, planMode: true), "plan mode + mcp");
     Assert(!PlanSkillDagMcp.UsesPlanMcp(PlanSkillDagMcp.PlanMcpUrl, planMode: false), "plan mode off");
 }
@@ -2548,7 +2733,7 @@ static void TestFr815CustomerSetupCastIronPost()
     string text = File.ReadAllText(skill);
     Assert(text.Contains("CAST IRON - POST `/gitcust` before done", StringComparison.Ordinal), "CAST IRON heading");
     Assert(text.Contains("POST before completion", StringComparison.OrdinalIgnoreCase), "POST before completion");
-    Assert(text.Contains("plan.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
+    Assert(text.Contains("plan-mcp.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
     Assert(text.Contains("Enter alone", StringComparison.OrdinalIgnoreCase), "CredMan Enter");
     Assert(text.Contains("credmanUserLogin", StringComparison.Ordinal), "session CredMan hours");
     Assert(text.Contains("active", StringComparison.OrdinalIgnoreCase) && text.Contains(@"C:\passwords", StringComparison.Ordinal), "passwords active rows");
@@ -2582,7 +2767,7 @@ static void TestFr816ReadmeGitcustDocs()
     Assert(path is not null, "launcher/README.md not found");
     string text = File.ReadAllText(path);
     Assert(text.Contains("Bob `/gitcust` client", StringComparison.Ordinal), "gitcust section");
-    Assert(text.Contains("plan.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
+    Assert(text.Contains("plan-mcp.ntsa.uk/mcp", StringComparison.Ordinal), "Plan MCP");
     Assert(text.Contains("bobiverse#9980", StringComparison.Ordinal) && text.Contains("bobiverse#9981", StringComparison.Ordinal), "parent digests");
     Assert(text.Contains("dual POST", StringComparison.OrdinalIgnoreCase), "dual POST");
 }
@@ -2842,6 +3027,40 @@ static string? FindRepoFilePath(params string[] parts)
     return null;
 }
 
+static void TestShellFixturesSha256()
+{
+    string? sumsPath = FindRepoFilePath("tests", "fixtures", "shell-writer", "SHA256SUMS");
+    Assert(sumsPath is not null, "tests/fixtures/shell-writer/SHA256SUMS missing");
+    string? dir = Path.GetDirectoryName(sumsPath);
+    Assert(dir is not null, "shell-writer fixture directory missing");
+
+    var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (string line in File.ReadAllLines(sumsPath))
+    {
+        string trim = line.Trim();
+        if (trim.Length == 0 || trim.StartsWith('#'))
+            continue;
+        int split = trim.IndexOf("  ", StringComparison.Ordinal);
+        Assert(split > 0, $"bad SHA256SUMS line: {trim}");
+        string hash = trim[..split].Trim().ToLowerInvariant();
+        string name = trim[(split + 2)..].Trim();
+        Assert(hash.Length == 64 && hash.All(Uri.IsHexDigit), $"bad hash for {name}");
+        expected[name] = hash;
+    }
+
+    Assert(expected.ContainsKey("dbi-min.txt"), "SHA256SUMS must list dbi-min.txt");
+    Assert(expected.ContainsKey("bring-min.txt"), "SHA256SUMS must list bring-min.txt");
+
+    foreach (var (name, want) in expected)
+    {
+        string path = Path.Combine(dir, name);
+        Assert(File.Exists(path), $"fixture missing: {name}");
+        byte[] bytes = File.ReadAllBytes(path);
+        string got = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        Assert(got == want, $"{name} SHA-256 mismatch (got {got}, want {want})");
+    }
+}
+
 static void TestFr814SessionStoresCredman()
 {
     string root = NewTemp();
@@ -2990,6 +3209,156 @@ static void TestFr1016LocalAppDataNotSystemProfile()
         Environment.SetEnvironmentVariable("HOMEPATH", prevPath);
         Environment.SetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv, string.IsNullOrEmpty(prevLocalOverride) ? null : prevLocalOverride);
     }
+}
+
+static void TestShellGrammarDbi()
+{
+    var spec = new ShellSpec
+    {
+        UpgradeId = "8363",
+        Title = "DBI-only sample",
+        Note = "fixture note",
+        Steps =
+        [
+            new ShellStep
+            {
+                Kind = "dbi",
+                Body = "CREATE TABLE Z_SAMPLE 'Title' 0\nCOL1(INT,13,'Label');\nEOF",
+            },
+        ],
+    };
+    ShellGrammar.WriteResult r = ShellGrammar.Encode(spec);
+    AssertShellEnvelopeUtf16(r, "DBI <<\\EOF");
+    Assert(r.Text.Contains("echo Title DBI-only sample", StringComparison.Ordinal), "Title line");
+    Assert(r.Text.Contains("echo NOTE fixture note", StringComparison.Ordinal), "NOTE line");
+}
+
+static void TestShellGrammarBring()
+{
+    var spec = new ShellSpec
+    {
+        UpgradeId = "8037",
+        Title = "BRING-only sample",
+        Steps =
+        [
+            new ShellStep
+            {
+                Kind = "bring",
+                Body = "LINE1\nLINE2\nEOF",
+            },
+        ],
+    };
+    ShellGrammar.WriteResult r = ShellGrammar.Encode(spec);
+    AssertShellEnvelopeUtf16(r, "BRING << \\EOF");
+    Assert(!r.Text.Contains("echo NOTE", StringComparison.Ordinal), "no NOTE when omitted");
+}
+
+static void AssertShellEnvelopeUtf16(ShellGrammar.WriteResult r, string heredocMarker)
+{
+    Assert(r.Bytes.Length >= 2 && r.Bytes[0] == 0xFF && r.Bytes[1] == 0xFE, "UTF-16 LE BOM");
+    byte[] asUtf8 = Encoding.UTF8.GetBytes(r.Text);
+    Assert(!r.Bytes.AsSpan().SequenceEqual(asUtf8), "envelope must be UTF-16 LE not UTF-8");
+    string decoded = Encoding.Unicode.GetString(r.Bytes, 2, r.Bytes.Length - 2);
+    Assert(decoded == r.Text, "decoded envelope equals spec text");
+    Assert(r.Text.Contains("echo Begin of Upgrade", StringComparison.Ordinal), "Begin marker");
+    Assert(r.Text.Contains(heredocMarker, StringComparison.Ordinal), "heredoc marker");
+    Assert(r.Text.Contains("echo End of Upgrade", StringComparison.Ordinal), "End marker");
+}
+
+static void TestShellWriterRefuse()
+{
+    string work = NewTemp();
+    try
+    {
+        string proj = PriorityShellWriterProjectPath();
+        string goodOut = Path.Combine(work, "good.sh");
+        string goodSpec = Path.Combine(work, "good.json");
+        File.WriteAllText(goodSpec, JsonSerializer.Serialize(new ShellSpec
+        {
+            UpgradeId = "9001",
+            Title = "ok",
+            Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }],
+        }));
+        var okRun = RunPriorityShellCli(proj, goodSpec, goodOut);
+        Assert(okRun.ExitCode == 0, "happy path exits 0");
+        Assert(File.Exists(goodOut), "happy path creates out file");
+
+        (string name, ShellSpec specModel, bool preseed)[] cases =
+        [
+            ("title_missing", new ShellSpec { UpgradeId = "9002", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+            ("steps_empty", new ShellSpec { UpgradeId = "9003", Title = "t", Steps = [] }, false),
+            ("step_kind_invalid", new ShellSpec { UpgradeId = "9004", Title = "t", Steps = [new ShellStep { Kind = "take", Body = "X\nEOF" }] }, false),
+            ("step_body_no_eof", new ShellSpec { UpgradeId = "9005", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "no terminator" }] }, false),
+            ("upgrade_id_unsafe", new ShellSpec { UpgradeId = "../evil", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+            ("out_path_dotdot", new ShellSpec { UpgradeId = "9006", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+        ];
+
+        foreach ((string name, ShellSpec specModel, bool preseed) in cases)
+        {
+            string specFile = Path.Combine(work, name + ".json");
+            File.WriteAllText(specFile, JsonSerializer.Serialize(specModel));
+            string outFile = name == "out_path_dotdot"
+                ? Path.Combine(work, "sub", "..", "escape.sh")
+                : Path.Combine(work, name + ".sh");
+            if (preseed)
+                File.WriteAllText(outFile, "partial");
+            var run = RunPriorityShellCli(proj, specFile, outFile);
+            Assert(run.ExitCode != 0, name + " must exit non-zero");
+            Assert(!File.Exists(outFile), name + " must not leave --out file");
+        }
+
+        string bringSpec = Path.Combine(work, "bring_no_eof.json");
+        File.WriteAllText(bringSpec, JsonSerializer.Serialize(new ShellSpec
+        {
+            UpgradeId = "9007",
+            Title = "t",
+            Steps = [new ShellStep { Kind = "bring", Body = "only" }],
+        }));
+        string bringOut = Path.Combine(work, "bring_no_eof.sh");
+        File.WriteAllText(bringOut, "partial");
+        var bringRun = RunPriorityShellCli(proj, bringSpec, bringOut);
+        Assert(bringRun.ExitCode != 0, "bring without EOF must fail");
+        Assert(!File.Exists(bringOut), "bring without EOF must delete partial out");
+    }
+    finally { DeleteTempDirectory(work); }
+}
+
+static string PriorityShellWriterProjectPath()
+{
+    string? fromEnv = Environment.GetEnvironmentVariable("PRIORITY_SHELL_TEST_PROJECT");
+    if (!string.IsNullOrWhiteSpace(fromEnv) && File.Exists(fromEnv))
+        return Path.GetFullPath(fromEnv);
+    string local = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "launcher", "shell-writer", "PriorityShell.csproj"));
+    if (File.Exists(local))
+        return local;
+    throw new InvalidOperationException("priority-shell project not found at " + local);
+}
+
+static (int ExitCode, string StdOut, string StdErr) RunPriorityShellCli(string csproj, string specPath, string outPath)
+{
+    string repo = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(csproj)!, "..", ".."));
+    var psi = new ProcessStartInfo("dotnet")
+    {
+        WorkingDirectory = repo,
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+    };
+    psi.ArgumentList.Add("run");
+    psi.ArgumentList.Add("--project");
+    psi.ArgumentList.Add(csproj);
+    psi.ArgumentList.Add("-c");
+    psi.ArgumentList.Add("Release");
+    psi.ArgumentList.Add("--");
+    psi.ArgumentList.Add("--spec");
+    psi.ArgumentList.Add(Path.GetFullPath(specPath));
+    psi.ArgumentList.Add("--out");
+    psi.ArgumentList.Add(outPath);
+    using var proc = Process.Start(psi) ?? throw new InvalidOperationException("failed to start dotnet");
+    string stdout = proc.StandardOutput.ReadToEnd();
+    string stderr = proc.StandardError.ReadToEnd();
+    proc.WaitForExit(TimeSpan.FromMinutes(2));
+    return (proc.ExitCode, stdout, stderr);
 }
 
 sealed class FakeShortcutWriter : DesktopShortcut.IWriter

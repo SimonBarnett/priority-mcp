@@ -8,6 +8,8 @@ Canonical URL: https://github.com/SimonBarnett/priority-mcp/blob/main/docs/vendo
 
 Agents > Priority starts `PriorityAgent.exe`.
 
+The tray must start the **newest** installed build, not a stale copy under `%InstallRoot%\vendor\priority` when a newer `D:\tools\PriorityAgent*` (or `PRIORITY_AGENT_EXE`) exists. Resolve with `PriorityAgent.exe --print-newest-install` (FR #1026) or the same rules in `InstallPathDiscovery` (`PRIORITY_AGENT_EXE`, `PRIORITY_AGENT_TOOLS_ROOT`, versioned `PriorityAgent*` folders, then the running path). The MSI/vendor pin is updated on bob-ear install; user `build.ps1 -Install` does not replace a SYSTEM-owned vendor file while the tray binary is running.
+
 Current published build: launcher-v2.0.0
 
 Download: https://github.com/SimonBarnett/priority-mcp/releases/download/launcher-v2.0.0/PriorityAgent.exe

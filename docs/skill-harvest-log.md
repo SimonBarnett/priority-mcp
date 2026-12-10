@@ -1,5 +1,13 @@
 # Skill harvest log
 
+- 2026-12-09: **harvest-agent-skills** — when retargeting `LauncherSupport.HostedMcpUrl`, update `docs/pri-03-mcp-ntsa-evidence.md` in the same PR or `tests/test_fr743_mcp_ntsa.py::test_fr743_config_points_at_hosted_mcp` fails before live smoke (MRB #1088 intake `in_ens_1c26cdabbd1a`).
+
+- 2026-12-09: subform links that survived Form Prep. Parent is the header. `FORMLINKS (FATFORM, SONFORM, POS)` plus `FORMJOINS` `TCOL=0` `WEIGHT=100` and `FORMCLMNSA` `= :$$.ID`. `TCOL` set to the column id, or joins with no `FORMLINKS` row, were deleted by prep. A second `LOGID` join did not survive. Four forms stayed `UPD=N`, `LASTPREPDATE` 20480290. Authority `FORM_SUBFORM_LINKS.md`.
+
+- 2026-12-08: FR #1080 — column CHOOSE-FIELD in **FORMCLTRIGTEXT**; two-column CHOOSE query on on-prem build; FORMPREPERRS `/INSERT` mislabel when `prep.err` cursor is `FILL_CHOOSE_*`. Authority `FORM_PREP_CHOOSE_FIELD.md`; **priority-wcf-onprem** / **priority-formprep**; `form-prep-errmsg-hint.mjs` relabel in prepare walk.
+
+- 2026-12-08: FR #1072 — trigger EXISTS guards: use `ERRMSG n WHERE NOT EXISTS (SELECT …)` plus FORMMSG/TRIGMSG/TRIGCLMSG; not `ERRMSG 'text'` or `GOTO n WHERE NOT EXISTS`. Authority `FORM_PREP_ERRMSG_MESSAGES.md` and `PROCEDURE_STYLE.md`; **priority-procedure-style** leaflet updated.
+
 - 2026-11-19: `priority-format-addto-debug` — form trigger debug with `SELECT 'tag',:$.COL FROM DUMMY FORMAT ADDTO '../../tmp/s.txt';` on one TEXTLINE; classic `FORMCLTRIGTEXT.TEXT` nvarchar(68); chronological wipe proof around POST/`#INCLUDE`. Authority `FORMAT_ADDTO_DUMMY_DEBUG.md`. Supersedes thin intake drafts #718/#719/#720 (intake-only markdown). Proven on warehouse-transfer LOCNAME wipe (customer work; generic syntax only here).
 - 2026-11-11: `priority-create-table` — WINDBI add column is `FOR TABLE <T> INSERT` (not `CHANGE TABLE … ADD`); table and column titles ≤ 20 characters. Authority in `CREATE_TABLE.md` §5–§6 and `DICTIONARY_SQL.md`.
 - 2026-11-07: `priority-service-desk-shipping-site-vat`. SC263171 order VAT followed the shipping site. Customer confirmed the site correction. No tax code stored. Posted orders are not recalculated by this change.
@@ -181,6 +189,8 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 - MCP `form_update` requires `root_records` (not `root_form`).
 - Updated `API_LICENCE_WCF.md` + catalog `priority-api-licence-wcf` / `priority-mcp-forms`.
 - Source: SaaS WCF Live smoke after API License tick (generic). Folded into PR #338.
+- 2026-12-08 (FR #1075): Bob ear outbox truncate past EOF — pad file then resend; `ON_PREM_BOB_EAR_OUTBOX.md`, `priority-airc-console`.
+- 2026-12-08 (FR #1070): Form prep missing ERRMSG — TRIGMSG vs TRIGCLMSG vs FORMMSG (system DB), FORMPREPERRS hints, `FORM_PREP_ERRMSG_MESSAGES.md`.
 - 2026-11-09 (FR #339): Phase 2 `priority-saas-wcf` prepare form|procedure|report + FORMPREPERRS + proc start + SaaS OData gate (`odataBase`); never preparedClaim without gate.
 - 2026-11-09 (FR #349): gitignore `.bobiverse-seat` / `**/.bobiverse-seat`; harvest-agent-skills: seat markers stay untracked.
 - 2026-11-12: `priority-service-desk-cloud-mfa-method-change`. SC262870: cloud user MFA method change (app to email) could not be done partner-side; supplier changed it. Customer closed. Future requests go via support to the supplier.
@@ -226,4 +236,14 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 
 ## 2026-11-19
 - forms-code/sqli-ambiguous-curdate-nested-max.md - nested MAX(CURDATE) becomes SQL 209; two-step :VAR.
+
+## 2026-12-08
+- `FORM_PREP_FORM_A_KEY.md` + `priority-wcf-onprem` 0.2.0 (FR #1083). On-prem prep: dictionary TYPE A PRIO 1 must have one INDCLMNS column; composite ID+KLINE on A key emits `SELECT MAX(ID, KLINE)` parse error — keep composite on SQL/TYPE U.
+
+## 2026-12-09
+- `priority-winhtml-download` + `WINHTML_DOWNLOAD_PATHS.md`: standard report HTML is a PROGRAMS step (`EXECRUN` = report, ASCII param `EXPR` `OUTPUT`), not WINHTMLH or WINACTIVF. Null report variables make mode H fail. SQL 8106 stops the web walk before a later report step.
+- `priority-procedure-prep`: `prepare form` does not rewrite a procedure `.prp`. `prepare procedure --no-gate` leaves `ok` false (`prepare_gate_skipped`); the compile is `formprepErrs` 0 plus `d{T$EXEC}.prp` mtime. Never SQL-set `UPD=N`.
+
+## 2026-12-10
+- CAST IRON `IGNORE_DUP_KEY.md` + `priority-create-table` + `priority-dictionary-sql`: a unique index added later without `WITH (IGNORE_DUP_KEY = ON)` blocks Tabula. The dialog names the table. Dedupe, drop, recreate, confirm `ignore_dup_key = 1`.
 

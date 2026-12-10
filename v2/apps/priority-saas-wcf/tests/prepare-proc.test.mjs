@@ -13,6 +13,7 @@ import {
 import {
   prepareKindDefaults,
   rowToPrepError,
+  pickFormPrepErrText,
   rowsFromPack,
   collectFormPrepErrsFromRows,
 } from '../lib/prepare.mjs';
@@ -36,6 +37,28 @@ test('prepareKindDefaults procedure and report', () => {
   assert.equal(prepareKindDefaults('interface').catalogForm, 'EXEC');
   assert.equal(prepareKindDefaults('interface').proc, '');
   assert.throws(() => prepareKindDefaults('nope'), /unknown_prepare_kind/);
+});
+
+test('FR #1063: MESSAGE and CMESSAGE are one sentence split at the column width', () => {
+  const row = {
+    TYPE: 'Error',
+    CMESSAGE: 'sing from MYFORM form.',
+    MESSAGE: 'ID key column (from A or U key of MYFORM base table) mis',
+  };
+  assert.equal(
+    pickFormPrepErrText(row),
+    'ID key column (from A or U key of MYFORM base table) missing from MYFORM form.',
+  );
+  const item = rowToPrepError(row, 'MYFORM');
+  assert.match(item.text, /missing from MYFORM form/);
+  const parse = {
+    MESSAGE: '"MYFORM/POST-INSERT", line 13: parse error at or near sy',
+    CMESSAGE: 'mbol Unknown procedure',
+  };
+  assert.equal(
+    pickFormPrepErrText(parse),
+    '"MYFORM/POST-INSERT", line 13: parse error at or near symbol Unknown procedure',
+  );
 });
 
 test('rowToPrepError maps FORMPREPERRS columns', () => {

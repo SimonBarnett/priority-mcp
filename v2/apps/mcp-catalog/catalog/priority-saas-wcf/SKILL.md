@@ -38,10 +38,11 @@ bodies), prefer **REST PAT + OData** (`priority-odata-dev`) or **Priority Cloud 
 2. Never commit or log tokens, passwords, or OTPs.
 3. OIDC + MFA first for Web SDK: `priority-saas-oidc-login` -> token file under `C:\passwords\` (UTF-8 no BOM; `expires_in` + `obtained_at` ok).
 4. This client reads `PRIORITY_SAAS_TOKEN` or `instance.tokenFile` (`access_token`); login URL = probed `wcf` (`…/service.svc`).
-5. Live writes need `allowLive: true` and explicit operator approval.
-6. REST `…/service.svc/formStart` 404 on SaaS is not proof auth failed; use this SDK.
-7. OIDC user needs API License (`USERSB.REST`) for WCF login; otherwise use PAT/MCP fallback (see `SAAS_WCF_CLIENT.md`).
-8. One thin CLI only: extend `bin/priority-wcf.mjs` / `lib/prepare.mjs` here; bobiverse copies the pin — do not add a parallel prepare implementation.
+5. **On-prem password rows:** set allowlist `wcfUrl` to the **`service.svc` URL that returns HTTP 200** on that IIS site. The example `…/wcf/service.svc` is a sample only — nested paths like `…/wcf/wcf/service.svc` are valid when that is what answers. Use the **public hostname** the site expects; loopback and short names often yield `login_connect` even with the right path. Password login **skips probe**, so wrong `wcfUrl` shows up only as `login_connect` — verify the URL before password sessions (HTTP GET or Bearer `probe` on the same host).
+6. Live writes need `allowLive: true` and explicit operator approval.
+7. REST `…/service.svc/formStart` 404 on SaaS is not proof auth failed; use this SDK.
+8. OIDC user needs API License (`USERSB.REST`) for WCF login; otherwise use PAT/MCP fallback (see `SAAS_WCF_CLIENT.md`).
+9. One thin CLI only: extend `bin/priority-wcf.mjs` / `lib/prepare.mjs` here; bobiverse copies the pin — do not add a parallel prepare implementation.
 
 ## CLI `ok: false` playbook (FR #858) — CAST IRON
 
@@ -49,13 +50,20 @@ When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`**
 
 1. **Stop.** Treat `reason`, `errors[]`, and the process exit code as the authoritative failure. Do not retry by guessing.
 2. **Do not hand-walk SOAP** or invent WCF envelopes — no manual `SOAPAction`, raw `service.svc` POST bodies, WINRUN/WINACTIV, ad-hoc `priority-web-sdk` calls outside this CLI, bobiverse `airc/scripts/priority_wcf.py`, or curl/fetch "one more try".
-3. **File an FR or issue on `SimonBarnett/priority-mcp` in the same turn** via `tools\Report-FomprepIntakeIssue.ps1 -Kind fr|issue` with verb, allowlisted `instance` id, redacted stdout JSON, exit code, and the business goal — never secrets.
-4. **Missing or wrong verb?** Open a branch + PR that extends `v2/apps/priority-saas-wcf/` — never bypass the thin CLI.
+3. **`no_instances_file` under LocalSystem?** The default path is that process's
+   profile (often `systemprofile`), not `%USERPROFILE%` of the logged-on user.
+   Follow `message` on stdout: copy the allowlist there or set
+   `PRIORITY_SAAS_WCF_INSTANCES` / `--instances`.
+4. **File an FR or issue on `SimonBarnett/priority-mcp` in the same turn** via `tools\Report-FomprepIntakeIssue.ps1 -Kind fr|issue` with verb, allowlisted `instance` id, redacted stdout JSON, exit code, and the business goal — never secrets.
+5. **Missing or wrong verb?** Open a branch + PR that extends `v2/apps/priority-saas-wcf/` — never bypass the thin CLI.
 
 ## Loop
 
 1. Copy `v2/apps/priority-saas-wcf/instances.example.json` to
    `%USERPROFILE%\.priority-saas-wcf\instances.json` and fill real allowlist rows.
+   **LocalSystem / Airc console** does not see a logged-on user profile — use
+   `C:\Windows\system32\config\systemprofile\.priority-saas-wcf\instances.json`
+   or set `PRIORITY_SAAS_WCF_INSTANCES` / `--instances` (skill `priority-wcf-onprem`).
 2. `cd v2/apps/priority-saas-wcf && npm ci` (once).
 3. Obtain token (skill `priority-saas-oidc-login`); store JSON with `access_token`.
 4. `node bin/priority-wcf.mjs probe --instance <id>`
@@ -73,6 +81,10 @@ When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`**
 10. Prepare: `prepare form|procedure|report` and `prepare interface --name <ENAME>` (needs `allowLive`).
    Success = walk ended **and** independent gate (`odataBase` OData UPD/LASTPREPDATE
    when SQL unavailable). Without gate, `preparedClaim` stays false.
+    **FR #1043 — `prepare form`:** tries `EFORM` first; when empty but `EXEC` has
+    the same `ENAME` with `TYPE=F`, runs `FORMPREPDRCT2` from `EXEC` (`eformAbsent:
+    true`). If `EXEC` shows the form but prep cannot start, `reason` is
+    `form_on_exec_not_eform` (not `name_missing`).
 11. Proc: `proc start --name <ENAME> [--ptype P]`.
 12. Table: `table exists|columns --name <TNAME>` (reads). Writes: `table column add`, `table create` (SQL `sqlProfile` or `dictionaryForms.tableCreate` SDK walk — FR #852).
 13. Interface: `interface list` (read) and `interface run --name <ENAME>` (write; `allowLive`).
@@ -85,3 +97,4 @@ When `priority-wcf.mjs` (or an MCP tool that shells it) prints **`"ok": false`**
 - UAT walk notes: `priority-uat-wcf`
 - OData/PAT: `priority-odata-dev`
 - On-prem formprep: `priority-formprep`
+- On-prem WCF allowlist and EFORM lookup: `priority-wcf-onprem`

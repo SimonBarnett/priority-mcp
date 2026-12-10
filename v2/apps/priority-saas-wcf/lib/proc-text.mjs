@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #409 / FR-027: read procedure body from the EXEC form (read-only).
  * FR #410 / FR-028: write procedure body through the EXEC form (not raw SQL).
@@ -83,7 +84,7 @@ export async function readProcTextViaExecForm(session, instance, name, {
       ok: false,
       reason: 'form_failed',
       name: ename,
-      message: String(e?.message || e),
+      message: errorText(e),
     };
   } finally {
     if (form) await end(form);
@@ -203,7 +204,7 @@ export async function readProcTextViaEprogSteps(session, instance, name, {
       reason: 'form_failed',
       name: ename,
       form: 'EPROG',
-      message: String(e?.message || e),
+      message: errorText(e),
     };
   } finally {
     if (prog) await end(prog);

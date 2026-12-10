@@ -27,6 +27,9 @@ Authoring or diagnosing procedures that `EXECUTE WINHTML` then DOWNLOAD or MAILM
 4. **WINHTML format flags:** `-pdf` (PDF), `-pdfsign` with `-pdf` (signed PDF), `-m` (MHTML `.mht`), `-o` (HTML). Match the extension in the path to the flag.
 5. **Excel is not WINHTML.** Report Excel export uses `WINACTIVF … '-X', …`. Use that path when the deliverable is `.xls` / `.xlsx`, then still place the file where DOWNLOAD / MAILMSG can see it.
 6. **SaaS is stricter than on-prem.** Root-relative files that worked on a LAN share often fail user DOWNLOAD after cloud move; re-test delivery after host changes.
+7. **A standard report (TYPE=R) is not a WINHTML document.** `EXECUTE WINHTMLH` on the report name writes a short "Press F5 to refresh the page." file and a synchronous `EXECUTE` does not return. `WINACTIVF '-H'` is an illegal option. `WINACTIVF '-x'` writes tab text. `WINACTIVF '-o'` can return without a file. Web display files for a report with `englishHTML` 0 are fixed-width text.
+8. **Report HTML** is a procedure step, not a shell-out. Set every variable the report SQL reads in the calling procedure (a null variable is `\0` and mode H errors). Add a `PROGRAMS` step whose `EXECRUN` is the report `T$EXEC`. On that step the ASCII output parameter (often `O1`) has `EXPR` `OUTPUT` with no quotes; the report's other inputs are repeated with an empty `EXPR` so they take the procedure variables of the same name. The web report step then writes UTF-16 HTML (`<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01`) under the Priority tmp directory as `e*o1`. `WINACTIVF` and `WINHTMLH` do not see the caller's variables.
+9. **Identity insert 8106 stops the web walk.** An `INSERT` into a table that is not IDENTITY makes Priority emit `SET IDENTITY_INSERT`. The Web SDK surfaces that as a message and does not continue to a later report step. Comment those inserts out, or give the table an IDENTITY key, before expecting the HTML file.
 
 ## Related
 

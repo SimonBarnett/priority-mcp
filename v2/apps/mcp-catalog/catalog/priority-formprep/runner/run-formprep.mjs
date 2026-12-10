@@ -4,6 +4,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  appendFormPrepLineHints,
+  buildFormPrepHintContext,
+} from './lib/form-prep-errmsg-hint.mjs';
 
 function arg(name, fallback = '') {
   const i = process.argv.indexOf(name);
@@ -90,17 +94,30 @@ function typeSeverity(type) {
   return 'Warning';
 }
 
-function rowToPrepError(row, wantedName) {
+function trimFormPrepField(v) {
+  if (v === undefined || v === null) return '';
+  return String(v).trim();
+}
+
+function pickFormPrepErrText(row) {
+  const order = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE];
+  const c = trimFormPrepField(row.CMESSAGE);
+  const m = trimFormPrepField(row.MESSAGE);
+  if (c && m && m.length > c.length) return m;
+  return order.find((v) => trimFormPrepField(v) !== '');
+}
+
+function rowToPrepError(row, wantedName, hintContext = '') {
   const type = row.TYPE;
-  const msg = [row.CMESSAGE, row.MESSAGE, row.TEXT, row.ERRMSG, row.MSG, row.TITLE]
-    .find((v) => v !== undefined && v !== null && String(v).trim() !== '');
+  const msg = pickFormPrepErrText(row);
   const blob = Object.keys(row)
     .filter((k) => k !== 'metadata' && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '')
     .map((k) => k + '=' + String(row[k]).trim())
     .join('; ');
   const text = msg ? String(msg).trim() : blob;
   if (!text) return null;
-  const line = type ? (String(type).trim() + ': ' + text) : text;
+  let line = type ? (String(type).trim() + ': ' + text) : text;
+  line = appendFormPrepLineHints(line, hintContext);
   const mentions = new RegExp(wantedName, 'i').test(line);
   return {
     source: 'FORMPREPERRS',
@@ -231,8 +248,9 @@ async function scrapeFormPrepErrs() {
   try {
     const errRows = await collectRows(errForm);
     dump('formprep-errs-rows.json', errRows);
+    const hintContext = buildFormPrepHintContext(errors);
     for (const row of errRows) {
-      const item = rowToPrepError(row, formName);
+      const item = rowToPrepError(row, formName, hintContext);
       if (item) errors.push(item);
     }
   } catch (e) {

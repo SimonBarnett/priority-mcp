@@ -1,9 +1,9 @@
-// FR #668: per-user Desktop shortcut for the shipped PriorityAgent.exe path.
+// FR #668: per-user Desktop + Start Menu shortcuts for the shipped PriorityAgent.exe path.
 using System.Runtime.InteropServices;
 
 namespace PriorityAgent;
 
-/// <summary>Creates, updates, and removes the per-user Desktop shortcut.</summary>
+/// <summary>Creates, updates, and removes the per-user Desktop and Start Menu shortcuts.</summary>
 static class DesktopShortcut
 {
     public const string ShortcutFileName = "Priority Agent.lnk";
@@ -15,7 +15,15 @@ static class DesktopShortcut
         void Write(string linkPath, string targetExe, string workingDirectory, string iconLocation, string description);
     }
 
-    public sealed record Result(string LinkPath, string TargetExe, string WorkingDirectory);
+    public sealed record Result(string LinkPath, string TargetExe, string WorkingDirectory, string IconLocation);
+
+    /// <summary>Embedded icon resource 0 inside the exe (not a sidecar .ico).</summary>
+    public static string EmbeddedIconLocation(string targetExe)
+    {
+        if (string.IsNullOrWhiteSpace(targetExe))
+            throw new ArgumentException("target exe is required", nameof(targetExe));
+        return Path.GetFullPath(targetExe) + ",0";
+    }
 
     public static string ResolveDesktopDirectory(string? desktopDir = null)
     {
@@ -27,22 +35,69 @@ static class DesktopShortcut
         return path;
     }
 
+    public static string ResolveStartMenuProgramsDirectory(string? programsDir = null)
+    {
+        if (!string.IsNullOrWhiteSpace(programsDir))
+            return Path.GetFullPath(programsDir);
+        string path = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        if (string.IsNullOrWhiteSpace(path))
+            throw new InvalidOperationException("Start Menu Programs directory is unavailable.");
+        return path;
+    }
+
     public static string LinkPath(string? desktopDir = null)
         => Path.Combine(ResolveDesktopDirectory(desktopDir), ShortcutFileName);
 
+    public static string StartMenuLinkPath(string? programsDir = null)
+        => Path.Combine(ResolveStartMenuProgramsDirectory(programsDir), ShortcutFileName);
+
+    /// <summary>Per-user Start Menu Programs\Bobiverse (overrides machine Bobiverse systray-icon link in UI).</summary>
+    public const string BobiverseFolderName = "Bobiverse";
+    public const string BobiverseShortcutFileName = "Priority.lnk";
+
+    public static string BobiverseStartMenuLinkPath(string? programsDir = null)
+        => Path.Combine(ResolveStartMenuProgramsDirectory(programsDir), BobiverseFolderName, BobiverseShortcutFileName);
+
     /// <summary>
-    /// Create or overwrite the single Desktop shortcut so a second install is idempotent.
+    /// Create or overwrite the Desktop shortcut so a second install is idempotent.
+    /// Icon is always the embedded resource in the target exe (<c>exe,0</c>).
     /// </summary>
     public static Result Ensure(string targetExe, string? desktopDir = null, IWriter? writer = null)
+        => WriteOne(LinkPath(desktopDir), targetExe, writer);
+
+    /// <summary>
+    /// Create or overwrite the per-user Start Menu Programs shortcut with the exe embedded icon.
+    /// </summary>
+    public static Result EnsureStartMenu(string targetExe, string? programsDir = null, IWriter? writer = null)
+        => WriteOne(StartMenuLinkPath(programsDir), targetExe, writer);
+
+    /// <summary>Per-user Bobiverse\Priority.lnk with embedded exe icon (not bob-systray.ico).</summary>
+    public static Result EnsureBobiverseStartMenu(string targetExe, string? programsDir = null, IWriter? writer = null)
+        => WriteOne(BobiverseStartMenuLinkPath(programsDir), targetExe, writer);
+
+    /// <summary>Desktop + Start Menu + Bobiverse Start Menu; all use embedded exe icon.</summary>
+    public static (Result Desktop, Result StartMenu, Result Bobiverse) EnsureAll(
+        string targetExe,
+        string? desktopDir = null,
+        string? programsDir = null,
+        IWriter? writer = null)
+    {
+        var desktop = Ensure(targetExe, desktopDir, writer);
+        var startMenu = EnsureStartMenu(targetExe, programsDir, writer);
+        var bobiverse = EnsureBobiverseStartMenu(targetExe, programsDir, writer);
+        return (desktop, startMenu, bobiverse);
+    }
+
+    static Result WriteOne(string link, string targetExe, IWriter? writer)
     {
         if (string.IsNullOrWhiteSpace(targetExe))
             throw new ArgumentException("target exe is required", nameof(targetExe));
         string full = Path.GetFullPath(targetExe);
         string work = Path.GetDirectoryName(full) ?? full;
-        string link = LinkPath(desktopDir);
+        string icon = EmbeddedIconLocation(full);
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
-        (writer ?? ComWriter.Instance).Write(link, full, work, full + ",0", Description);
-        return new Result(link, full, work);
+        (writer ?? ComWriter.Instance).Write(link, full, work, icon, Description);
+        return new Result(link, full, work, icon);
     }
 
     /// <summary>Remove the Desktop shortcut if present. Returns true when a file was deleted.</summary>
@@ -54,6 +109,30 @@ static class DesktopShortcut
         File.Delete(link);
         return true;
     }
+
+    /// <summary>Remove the Start Menu shortcut if present.</summary>
+    public static bool RemoveStartMenu(string? programsDir = null)
+    {
+        string link = StartMenuLinkPath(programsDir);
+        if (!File.Exists(link))
+            return false;
+        File.Delete(link);
+        return true;
+    }
+
+    public static bool RemoveBobiverseStartMenu(string? programsDir = null)
+    {
+        string link = BobiverseStartMenuLinkPath(programsDir);
+        if (!File.Exists(link))
+            return false;
+        File.Delete(link);
+        return true;
+    }
+
+    public static (bool DesktopRemoved, bool StartMenuRemoved, bool BobiverseRemoved) RemoveAll(
+        string? desktopDir = null,
+        string? programsDir = null)
+        => (Remove(desktopDir), RemoveStartMenu(programsDir), RemoveBobiverseStartMenu(programsDir));
 
     sealed class ComWriter : IWriter
     {

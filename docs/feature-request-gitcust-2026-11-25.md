@@ -23,7 +23,7 @@ Hold only on bobiverse #9980. Nested digests #9981 and priority-mcp #811 are unh
 
 ## Ultimate objective
 
-PriorityAgent lists customers and task folders from Bob GET /bob/v1/gitcust (not GitHub). New customer and new subfolder use Plan mode + Plan skill DAG/MCP (plan.ntsa.uk), POST to /gitcust, CredMan session username for hours.
+PriorityAgent lists customers and task folders from Bob GET /bob/v1/gitcust (not GitHub). New customer and new subfolder use Plan mode + Plan skill DAG/MCP (plan-mcp.ntsa.uk), POST to /gitcust, CredMan session username for hours.
 
 ## Success
 
@@ -32,7 +32,7 @@ PriorityAgent lists customers and task folders from Bob GET /bob/v1/gitcust (not
 | S1 | Source of truth | Customer list from Bob /gitcust only | launcher tests | gh topic scan primary |
 | S2 | Tasks + titles | SC/SO/WBS with free-text titles | fixture tests | titles missing |
 | S3 | Task optional | Existing / new / root with no subfolder | launcher UX | forced subfolder |
-| S4 | New â†’ Plan + DAG | Plan mode + plan.ntsa.uk MCP | launcher tests | worker seat; no MCP |
+| S4 | New â†’ Plan + DAG | Plan mode + plan-mcp.ntsa.uk MCP | launcher tests | worker seat; no MCP |
 | S5 | Dual POST new customer | POST customer then POST first subfolder | API/skill tests | single POST only |
 | S6 | New customer OData | Medatech cust no. â†’ OData â†’ repo | UAT/mock | no OData |
 | S7 | CredMan UX | Enter = no password ask; * if missing or username typed | CredMan UX tests | password on Enter-continue |
@@ -52,7 +52,7 @@ Python Bob webhook + .NET 8 PriorityAgent + skills. No product web UI. Stubs: do
 ## Stack
 
 - bobiverse: Python jeeves /bob/v1/gitcust (GET/POST), store, scanner
-- priority-mcp: .NET 8 PriorityAgent, CredMan, OData, Plan MCP https://plan.ntsa.uk/mcp
+- priority-mcp: .NET 8 PriorityAgent, CredMan, OData, Plan MCP https://plan-mcp.ntsa.uk/mcp
 - Cross-repo Depends-on: priority-mcp â†’ bobiverse digests
 
 ## Architecture

@@ -1369,7 +1369,7 @@ if (Test-Path -LiteralPath $fr875) {
 }
 Add-Gate 'CAT-T80' $t80Ok $t80Why
 
-# FR #876: Cursor Cloud dispatch — mcp.ntsa.uk MCP pin + model from web.config
+# FR #876: Cursor Cloud dispatch — priority-mcp.ntsa.uk MCP pin + model from web.config
 $fr876 = Join-Path $repo 'v2\tests\test-fr876-ask-cursor-dispatch.ps1'
 $t81Ok = $false
 $t81Why = 'CAT-T81 missing v2/tests/test-fr876-ask-cursor-dispatch.ps1'

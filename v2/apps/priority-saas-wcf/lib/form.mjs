@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 import { messageHandler, safeEnd } from './session.mjs';
 
 function packOf(rows, preferred) {
@@ -21,10 +22,24 @@ export function rowsFromGetRows(rows, preferred) {
   return { formName, count: list.length, rows: list };
 }
 
+/** FR #1042: SDK flag 1 runs the form query so getRows is populated (0 leaves count 0). */
+export const FORM_START_RUN_QUERY = 1;
+
+/**
+ * FR #1042: do not use name_missing when the catalog form opened but no query ran yet.
+ * @param {{ filterApplied?: boolean, count?: number }} opts
+ * @returns {'name_missing'|'catalog_query_empty'|null}
+ */
+export function catalogLookupMissReason({ filterApplied = false, count = 0 } = {}) {
+  if (count > 0) return null;
+  if (!filterApplied) return 'catalog_query_empty';
+  return 'name_missing';
+}
+
 export async function formStart(priority, ename, company, { messages = [] } = {}) {
   const ref = { f: null };
   const onMsg = messageHandler(messages, ref);
-  const form = await priority.formStart(ename, onMsg, null, { company }, 0);
+  const form = await priority.formStart(ename, onMsg, null, { company }, FORM_START_RUN_QUERY);
   ref.f = form;
   return form;
 }
@@ -87,11 +102,11 @@ export async function runFormStartSmoke(session, instance, ename, opts = {}) {
       ok: false,
       reason: 'form_start_failed',
       form: formName,
-      message: String(e.message || e),
+      message: errorText(e),
       messages,
       errors: sdkMessagesToErrors(messages, {
         reason: 'form_start_failed',
-        message: String(e.message || e),
+        message: errorText(e),
       }),
     };
   }

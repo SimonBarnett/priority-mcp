@@ -1,6 +1,83 @@
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace PriorityAgent;
+
+/// <summary>Bind CONIN$/CONOUT$ so a tray-started exe still has an arrow chooser.</summary>
+static class ConsoleHost
+{
+    const int STD_INPUT_HANDLE = -10;
+    const int STD_OUTPUT_HANDLE = -11;
+    const uint GENERIC_READ = 0x80000000;
+    const uint GENERIC_WRITE = 0x40000000;
+    static readonly IntPtr Invalid = new(-1);
+    static bool _ready;
+
+    public static bool HasInteractiveConsole()
+    {
+        if (_ready)
+            return true;
+        if (BothConsoleHandles())
+        {
+            _ready = true;
+            return true;
+        }
+        if (BindConDevices())
+        {
+            _ready = true;
+            return true;
+        }
+        AllocConsole();
+        if (!BindConDevices())
+            return false;
+        _ready = true;
+        return true;
+    }
+
+    static bool BothConsoleHandles() =>
+        GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), out _)
+        && GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), out _);
+
+    static bool BindConDevices()
+    {
+        IntPtr hin = CreateFile("CONIN$", GENERIC_READ | GENERIC_WRITE, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        IntPtr hout = CreateFile("CONOUT$", GENERIC_READ | GENERIC_WRITE, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (hin == IntPtr.Zero || hout == IntPtr.Zero || hin == Invalid || hout == Invalid)
+            return false;
+        if (!GetConsoleMode(hin, out _))
+            return false;
+        SetStdHandle(STD_INPUT_HANDLE, hin);
+        SetStdHandle(STD_OUTPUT_HANDLE, hout);
+        try
+        {
+            Console.SetIn(new StreamReader(new FileStream(new SafeFileHandle(hin, false), FileAccess.Read)));
+            var writer = new StreamWriter(new FileStream(new SafeFileHandle(hout, false), FileAccess.Write)) { AutoFlush = true };
+            Console.SetOut(writer);
+            Console.SetError(writer);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        return true;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern IntPtr GetStdHandle(int nStdHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetStdHandle(int nStdHandle, IntPtr handle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetConsoleMode(IntPtr handle, out uint mode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool AllocConsole();
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+}
 
 /// <summary>
 /// FR #609: reusable console list picker (TTY arrows + highlight + Enter).
@@ -23,12 +100,14 @@ public interface IConsolePickIO
     void ClearScreen();
     /// <summary>Draw ESC - Back on the bottom screen row so it stays out of the question.</summary>
     void DrawScreenFooter(string text);
+    /// <summary>How many choice rows fit. int.MaxValue means draw the whole list.</summary>
+    int MenuBodyLimit() => int.MaxValue;
 }
 
 /// <summary>Default console adapter for live TTY / redirected stdin.</summary>
 public sealed class SystemConsolePickIO : IConsolePickIO
 {
-    public bool IsInputRedirected => Console.IsInputRedirected;
+    public bool IsInputRedirected => !ConsoleHost.HasInteractiveConsole();
     public void Write(string value) => Console.Write(value);
     public void WriteLine(string value) => Console.WriteLine(value);
     public string? ReadLine() => Console.ReadLine();
@@ -37,15 +116,34 @@ public sealed class SystemConsolePickIO : IConsolePickIO
     public bool TryBeginMenu(int lineCount, out int top, out int width)
     {
         top = width = 0;
-        if (Console.IsInputRedirected || Console.IsOutputRedirected ||
+        // A real console uses the arrow selector. Output-redirected and "list taller than the
+        // window" used to drop customer, task, and Retry/Cancel back to "Pick [1-n]".
+        if (Console.IsInputRedirected ||
             (!OperatingSystem.IsWindows() &&
              string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TERM"))) ||
             Environment.GetEnvironmentVariable("TERM") == "dumb")
             return false;
         try
         {
-            width = Console.WindowWidth;
-            if (width < 8 || lineCount >= Console.WindowHeight)
+            width = Math.Max(Console.WindowWidth, 8);
+            int wantH = lineCount + 2;
+            if (wantH > Console.WindowHeight)
+            {
+                try
+                {
+                    int bufW = Math.Max(Console.BufferWidth, width);
+                    int bufH = Math.Max(Console.BufferHeight, wantH);
+                    Console.SetBufferSize(bufW, bufH);
+                    int winH = Math.Min(wantH, Math.Max(1, Console.LargestWindowHeight));
+                    int winW = Math.Min(Math.Max(width, Console.WindowWidth), Console.LargestWindowWidth);
+                    Console.SetWindowSize(Math.Max(8, winW), Math.Max(1, winH));
+                }
+                catch (Exception ex) when (ex is IOException or ArgumentOutOfRangeException)
+                {
+                    // Keep the arrow chooser in the current window.
+                }
+            }
+            if (lineCount >= Console.WindowHeight)
                 return false;
             var position = Console.GetCursorPosition();
             Console.SetCursorPosition(position.Left, position.Top);
@@ -98,6 +196,19 @@ public sealed class SystemConsolePickIO : IConsolePickIO
         catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException)
         {
             // Headless / no buffer — leave prior output as-is.
+        }
+    }
+
+    public int MenuBodyLimit()
+    {
+        try
+        {
+            int fit = Console.WindowHeight - 2;
+            return fit < 1 ? int.MaxValue : fit;
+        }
+        catch (Exception ex) when (ex is IOException or PlatformNotSupportedException)
+        {
+            return int.MaxValue;
         }
     }
 
@@ -165,13 +276,20 @@ public static class ConsolePick
         if (!io.IsInputRedirected)
             io.ClearScreen();
         io.DrawScreenFooter(ConsoleQuestions.EscBackNote);
-        if (io.IsInputRedirected || !io.TryBeginMenu(items.Count + 1, out int top, out int width))
+        int body = Math.Min(items.Count, Math.Max(1, io.MenuBodyLimit()));
+        if (io.IsInputRedirected || !io.TryBeginMenu(body + 1, out int top, out int width))
             return PickRedirected(items, prompt, io);
 
         int index = Math.Clamp(initialIndex, 0, items.Count - 1);
+        int windowStart = 0;
+        if (body < items.Count)
+            windowStart = Math.Clamp(index - body + 1, 0, items.Count - body);
         try
         {
             io.WriteRow(FitRow(prompt, width), false);
+            if (body < items.Count)
+                DrawWindow();
+            else
             for (int i = 0; i < items.Count; i++)
                 DrawRow(i, i == index);
             while (true)
@@ -191,15 +309,39 @@ public static class ConsolePick
                 };
                 if (next != index)
                 {
-                    DrawRow(index, false);
-                    DrawRow(next, true);
-                    index = next;
+                    if (body < items.Count)
+                    {
+                        index = next;
+                        int nextStart = windowStart;
+                        if (index < windowStart)
+                            nextStart = index;
+                        else if (index >= windowStart + body)
+                            nextStart = index - body + 1;
+                        windowStart = nextStart;
+                        DrawWindow();
+                    }
+                    else
+                    {
+                        DrawRow(index, false);
+                        DrawRow(next, true);
+                        index = next;
+                    }
                 }
             }
         }
         finally
         {
-            io.SetCursorPosition(0, top + items.Count + 1);
+            io.SetCursorPosition(0, top + body + 1);
+        }
+
+        void DrawWindow()
+        {
+            for (int slot = 0; slot < body; slot++)
+            {
+                int row = windowStart + slot;
+                io.SetCursorPosition(0, top + slot + 1);
+                io.WriteRow(FitRow(FormatRow(row, items[row], row == index), width), row == index);
+            }
         }
 
         void DrawRow(int row, bool highlighted)

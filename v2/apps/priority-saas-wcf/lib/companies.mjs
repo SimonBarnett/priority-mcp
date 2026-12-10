@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #394 / FR-012: read-only company list for the logged-in user.
  * Never switches the session company. Never logs tokens.
@@ -59,7 +60,7 @@ export async function listCompanies(opts) {
     return {
       ok: false,
       reason: 'companies_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
       switched: false,
     };
   } finally {

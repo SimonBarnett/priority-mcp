@@ -119,8 +119,13 @@ try {
   const listedText = listed.result.content[0].text;
   const catalog = JSON.parse(listedText);
   assert(catalog.host === 'http://127.0.0.1:3456', 'list_catalog host follows request', catalog.host);
-  assert(Array.isArray(catalog.skills) && catalog.skills.length > 20, 'catalog skill count', catalog.skills && catalog.skills.length);
-  assert(catalog.skills.some((skill) => skill.name === 'priority-formprep'), 'priority-formprep is listed');
+  assert(Array.isArray(catalog.areas) && catalog.areas.length > 5, 'catalog area index', catalog.areas && catalog.areas.length);
+  assert(!catalog.skills, 'default list_catalog does not dump every skill');
+  assert(catalog.areas.some((area) => area.id === 'programming' && area.links && area.links.skills.area === 'programming'), 'programming area links to itself');
+  const programming = JSON.parse((await rpc('tools/call', { name: 'list_catalog', arguments: { area: 'programming' } })).text);
+  const programmingBody = JSON.parse(programming.result.content[0].text);
+  assert(programmingBody.skills.some((skill) => skill.name === 'priority-formprep'), 'priority-formprep is listed in programming');
+  assert(programmingBody.skills.every((skill) => skill.links && skill.links.skill.name === skill.name), 'area rows link to get_skill');
   assert(!listedText.includes('prepare_form'), 'list_catalog does not publish prepare_form');
 
   const skill = JSON.parse((await rpc('tools/call', { name: 'get_skill', arguments: { name: 'priority-formprep' } })).text);
@@ -128,6 +133,9 @@ try {
   assert(skillPayload.name === 'priority-formprep', 'get_skill name', skillPayload.name);
   assert(typeof skillPayload.skillMd === 'string' && skillPayload.skillMd.includes('FORMPREP'), 'get_skill skillMd leaflet');
   assert(Array.isArray(skillPayload.required), 'get_skill required array (FR #361)');
+  assert(skillPayload.topic === 'programming', 'get_skill topic', skillPayload.topic);
+  assert(skillPayload.links && skillPayload.links.area.area === 'programming', 'get_skill links back to its area');
+  assert(skillPayload.links.node.id === 'skill:priority-formprep', 'get_skill links to its DAG node');
 
   const traversal = JSON.parse((await rpc('tools/call', {
     name: 'get_runner_files',
@@ -155,10 +163,10 @@ try {
   assert(evilCatalog.host === 'https://mcp-priority.ntsa.uk', 'disallowed host uses the env fallback', evilCatalog.host);
 
   const custom = JSON.parse((await rpc('tools/call', { name: 'list_catalog', arguments: {} }, {
-    host: 'mcp.ntsa.uk',
+    host: 'priority-mcp.ntsa.uk',
     proto: 'https',
   })).text);
-  assert(JSON.parse(custom.result.content[0].text).host === 'https://mcp.ntsa.uk', 'custom domain host wins over env');
+  assert(JSON.parse(custom.result.content[0].text).host === 'https://priority-mcp.ntsa.uk', 'custom domain host wins over env');
 
   process.stdout.write('smoke-mcp: ok\n');
 } catch (error) {

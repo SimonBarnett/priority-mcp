@@ -1,4 +1,4 @@
-/** Stable JSON stdout helpers. Never print tokens. */
+﻿/** Stable JSON stdout helpers. Never print tokens. */
 
 const SECRET_KEYS = new Set([
   'access_token',
@@ -11,6 +11,22 @@ const SECRET_KEYS = new Set([
   'totp',
   'secret',
 ]);
+
+export function errorText(e) {
+  if (e == null) return '';
+  const raw = (typeof e === 'object' && e && 'message' in e) ? e.message : e;
+  if (typeof raw === 'string') return raw;
+  if (raw instanceof Error) return raw.message || String(raw);
+  if (typeof raw === 'object') {
+    try {
+      const s = JSON.stringify(redact(raw));
+      if (s && s !== '{}' && s !== 'null') return s;
+    } catch {
+      /* circular */
+    }
+  }
+  return String(raw);
+}
 
 export function redact(value) {
   if (value == null) return value;
@@ -65,6 +81,7 @@ export function classifyFailRetry(reason) {
 /** Auth / identity failures the agent should treat as credential problems. */
 const EXIT3_REASONS = new Set([
   'login_failed',
+  'login_already_connected',
   'api_licence',
   'login_connect',
   'token_expired',

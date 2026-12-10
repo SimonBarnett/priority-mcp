@@ -27,6 +27,16 @@ PRIVMSG db2_console :hostname
 3. Read the reply in the bob ear inbound transcript. Lines look like `db2_console out id=... seq=...` and end with `db2_console DONE id=... exit=...`.
 4. `{machine}_console` is the console on the agent machine only. A machine id named `airc` is not a host. Do not `Invoke-AircRemote -MachineId airc`.
 
+## Outbox stuck after truncate (FR #1075)
+
+The ear tracks a byte offset in `outbox.txt.pos`. If sending stops and you
+truncated `outbox.txt` back to that `pos` then appended a short line but
+`pos` still does not move, the ear is waiting **past EOF** on the shorter file.
+
+**Do not** keep truncating to the same `pos`. Pad the file with blank lines
+until it is **longer than the outbox was before the truncate**, then append the
+`PRIVMSG` again. Long-form: `docs/skill-sources/programming/ON_PREM_BOB_EAR_OUTBOX.md`.
+
 ## Limits
 
 - The PowerShell text must be 400 bytes or under. Longer returns `code=too_long`.

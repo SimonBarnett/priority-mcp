@@ -1,3 +1,4 @@
+import { errorText } from './json-out.mjs';
 /**
  * FR #383 / FR-001: resolve Priority USERLOGIN for the allowlisted instance.
  * Never invent from OS username; never return tokens.
@@ -86,7 +87,7 @@ export async function resolveWhoami(opts) {
       ok: false,
       reason: 'user_unidentified',
       detail: 'users_query_failed',
-      message: String(e?.message || e),
+      message: errorText(e),
     };
   } finally {
     try {

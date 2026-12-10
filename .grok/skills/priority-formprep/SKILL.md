@@ -61,6 +61,38 @@ Or local MCP tool `prepare_form` `{ instance_id, name }`.
 
 On **fail**, `errors[]` always includes `source=FORMPREPERRS` (rows `TYPE: MESSAGE/CMESSAGE`, or “returned no rows after failed prep”). On **success**, FORMPREPERRS is omitted (clean compile leaves that form empty).
 
+### `There is no message number N for … form` (FR #1070)
+
+Prep failed because **ERRMSG N** / **WRNMSG N** text is missing in the **system**
+dictionary for that form’s **EXEC** (`T$EXEC`). **EXTMSG** is not ERRMSG text;
+a lone **`INSERT INTO TRIGMSG`** does not fix column-trigger ERRMSG or FORMMSG-only rows.
+
+| Trigger text source | Message table | Continuation |
+|---------------------|---------------|--------------|
+| `FORMTRIGTEXT` (row/form) | **TRIGMSG** | **TRIGMSGTEXT** |
+| `FORMCLTRIGTEXT` (column) | **TRIGCLMSG** | **TRIGCLMSGTEXT** |
+| Form Generator → Error & Warning Messages | **FORMMSG** | FORMMSG sub-level |
+
+Use **NUM > 500** for new custom messages. Named Form Prep / SaaS WCF append an
+FR #1070 hint on matching FORMPREPERRS lines. Playbook:
+`docs/skill-sources/programming/FORM_PREP_ERRMSG_MESSAGES.md`.
+
+### Column CHOOSE-FIELD parse error (FR #1080)
+
+`FORM/INSERT, line N: parse error` with **`FILL_CHOOSE_*`** in `prep.err` or walk text
+is **CHOOSE-FIELD** on **`FORMCLTRIGTEXT`**, not row INSERT. Use **two** columns per
+`SELECT` in the CHOOSE query (no third sort literal on this build). SaaS WCF / runners
+relabel `/INSERT` when context includes `FILL_CHOOSE_*`. Playbook:
+`docs/skill-sources/programming/FORM_PREP_CHOOSE_FIELD.md`.
+
+### Multi-column TYPE A form key (FR #1083)
+
+`FORM/INSERT, line N: parse error` with **`SELECT MAX( col1, col2)`** in `prep.err`
+means the preparer read a **multi-column** dictionary **TYPE=A**, **PRIO=1** index as
+the form A key. On this on-prem build that SQL does not parse. For prep, keep **one**
+column on **A / PRIO 1**; enforce composite uniqueness on a **separate** unique index.
+Playbook: `docs/skill-sources/programming/FORM_PREP_FORM_A_KEY.md`.
+
 Proc default `FORMPREPDRCT2` (Reprepare Form). Do not switch to `FORMPREPDRCT` unless the user pinned it; that proc can claim success without moving LASTPREPDATE.
 
 ## Procedures / reports (TYPE=P / R)
