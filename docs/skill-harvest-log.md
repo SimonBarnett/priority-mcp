@@ -1,5 +1,7 @@
 # Skill harvest log
 
+- 2026-12-10: **harvest-agent-skills** — FR #1143 MRB race (#1140 merged while `validate` IN_PROGRESS). `tools/Wait-PrLauncherValidate.ps1` plus `docs/merge-on-green.md` validate-head gate before `gh pr merge` on launcher paths.
+
 - 2026-12-10: `priority-procedure-style`. On a non-bespoke form, custom column logic goes in `<prefix>_POST-FIELD`, which runs after `POST-FIELD` and survives an upgrade that replaces the standard trigger. Authority `PROCEDURE_STYLE.md`.
 
 - 2026-12-10: `priority-create-table`. `FOR TABLE USERS INSERT` fails: `CE_H??s is a special system table. It cannot be revised.` Custom columns go on the customer extension table, not on `USERS`. Authority `CREATE_TABLE.md` §6.

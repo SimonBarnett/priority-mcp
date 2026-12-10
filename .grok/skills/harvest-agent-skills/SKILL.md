@@ -399,4 +399,8 @@ books use `harvest-agent-skills` pointing at their home.)
 - Harvest PRs that edit catalog priority-create-table must run Sync-PriorityGrokSkills before PASS; CAT-T59 does not require grok/catalog byte equality but agents load .grok.
 <!-- harvest-tip:intake-in_ens_c81500924789 -->
 - PR tip had dead BaseAgent only: MRB must fold main, wire PriorityStartSettings+EnsureGrokMcp, add hostile pins; shell-writer-cli needs Compile Remove in PriorityAgent.csproj for validate.
+<!-- harvest-tip:intake-in_ens_ac85b7ebf449 -->
+- PR merged before validate finished left CS1513 on main; hostile launcher.Tests pins must move to EnsureWeightsHostedMcps when default catalog path is removed.
+<!-- harvest-tip:intake-in_41b130d5eb5e4020 -->
+- MRB launcher PR: run tools\Wait-PrLauncherValidate.ps1 on the PR number before gh pr merge; do not merge while validate is IN_PROGRESS on the head (#1140/#1141).
 <!-- harvest-lessons-eof -->
