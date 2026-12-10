@@ -21,6 +21,7 @@ for (int i = 0; i < args.Length; i++)
 if (string.IsNullOrWhiteSpace(specPath) || string.IsNullOrWhiteSpace(outPath))
     return Usage("both --spec and --out are required");
 
+string fullOut = Path.GetFullPath(outPath);
 try
 {
     if (ContainsParentSegment(outPath))
@@ -30,7 +31,6 @@ try
     ShellSpec spec = ShellSpec.ParseJson(json);
     byte[] bytes = ShellGrammar.WriteEnvelopeBytes(spec);
 
-    string fullOut = Path.GetFullPath(outPath);
     string? parent = Path.GetDirectoryName(fullOut);
     if (!string.IsNullOrEmpty(parent))
         Directory.CreateDirectory(parent);
@@ -50,12 +50,27 @@ try
 catch (ShellSpecException ex)
 {
     Console.Error.WriteLine(ex.Message);
+    DeleteIfExists(fullOut);
     return 2;
 }
 catch (Exception ex)
 {
     Console.Error.WriteLine(ex.Message);
+    DeleteIfExists(fullOut);
     return 1;
+}
+
+static void DeleteIfExists(string path)
+{
+    try
+    {
+        if (File.Exists(path))
+            File.Delete(path);
+    }
+    catch
+    {
+        // best-effort cleanup after refuse
+    }
 }
 
 static int Usage(string detail)

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace PriorityShell.Writer;
 
@@ -18,10 +19,25 @@ public sealed class ShellSpec
         return spec;
     }
 
+    static readonly Regex SafeUpgradeId =
+        new(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    public static bool IsSafeUpgradeId(string? upgradeId)
+    {
+        if (string.IsNullOrWhiteSpace(upgradeId))
+            return false;
+        string t = upgradeId.Trim();
+        if (t.Contains('/') || t.Contains('\\') || t.Contains(':'))
+            return false;
+        if (t.Contains("..", StringComparison.Ordinal))
+            return false;
+        return SafeUpgradeId.IsMatch(t);
+    }
+
     public void Validate()
     {
-        if (string.IsNullOrWhiteSpace(UpgradeId))
-            throw new ShellSpecException("upgradeId is required");
+        if (!IsSafeUpgradeId(UpgradeId))
+            throw new ShellSpecException("upgrade_id_unsafe");
         if (string.IsNullOrWhiteSpace(Title))
             throw new ShellSpecException("title is required");
         if (Steps is null || Steps.Length < 1)

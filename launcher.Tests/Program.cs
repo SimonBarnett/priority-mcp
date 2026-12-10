@@ -176,6 +176,7 @@ var checks = new List<(string Name, Action Run)>
     ("ShellFixtures: golden shell-writer texts match SHA256SUMS", TestShellFixturesSha256),
     ("ShellGrammar: DBI and BRING specs emit FF FE envelope text", TestShellGrammar),
     ("ShellWriterCli: priority-shell.exe writes golden and prints JSON", TestShellWriterCli),
+    ("ShellWriterRefuse: bad specs exit non-zero and leave no --out file", TestShellWriterRefuse),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3282,6 +3283,90 @@ static void TestFr1016LocalAppDataNotSystemProfile()
         Environment.SetEnvironmentVariable("HOMEPATH", prevPath);
         Environment.SetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv, string.IsNullOrEmpty(prevLocalOverride) ? null : prevLocalOverride);
     }
+}
+
+static void TestShellWriterRefuse()
+{
+    string work = NewTemp();
+    try
+    {
+        string proj = PriorityShellWriterProjectPath();
+        string goodOut = Path.Combine(work, "good.sh");
+        string goodSpec = Path.Combine(work, "good.json");
+        File.WriteAllText(goodSpec, JsonSerializer.Serialize(new ShellSpec
+        {
+            UpgradeId = "9001",
+            Title = "ok",
+            Steps = [new ShellStep { Kind = "dbi", Body = "X;" }],
+        }));
+        var okRun = RunPriorityShellCli(proj, goodSpec, goodOut);
+        Assert(okRun.ExitCode == 0, "happy path exits 0");
+        Assert(File.Exists(goodOut), "happy path creates out file");
+
+        (string name, ShellSpec specModel, bool preseed)[] cases =
+        [
+            ("title_missing", new ShellSpec { UpgradeId = "9002", Steps = [new ShellStep { Kind = "dbi", Body = "X;" }] }, false),
+            ("steps_empty", new ShellSpec { UpgradeId = "9003", Title = "t", Steps = [] }, false),
+            ("step_kind_invalid", new ShellSpec { UpgradeId = "9004", Title = "t", Steps = [new ShellStep { Kind = "take", Body = "X" }] }, false),
+            ("step_body_empty", new ShellSpec { UpgradeId = "9005", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "   " }] }, false),
+            ("upgrade_id_unsafe", new ShellSpec { UpgradeId = "../evil", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;" }] }, false),
+            ("out_path_dotdot", new ShellSpec { UpgradeId = "9006", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;" }] }, false),
+        ];
+
+        foreach ((string name, ShellSpec specModel, bool preseed) in cases)
+        {
+            string specFile = Path.Combine(work, name + ".json");
+            File.WriteAllText(specFile, JsonSerializer.Serialize(specModel));
+            string outFile = name == "out_path_dotdot"
+                ? Path.Combine(work, "sub", "..", "escape.sh")
+                : Path.Combine(work, name + ".sh");
+            if (preseed)
+                File.WriteAllText(outFile, "partial");
+            var run = RunPriorityShellCli(proj, specFile, outFile);
+            Assert(run.ExitCode != 0, name + " must exit non-zero");
+            Assert(!File.Exists(outFile), name + " must not leave --out file");
+        }
+
+    }
+    finally { DeleteTempDirectory(work); }
+}
+
+static string PriorityShellWriterProjectPath()
+{
+    string? fromEnv = Environment.GetEnvironmentVariable("PRIORITY_SHELL_TEST_PROJECT");
+    if (!string.IsNullOrWhiteSpace(fromEnv) && File.Exists(fromEnv))
+        return Path.GetFullPath(fromEnv);
+    string local = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "launcher", "shell-writer-cli", "PriorityShell.Cli.csproj"));
+    if (File.Exists(local))
+        return local;
+    throw new InvalidOperationException("priority-shell project not found at " + local);
+}
+
+static (int ExitCode, string StdOut, string StdErr) RunPriorityShellCli(string csproj, string specPath, string outPath)
+{
+    string repo = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(csproj)!, "..", ".."));
+    var psi = new ProcessStartInfo("dotnet")
+    {
+        WorkingDirectory = repo,
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+    };
+    psi.ArgumentList.Add("run");
+    psi.ArgumentList.Add("--project");
+    psi.ArgumentList.Add(csproj);
+    psi.ArgumentList.Add("-c");
+    psi.ArgumentList.Add("Release");
+    psi.ArgumentList.Add("--");
+    psi.ArgumentList.Add("--spec");
+    psi.ArgumentList.Add(Path.GetFullPath(specPath));
+    psi.ArgumentList.Add("--out");
+    psi.ArgumentList.Add(outPath);
+    using var proc = Process.Start(psi) ?? throw new InvalidOperationException("failed to start dotnet");
+    string stdout = proc.StandardOutput.ReadToEnd();
+    string stderr = proc.StandardError.ReadToEnd();
+    proc.WaitForExit(TimeSpan.FromMinutes(2));
+    return (proc.ExitCode, stdout, stderr);
 }
 
 sealed class FakeShortcutWriter : DesktopShortcut.IWriter
