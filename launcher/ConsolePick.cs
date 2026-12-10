@@ -271,6 +271,14 @@ public static class ConsolePick
         if (items is null || items.Count == 0)
             throw new ArgumentException("PickList requires at least one item.", nameof(items));
 
+        // Live launch: highlight in this console. Tests pass a scripted console.
+        if (io is null or SystemConsolePickIO)
+        {
+            PickListResult? live = TryPickInConsole(items, prompt, initialIndex);
+            if (live is not null)
+                return live.Value;
+        }
+
         io ??= new SystemConsolePickIO();
         // FR #687: clear between questions on interactive TTY so prior answers do not scroll.
         if (!io.IsInputRedirected)
@@ -348,6 +356,64 @@ public static class ConsolePick
         {
             io.SetCursorPosition(0, top + row + 1);
             io.WriteRow(FitRow(FormatRow(row, items[row], highlighted), width), highlighted);
+        }
+    }
+
+    /// <summary>Up/Down moves the highlight. Enter selects. Esc goes back. Null if this is not a console.</summary>
+    static PickListResult? TryPickInConsole(IReadOnlyList<string> items, string prompt, int initialIndex)
+    {
+        try
+        {
+            _ = Console.WindowWidth;
+            int index = Math.Clamp(initialIndex, 0, items.Count - 1);
+            bool cursor = Console.CursorVisible;
+            try
+            {
+                Console.CursorVisible = false;
+                while (true)
+                {
+                    Console.Clear();
+                    Console.WriteLine(prompt);
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        bool on = i == index;
+                        var fg = Console.ForegroundColor;
+                        var bg = Console.BackgroundColor;
+                        if (on)
+                        {
+                            Console.BackgroundColor = ConsoleColor.DarkCyan;
+                            Console.ForegroundColor = ConsoleColor.White;
+                        }
+                        Console.WriteLine((on ? "> " : "  ") + $"{i + 1,2}. {items[i]}");
+                        Console.ForegroundColor = fg;
+                        Console.BackgroundColor = bg;
+                    }
+                    Console.WriteLine();
+                    Console.WriteLine(ConsoleQuestions.EscBackNote);
+                    ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+                    if (key.Key == ConsoleKey.Escape)
+                        return new PickListResult(null, PickDismiss.Back);
+                    if (key.Key == ConsoleKey.Enter)
+                        return new PickListResult(index, PickDismiss.None);
+                    index = key.Key switch
+                    {
+                        ConsoleKey.UpArrow => (index - 1 + items.Count) % items.Count,
+                        ConsoleKey.DownArrow => (index + 1) % items.Count,
+                        ConsoleKey.Home => 0,
+                        ConsoleKey.End => items.Count - 1,
+                        _ => index,
+                    };
+                }
+            }
+            finally
+            {
+                Console.CursorVisible = cursor;
+                Console.ResetColor();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or PlatformNotSupportedException)
+        {
+            return null;
         }
     }
 

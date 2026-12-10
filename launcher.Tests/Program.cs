@@ -2834,7 +2834,8 @@ static void TestFr953ProgramODataRetryPick()
     Assert(src.Contains("\"Retry\", \"Cancel\"", StringComparison.Ordinal), "retry/cancel choices");
     Assert(src.Contains("ODataCustomerFetcher.IsTimeoutFailure", StringComparison.Ordinal), "timeout gate");
     Assert(src.Contains("FR #953", StringComparison.Ordinal), "cites FR #953");
-    Assert(src.Contains("OData check attempt ", StringComparison.Ordinal), "attempt log");
+    Assert(src.Contains("loginAttemptsBeforeChoose = 12", StringComparison.Ordinal), "minute of 5s tries");
+    Assert(src.Contains("OData attempt ", StringComparison.Ordinal), "one status line");
     Assert(src.Contains("elapsed_ms ", StringComparison.Ordinal), "elapsed log");
     Assert(src.Contains("CompanyServiceUrl", StringComparison.Ordinal), "check url");
 }
