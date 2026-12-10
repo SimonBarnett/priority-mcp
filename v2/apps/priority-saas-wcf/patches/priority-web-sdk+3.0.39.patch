@@ -1,0 +1,33 @@
+diff --git a/node_modules/priority-web-sdk/index.js b/node_modules/priority-web-sdk/index.js
+index af8590c..2f76f6f 100644
+--- a/node_modules/priority-web-sdk/index.js
++++ b/node_modules/priority-web-sdk/index.js
+@@ -9361,7 +9361,7 @@ function $Input(this$static, proc, onSuccess){
+         name_0 = getJSONStringProperty(chooseField, 'name');
+         selected = round_int(getJSONNumberProperty(chooseField, 'selected'));
+         title0 = getJSONStringProperty(chooseField, 'title');
+-        $InputChooseAdd(ret, field, helpString, name_0, selected, title0);
++        $InputChooseAdd(ret, field, helpString, name_0, selected, title0, chooseField);
+       }
+     }
+     text_0 = getHyperLinkedText(par, 'text');
+@@ -9372,13 +9372,17 @@ function $Input(this$static, proc, onSuccess){
+   InvokeInput(this$static, ret, onSuccess);
+ }
+ 
+-function $InputChooseAdd(retObj, fieldId, helpString, name_0, selected, title_0){
+-  var field = {};
++function $InputChooseAdd(retObj, fieldId, helpString, name_0, selected, title_0, chooseField){
++  var field = {}, valueJs;
+   field.field = fieldId;
+   field.helpstring = helpString;
+   field.name = name_0;
+   field.selected = selected;
+   field.title = title_0;
++  if (chooseField) {
++    valueJs = dynamicCast($get_0(chooseField, 'value'), 25);
++    valueJs && (field.value = valueJs.value_0);
++  }
+   !retObj.Options && (retObj.Options = []);
+   retObj.Options.push(field);
+ }

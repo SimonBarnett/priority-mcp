@@ -30,7 +30,18 @@ export function publicStep(step) {
     input: step.input
       ? {
           title: step.input.title,
-          Options: step.input.Options,
+          Options: (step.input.Options || []).map((o) =>
+            o
+              ? {
+                  field: o.field,
+                  value: o.value,
+                  name: o.name,
+                  title: o.title,
+                  helpstring: o.helpstring,
+                  selected: o.selected,
+                }
+              : o,
+          ),
           EditField: (step.input.EditField || []).map((f) => ({
             field: f.field,
             title: f.title,
@@ -52,6 +63,58 @@ export function typeSeverity(typeOrMsgType, messagetype) {
   if (t === 'ERROR' || t === 'E' || t === 'BLOCKER') return 'Blocker';
   if (t === 'I' || t === 'INFO' || t === 'INFORMATION') return 'Info';
   return 'Warning';
+}
+
+/** FORMPREP "Prep. Type" PROGPARAM EXPR when WCF lists display order in option.field (FR #1158). */
+const FORMPREP_PREP_TYPE_CHO = Object.freeze({
+  CH1: 25,
+  CHA: 23,
+  CH2: 8,
+});
+
+/**
+ * Value to pass to proc.inputOptions (PROGPARAM EXPR / Windows choice), not display order.
+ * @param {object} [option]
+ * @param {{ prepTypeStep?: boolean }} [ctx]
+ */
+export function procedureOptionSelection(option, ctx = {}) {
+  if (!option) return undefined;
+  const explicit = option.value;
+  if (explicit !== undefined && explicit !== null && String(explicit).trim() !== '') {
+    const n = Number(explicit);
+    return Number.isFinite(n) ? n : explicit;
+  }
+  const name = String(option.name || '').trim();
+  if (ctx.prepTypeStep && name && Object.prototype.hasOwnProperty.call(FORMPREP_PREP_TYPE_CHO, name)) {
+    return FORMPREP_PREP_TYPE_CHO[name];
+  }
+  const f = option.field;
+  if (f === undefined || f === null || String(f).trim() === '') return f;
+  const n = Number(f);
+  return Number.isFinite(n) ? n : f;
+}
+
+/** Match --option to an entry from a needs_input snapshot. */
+export function matchProcedureOption(optionList, token) {
+  const want = String(token ?? '').trim();
+  if (!want) return null;
+  for (const o of optionList || []) {
+    if (!o) continue;
+    if (String(o.field) === want) return o;
+    if (o.value != null && String(o.value) === want) return o;
+    if (o.name != null && String(o.name) === want) return o;
+    if (o.title != null && String(o.title) === want) return o;
+  }
+  return null;
+}
+
+function inputOptionsContext(step) {
+  const procName = String((step.proc && step.proc.name) || '').trim().toUpperCase();
+  const title = String((step.input && step.input.title) || '').trim();
+  return {
+    prepTypeStep:
+      title === 'Prep. Type' || procName === 'FORMPREP' || procName === 'FORMPREPDRCT2',
+  };
 }
 
 function valueFromInputMap(inputValues, field) {
@@ -138,11 +201,15 @@ export async function walkProcSteps(firstStep, opts = {}) {
     }
     if (type === 'inputOptions') {
       const optionList = (step.input && step.input.Options) || [];
+      const optCtx = inputOptionsContext(step);
       let sel;
       // FR #405: continue --option applies once (does not auto-pick).
       if (!appliedChosenOption && opts.chosenOption) {
-        sel = String(opts.chosenOption);
         appliedChosenOption = true;
+        const matched = matchProcedureOption(optionList, opts.chosenOption);
+        sel = matched
+          ? procedureOptionSelection(matched, optCtx)
+          : procedureOptionSelection({ field: opts.chosenOption }, optCtx);
       } else {
         // FR #404: multi-option with none selected -> needs_input (do not pick Options[0]).
         const selected = optionList.find((o) => o && o.selected);
@@ -161,7 +228,7 @@ export async function walkProcSteps(firstStep, opts = {}) {
             urls: collectStepUrls(steps),
           };
         }
-        sel = (selected || optionList[0] || {}).field;
+        sel = procedureOptionSelection(selected || optionList[0], optCtx);
       }
       step = await proc.inputOptions(1, sel);
       continue;

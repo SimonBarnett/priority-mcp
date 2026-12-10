@@ -8,6 +8,7 @@
     "priority-wcf": "./bin/priority-wcf.mjs"
   },
   "scripts": {
+    "postinstall": "patch-package",
     "test": "node --test tests/*.test.mjs",
     "priority-wcf": "node bin/priority-wcf.mjs"
   },
@@ -16,5 +17,8 @@
   },
   "dependencies": {
     "priority-web-sdk": "3.0.39"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
   }
 }
