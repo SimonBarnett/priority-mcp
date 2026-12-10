@@ -771,7 +771,7 @@ static class Program
         var brief = new StringBuilder();
         brief.AppendLine($"Priority agent session {sessionId} (launched {DateTime.Now:yyyy-MM-dd HH:mm} on {Environment.MachineName}).");
         brief.AppendLine($"Context level: {level}. Working directory: {workDir}.");
-        brief.AppendLine($"Priority skills come only from MCP {LauncherSupport.HostedMcpUrl} (list_catalog, get_skill). Do not clone SimonBarnett/priority-mcp and do not read a local .grok/skills checkout.");
+        brief.AppendLine($"Priority skills come only from the Weights MCP list: {WeightMcpSentence()}. Do not clone SimonBarnett/priority-mcp and do not read a local .grok/skills checkout.");
         if (wcfConfig.Instances.Count > 0)
         {
             brief.AppendLine("Priority WCF client (fom-prep priority-wcf.mjs / priority-saas-wcf): use allowlist instances; never airc shell, WINRUN, raw web SDK, OData, or bobiverse priority_wcf.py (#6026).");
@@ -1431,102 +1431,27 @@ static class Program
     // FR #669: default MCP is the hosted catalog at https://priority-mcp.ntsa.uk/mcp. An existing
     // hosted URL must stay. Local stdio (node stdio.mjs / PriorityAgent.exe --mcp-catalog)
     // is only registered when --mcp-local or PRIORITY_AGENT_MCP_LOCAL opts in.
-    static void EnsureGrokMcp(string grok, string? localClone)
+
+    static string WeightMcpSentence()
     {
         PriorityStartSettings.LoadWeightsRowIfNeeded();
-        if (PriorityStartSettings.WeightsEnabledMcps != null)
+        var enabled = PriorityStartSettings.WeightsEnabledMcps;
+        if (enabled == null || enabled.Count == 0) return "none";
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (string id in enabled)
         {
-            EnsureWeightsHostedMcps(grok, PriorityStartSettings.WeightsEnabledMcps);
-            return;
+            if (Bobiverse.AgentBase.BaseAgent.McpHosts.TryGetValue(id, out string? url))
+                parts.Add(id + " at " + url);
         }
-
-        string script = string.IsNullOrEmpty(localClone) ? "" : Path.Combine(localClone, "v2", "apps", "mcp-catalog", "stdio.mjs");
-        string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PriorityAgent.exe");
-        string seen = "";
-        string? node = File.Exists(script) ? FindNode(out seen) : null;
-        string[] localCmd;
-        if (node != null) localCmd = new[] { node, script };
-        else
-        {
-            localCmd = new[] { exe, "--mcp-catalog" };
-            if (PreferLocalMcp || LauncherSupport.PreferLocalMcpStdio(Environment.GetEnvironmentVariable("PRIORITY_AGENT_MCP_LOCAL")))
-            {
-                Warn(!File.Exists(script) ? $"{script} not in the clone; using PriorityAgent.exe --mcp-catalog for priority-catalog"
-                                          : $"no node >= 18 found ({seen}); using PriorityAgent.exe --mcp-catalog for priority-catalog");
-            }
-        }
-        string localWant = string.Join(' ', localCmd);
-        bool preferLocal = PreferLocalMcp
-            || LauncherSupport.PreferLocalMcpStdio(Environment.GetEnvironmentVariable("PRIORITY_AGENT_MCP_LOCAL"));
-        // FR #618 / S3: spinner on the console UI while grok mcp list/add/doctor run.
-        // Quiet and redirected stdout (including --mcp-catalog) write nothing (S5).
-        var (rc, outp, _) = ConsoleWait.WithWait("mcp register", () => Capture(grok, null, "mcp", "list"));
-        string current = LauncherSupport.ParseGrokMcpListValue(outp, McpName) ?? "";
-        string action = LauncherSupport.DecideGrokMcpAction(current, localWant, preferLocal);
-        if (action == "keep-hosted")
-            Check(true, $"MCP '{McpName}' kept (hosted): {current}");
-        else if (action == "keep-local")
-            Check(true, $"MCP '{McpName}' registered (stdio): {current}");
-        else if (action == "keep-configured")
-            Check(true, $"MCP '{McpName}' left as configured: {current}");
-        else if (action == "register-hosted")
-        {
-            if (DryRun)
-            {
-                Info($"would run: grok mcp add --transport http {McpName} {LauncherSupport.HostedMcpUrl}   (currently: not registered)");
-                return;
-            }
-            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
-                GrokMcpAddWithConfigLockRetry(grok, action, localWant, "mcp", "add", "--transport", "http", McpName, LauncherSupport.HostedMcpUrl));
-            CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (hosted) -> {LauncherSupport.HostedMcpUrl}");
-        }
-        else if (action == "register-local")
-        {
-            if (DryRun)
-            {
-                Info($"would run: grok mcp add {McpName} -- {localWant}   (currently: {(current == "" ? "not registered" : current)})");
-                return;
-            }
-            var (arc, _, addErr) = ConsoleWait.WithWait("mcp register", () =>
-            {
-                var a = new List<string> { "mcp", "add", McpName, "--" };
-                a.AddRange(localCmd);
-                return GrokMcpAddWithConfigLockRetry(grok, action, localWant, a.ToArray());
-            });
-            // Never claim we replaced a hosted URL when preferLocal forced a swap — log previous for operators.
-            string suffix = current == "" ? "" : $" (was: {current})";
-            CheckGrokMcpAdd(arc, addErr, grok, action, localWant, $"registered MCP '{McpName}' (stdio) -> {localWant}{suffix}");
-        }
-        else
-            Check(false, $"MCP '{McpName}': unknown ensure action {action}");
-
-        if (DryRun && (action == "register-hosted" || action == "register-local")) return;
-        var (drc, dout, derr) = ConsoleWait.WithWait("mcp doctor", () => Capture(grok, null, "mcp", "doctor", McpName));
-        string d = (dout + derr).Trim();
-        int sec = d.IndexOf(McpName + " (", StringComparison.OrdinalIgnoreCase);
-        if (sec >= 0) d = d[sec..];
-        bool handshakeOk = drc == 0 && d.Contains("handshake OK", StringComparison.OrdinalIgnoreCase) && !d.Contains("handshake failed", StringComparison.OrdinalIgnoreCase);
-        if (!handshakeOk)
-        {
-            // Soft-ok when doctor races a config lock but list/config already has the hosted URL.
-            var (_, listOut, _) = Capture(grok, null, "mcp", "list");
-            string listed = LauncherSupport.ParseGrokMcpListValue(listOut, McpName) ?? "";
-            if (listed.Length == 0)
-            {
-                string? cfgUrl = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
-                    LauncherSupport.TryReadGrokConfigToml(null), McpName);
-                if (!string.IsNullOrWhiteSpace(cfgUrl)) listed = cfgUrl!;
-            }
-            string softAction = action == "register-local" || action == "keep-local" ? "register-local" : "register-hosted";
-            if (LauncherSupport.SoftOkMcpDoctor(false, listed, softAction, localWant))
-            {
-                Warn($"mcp doctor failed but {McpName} is registered ({listed}); continuing (soft-ok)");
-                Check(true, $"grok mcp doctor {McpName}: soft-ok registered {listed}");
-                return;
-            }
-        }
-        Check(handshakeOk, $"grok mcp doctor {McpName}: " + Trunc(Regex.Replace(d, @"\s+", " "), 300));
+        return parts.Count == 0 ? "none" : string.Join(", ", parts);
     }
+
+    static void EnsureGrokMcp(string grok, string? localClone)
+    {
+        _ = localClone;
+        PriorityStartSettings.LoadWeightsRowIfNeeded();
+        EnsureWeightsHostedMcps(grok, PriorityStartSettings.WeightsEnabledMcps ?? System.Array.Empty<string>());
+        return;
 
     static void EnsureWeightsHostedMcps(string grok, IReadOnlyList<string> enabledIds)
     {
