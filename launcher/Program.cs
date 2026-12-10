@@ -1775,8 +1775,12 @@ static class Program
 
     static (int, string, string) Capture(string exe, string? cwd, params string[] args)
     {
-        var (rc, o, e, _) = CaptureTimed(exe, cwd, timeoutMs: 0, args);
-        return (rc, o, e);
+        string label = Path.GetFileNameWithoutExtension(exe) + (args.Length > 0 ? " " + args[0] : "");
+        return ConsoleWait.WithWait(label, () =>
+        {
+            var (rc, o, e, _) = CaptureTimed(exe, cwd, timeoutMs: 0, args);
+            return (rc, o, e);
+        });
     }
 
     /// <summary>FR #792: optional WaitForExit timeout; timedOut=true when killed.</summary>
@@ -1833,12 +1837,15 @@ static class Program
         return rc;
     }
 
-    static string GitOut(string dir, params string[] args) => Capture(Git, dir, args).Item2.Trim();
+    static string GitOut(string dir, params string[] args)
+        => ConsoleWait.WithWait("git " + (args.Length > 0 ? args[0] : "git"), () => Capture(Git, dir, args).Item2.Trim());
 
     /// <summary>FR #792: null when the probe hits the timeout (caller marks TimedOut).</summary>
     static string? GitOutTimed(string dir, int timeoutMs, params string[] args)
     {
-        var (rc, o, _, timedOut) = CaptureTimed(Git, dir, timeoutMs, args);
+        var (rc, o, _, timedOut) = ConsoleWait.WithWait(
+            "git " + (args.Length > 0 ? args[0] : "git"),
+            () => CaptureTimed(Git, dir, timeoutMs, args));
         if (timedOut) return null;
         _ = rc;
         return o.Trim();
