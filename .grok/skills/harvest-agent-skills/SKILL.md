@@ -379,4 +379,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - FORMCLTRIG row required; search needs LIKE percent; client runs system\prep\d{exec}.prp; USER column is T$USER; identity key needs INDEXES type A; WINACTIVF -x writes the file after inputs are assigned.
 <!-- harvest-tip:intake-in_ens_49c4412637e8 -->
 - Dictionary TYPE A PRIO 1 with two INDCLMNS columns makes prep emit SELECT MAX(a,b) parse error; keep one column on A key, composite on SQL/TYPE U.
+<!-- harvest-tip:intake-in_ens_3729fdf4e60d -->
+- When fix/console-pick-selector conflicts on ConsolePick TryBeginMenu with main, keep-both: ConsoleHost from tip plus main buffer resize; prefer tip inner try/catch on SetBufferSize so resize failure still allows in-window arrow chooser.
 <!-- harvest-lessons-eof -->
