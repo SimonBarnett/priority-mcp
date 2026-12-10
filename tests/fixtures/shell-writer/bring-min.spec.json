@@ -1,0 +1,10 @@
+{
+  "upgradeId": "8037",
+  "title": "CE Medatech fixture bring-min",
+  "steps": [
+    {
+      "kind": "bring",
+      "body": "TAKESINGLEENT ZEMG_FIX8037\nTYPE FORM\nENAME ZEMG_FIX8037\nTITLE Fixture BRING shell 8037"
+    }
+  ]
+}

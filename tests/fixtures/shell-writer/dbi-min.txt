@@ -1,0 +1,14 @@
+echo Begin of Upgrade
+echo Title
+CE Medatech fixture dbi-min
+echo NOTE
+Shape of desktop shell 8363 (two DBI blocks); bodies are representative only.
+DBI <<\EOF
+FOR TABLE ZEMG_FIX8363A INSERT
+FLAG(CHAR,1,'Active');
+EOF
+DBI <<\EOF
+FOR TABLE ZEMG_FIX8363B INSERT
+SEQ(INT,8,'Sequence');
+EOF
+echo End of Upgrade
