@@ -395,4 +395,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When parent digest lands ShellGrammar/ShellWriterRefuse on main before a fixtures child merges, resolve Program.cs checks list to include all four shell-writer tests and push before auto-merge.
 <!-- harvest-tip:intake-in_ens_911bb966c506 -->
 - When main lands shell-writer fixture helper (#1115) while #1116 adds Writer+Cli, fold TestShellFixturesSha256 onto FindRepoFilePath and drop interim ShellWriterGrammar.
+<!-- harvest-tip:intake-in_ens_4fcbb31b938a -->
+- Harvest PRs that edit catalog priority-create-table must run Sync-PriorityGrokSkills before PASS; CAT-T59 does not require grok/catalog byte equality but agents load .grok.
 <!-- harvest-lessons-eof -->
