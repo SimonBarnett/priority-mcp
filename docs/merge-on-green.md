@@ -76,7 +76,7 @@ any other path that skips MRB must still run `Wait-PrLauncherValidate.ps1` (or
 Docs-only policy (AGENTS.md rule 7) does **not** exempt launcher **build**
 changes from the validate-head wait. Exception (FR #1152): edits that are
 **only** `*.md` under `launcher/` or `launcher.Tests/` do not run the Launcher
-release workflow (`paths-ignore` in `launcher-release.yml`). `Wait-PrLauncherValidate.ps1`
+release workflow (negated `paths` in `launcher-release.yml`; not `paths-ignore` on the same event). `Wait-PrLauncherValidate.ps1`
 exits **SKIP** for those PRs so MRB and bypass merges do not TIMEOUT waiting
 for a `validate` row that GitHub never schedules (incident: PR #1151,
 `launcher/agent-rules.md` only).

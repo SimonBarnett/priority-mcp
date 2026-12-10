@@ -31,7 +31,7 @@ function Test-LauncherValidateRequiredForChangedFiles {
         True when CI validate should run (or have run) for these PR paths.
       .DESCRIPTION
         Markdown-only changes under launcher/ or launcher.Tests/ do not build the
-        launcher; GitHub may not schedule validate (paths-ignore). Fixture and
+        launcher; GitHub may not schedule validate (negated paths). Fixture and
         workflow paths always require validate when touched.
     #>
     [CmdletBinding()]

@@ -23,7 +23,7 @@ Gate 'unrelated' (-not (Test-LauncherValidateRequiredForChangedFiles -ChangedPat
 
 $wf = if (Test-Path -LiteralPath $workflow) { [IO.File]::ReadAllText($workflow) } else { '' }
 $ws = if (Test-Path -LiteralPath $wait) { [IO.File]::ReadAllText($wait) } else { '' }
-Gate 'workflow-paths-ignore' ($wf -match 'paths-ignore' -and $wf -match 'launcher/\*\*/\*\.md') 'workflow ignores launcher md'
+Gate 'workflow-md-negated' ($wf -notmatch 'paths-ignore' -and $wf -match '!launcher/\*\*/\*\.md' -and $wf -match '!launcher\.Tests/\*\*/\*\.md') 'workflow negates launcher md'
 Gate 'wait-cites-1152' ($ws -match '1152' -and $ws -match 'PathGate') 'wait script uses path gate'
 
 if ($failed -gt 0) { Write-Host "Test-Fr1152-LauncherValidateMarkdownSkip FAIL ($failed)"; exit 1 }
