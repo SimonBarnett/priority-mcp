@@ -1428,9 +1428,7 @@ static class Program
     }
 
     // ------------------------------------------------------------------ grok config
-    // FR #669: default MCP is the hosted catalog at https://priority-mcp.ntsa.uk/mcp. An existing
-    // hosted URL must stay. Local stdio (node stdio.mjs / PriorityAgent.exe --mcp-catalog)
-    // is only registered when --mcp-local or PRIORITY_AGENT_MCP_LOCAL opts in.
+    // PR #1140 / FR weights row: register only MCP ids enabled in Weights (no default priority-catalog).
 
     static string WeightMcpSentence()
     {
@@ -1451,7 +1449,7 @@ static class Program
         _ = localClone;
         PriorityStartSettings.LoadWeightsRowIfNeeded();
         EnsureWeightsHostedMcps(grok, PriorityStartSettings.WeightsEnabledMcps ?? System.Array.Empty<string>());
-        return;
+    }
 
     static void EnsureWeightsHostedMcps(string grok, IReadOnlyList<string> enabledIds)
     {

@@ -98,13 +98,14 @@ var checks = new List<(string Name, Action Run)>
     ("FR-619: hours fetch TTY spinner settles done on success", TestFr619HoursFetchTtyDone),
     ("FR-619: hours fetch failure keeps detail and does not print done", TestFr619HoursFetchFailNoDone),
     ("FR-619: hours fetch source wraps the GET; relaunch SKIP stays", TestFr619HoursFetchWired),
-    ("FR-618: MCP register and doctor wrap grok waits; doctor text stays", TestFr618McpRegisterDoctorWired),
+    ("FR-618: weights MCP register wraps grok list/add in WithWait", TestFr618McpRegisterDoctorWired),
     ("FR-618: grok inspect skills check uses WithWait", TestFr618SkillsInspectWired),
     ("FR-669: hosted MCP URL is kept; local stdio only when opted in", TestFr669HostedMcpPreserved),
-    ("FR-669: EnsureGrokMcp no longer replaces hosted with local by default", TestFr669EnsureGrokMcpSource),
+    ("PR-1140: EnsureGrokMcp registers only Weights-enabled MCP ids", TestPr1140EnsureGrokMcpWeightsOnly),
     ("FR-1022: mcp add soft-ok when list already shows wanted registration", TestFr1022McpAddSoftOkHelpers),
     ("FR-1022: grok argv uses rules.md path and --debug-file", TestFr1022RulesPathAndDebugFile),
     ("FR-1022: launcher wires CheckGrokMcpAdd, rulesFile, grok-debug.log", TestFr1022EnsureGrokMcpSource),
+    ("PR-1140: session brief cites Weights MCP list", TestPr1140WeightMcpBrief),
     ("FR-1026: mcp add config-lock detection and retry gate", TestFr1026McpAddConfigLockRetry),
     ("FR-1026: install path discovery picks newest version", TestFr1026InstallPathDiscovery),
     ("FR-1026: EnsureGrokMcp uses config-lock retry helper", TestFr1026EnsureGrokMcpSource),
@@ -1820,17 +1821,14 @@ static string ReadLauncherProgram()
 static void TestFr618McpRegisterDoctorWired()
 {
     string src = ReadLauncherProgram();
-    int method = src.IndexOf("static void EnsureGrokMcp(", StringComparison.Ordinal);
-    Assert(method >= 0, "EnsureGrokMcp missing");
+    int method = src.IndexOf("static void EnsureWeightsHostedMcps(", StringComparison.Ordinal);
+    Assert(method >= 0, "EnsureWeightsHostedMcps missing");
     int next = src.IndexOf("static string? FindNode(", StringComparison.Ordinal);
-    Assert(next > method, "FindNode missing after EnsureGrokMcp");
+    Assert(next > method, "FindNode missing after weights MCP register");
     string window = src[method..next];
     int listWait = window.IndexOf("WithWait(\"mcp register\"", StringComparison.Ordinal);
     int listCapture = window.IndexOf("\"mcp\", \"list\"", StringComparison.Ordinal);
-    int doctorWait = window.IndexOf("WithWait(\"mcp doctor\"", StringComparison.Ordinal);
-    int doctorCapture = window.IndexOf("\"mcp\", \"doctor\"", StringComparison.Ordinal);
     Assert(listWait >= 0 && listCapture > listWait, "mcp list must run inside WithWait");
-    // FR #669: hosted and local register paths each wrap mcp add in WithWait("mcp register").
     int addIdx = 0;
     int addCount = 0;
     while (true)
@@ -1842,10 +1840,7 @@ static void TestFr618McpRegisterDoctorWired()
         Assert(waitBefore >= 0 && waitBefore < nextAdd, "each mcp add must run inside WithWait");
         addIdx = nextAdd + 1;
     }
-    Assert(addCount >= 2, "hosted and local mcp add paths both present");
-    Assert(doctorWait >= 0 && doctorCapture > doctorWait, "mcp doctor must run inside WithWait");
-    Assert(window.Contains("grok mcp doctor {McpName}:", StringComparison.Ordinal), "doctor failure/success text unchanged");
-    Assert(window.Contains("handshake failed", StringComparison.Ordinal), "doctor failure check stays");
+    Assert(addCount >= 1, "weights mcp add path present");
     Assert(src.Contains("ConsoleWait.Quiet = true", StringComparison.Ordinal), "--mcp-catalog still sets Quiet");
 }
 
@@ -1872,26 +1867,23 @@ static void TestFr669HostedMcpPreserved()
     Assert(LauncherSupport.HostedMcpUrl == "https://priority-mcp.ntsa.uk/mcp", "default hosted constant");
 }
 
-static void TestFr669EnsureGrokMcpSource()
+static void TestPr1140EnsureGrokMcpWeightsOnly()
 {
     string src = ReadLauncherProgram();
     int method = src.IndexOf("static void EnsureGrokMcp(", StringComparison.Ordinal);
     Assert(method >= 0, "EnsureGrokMcp missing");
-    int next = src.IndexOf("static string? FindNode(", StringComparison.Ordinal);
+    int next = src.IndexOf("static void EnsureWeightsHostedMcps(", StringComparison.Ordinal);
+    Assert(next > method, "EnsureWeightsHostedMcps after EnsureGrokMcp");
     string window = src[method..next];
-    Assert(window.Contains("DecideGrokMcpAction", StringComparison.Ordinal), "uses DecideGrokMcpAction");
-    Assert(window.Contains("keep-hosted", StringComparison.Ordinal), "keeps hosted");
-    Assert(window.Contains("register-hosted", StringComparison.Ordinal), "can register hosted default");
-    Assert(window.Contains("--transport", StringComparison.Ordinal), "hosted add uses --transport http");
-    Assert(window.Contains("HostedMcpUrl", StringComparison.Ordinal), "uses HostedMcpUrl constant");
-    Assert(window.Contains("PRIORITY_AGENT_MCP_LOCAL", StringComparison.Ordinal), "env opt-in");
-    Assert(src.Contains("case \"--mcp-local\"", StringComparison.Ordinal)
-        || src.Contains("case \"--mcp-local\":", StringComparison.Ordinal), "--mcp-local flag");
-    // Old behaviour that caused the 17 Nov swap must be gone.
-    Assert(!window.Contains("Any other registration (e.g. a remote URL) is replaced", StringComparison.Ordinal),
-        "old replace-remote comment must not remain");
-    Assert(!window.Contains("(replaced: {current})", StringComparison.Ordinal),
-        "must not log replaced: for the default path");
+    Assert(window.Contains("LoadWeightsRowIfNeeded", StringComparison.Ordinal), "loads weights row");
+    Assert(window.Contains("EnsureWeightsHostedMcps", StringComparison.Ordinal), "delegates to weights register");
+    Assert(window.Contains("WeightsEnabledMcps", StringComparison.Ordinal), "uses enabled id list");
+    Assert(!window.Contains("DecideGrokMcpAction", StringComparison.Ordinal), "no default hosted-catalog fallback");
+    Assert(!window.Contains("HostedMcpUrl", StringComparison.Ordinal), "no priority-catalog default URL");
+    int weights = src.IndexOf("static void EnsureWeightsHostedMcps(", StringComparison.Ordinal);
+    string weightsWindow = src[weights..src.IndexOf("static string? FindNode(", StringComparison.Ordinal)];
+    Assert(weightsWindow.Contains("TryGrokRegistration", StringComparison.Ordinal), "maps weights ids to grok names");
+    Assert(weightsWindow.Contains("--transport", StringComparison.Ordinal), "hosted add uses --transport http");
 }
 
 static void TestFr1022McpAddSoftOkHelpers()
@@ -1926,14 +1918,20 @@ static void TestFr1022RulesPathAndDebugFile()
 static void TestFr1022EnsureGrokMcpSource()
 {
     string src = ReadLauncherProgram();
-    Assert(src.Contains("CheckGrokMcpAdd", StringComparison.Ordinal), "soft-ok helper");
+    Assert(src.Contains("CheckGrokMcpAdd", StringComparison.Ordinal), "mcp add helper");
     Assert(src.Contains("rulesFile", StringComparison.Ordinal) && src.Contains("FR #1022", StringComparison.Ordinal), "rules file path");
     Assert(src.Contains("grok-debug.log", StringComparison.Ordinal), "debug log path");
     Assert(src.Contains("ParseGrokMcpListValue", StringComparison.Ordinal), "shared mcp list parse");
-    Assert(src.Contains("SoftOkMcpDoctor", StringComparison.Ordinal), "doctor soft-ok");
     Assert(src.Contains("SanitizeGrokChildEnvironment", StringComparison.Ordinal), "TERM sanitize");
     Assert(src.Contains("IsImmediateGrokFailure", StringComparison.Ordinal), "immediate-exit retry");
     Assert(src.Contains("IsMcpAddAccessDenied", StringComparison.Ordinal), "mcp add access-denied detect wired");
+}
+
+static void TestPr1140WeightMcpBrief()
+{
+    string src = ReadLauncherProgram();
+    Assert(src.Contains("WeightMcpSentence()", StringComparison.Ordinal), "brief helper");
+    Assert(src.Contains("Weights MCP list", StringComparison.Ordinal), "brief names weights-driven catalog");
 }
 
 static void TestMcpAccessDeniedConfigSoftOk()
