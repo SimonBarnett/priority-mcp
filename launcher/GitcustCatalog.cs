@@ -42,7 +42,20 @@ public static class GitcustCatalog
             {
                 string name = c.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "";
                 if (name.Length == 0) continue;
-                customers.Add(new Customer(name, "SimonBarnett/" + name, "main", ""));
+                string fullName = "SimonBarnett/" + name;
+                if (c.TryGetProperty("repos", out var repos) && repos.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var r in repos.EnumerateArray())
+                    {
+                        string? repo = r.GetString();
+                        if (!string.IsNullOrWhiteSpace(repo))
+                        {
+                            fullName = repo!;
+                            break;
+                        }
+                    }
+                }
+                customers.Add(new Customer(name, fullName, "main", ""));
             }
         }
         var tasks = new List<TaskRow>();
