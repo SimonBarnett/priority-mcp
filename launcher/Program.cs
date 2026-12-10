@@ -839,8 +839,11 @@ static class Program
             Err("Weights has no Priority model (GET /bob/v1/models). Save Weights, then try again.");
             return 3;
         }
-        if (!string.IsNullOrWhiteSpace(PriorityStartSettings.Context))
-            Info("context-not-passed: unsupported-by-cli context=" + PriorityStartSettings.Context);
+        int contextTokens = ContextTokens(PriorityStartSettings.Context);
+        if (contextTokens > 0 && ChosenCli == CliKind.Grok)
+            Info("context-passed: context_window=" + contextTokens + " via=GROK_CONFIG");
+        else if (contextTokens > 0)
+            Info("context-not-passed: cli=" + CliLaunch.KindName(ChosenCli) + " context=" + PriorityStartSettings.Context);
         // FR #1022: pass session rules.md path, not inline rules content (file written above).
         var gargs = CliLaunch.BuildArguments(
             ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), Smoke, ChosenHelpText,
@@ -901,6 +904,38 @@ static class Program
         return code;
     }
 
+    // Weights stores 256 and 512 for 256k and 512k. grok has no context argv;
+    // model.<id>.context_window in GROK_CONFIG is the per-process window.
+    static int ContextTokens(string label)
+    {
+        if (!int.TryParse((label ?? "").Trim(), out int n) || n <= 0) return 0;
+        return n < 1000 ? n * 1000 : n;
+    }
+
+    static void ApplyGrokContext(ProcessStartInfo psi, string model, string context, string effort)
+    {
+        int tokens = ContextTokens(context);
+        string mid = (model ?? "").Trim().Replace("\\", "").Replace("\"", "");
+        if (mid.Length == 0 || tokens <= 0) return;
+        string eff = (effort ?? "").Trim().ToLowerInvariant();
+        var json = new StringBuilder();
+        json.Append("{\"model\":{\"");
+        json.Append(mid);
+        json.Append("\":{\"context_window\":");
+        json.Append(tokens);
+        json.Append("}},\"models\":{\"default\":\"");
+        json.Append(mid);
+        json.Append('"');
+        if (eff is "low" or "medium" or "high")
+        {
+            json.Append(",\"default_reasoning_effort\":\"");
+            json.Append(eff);
+            json.Append('"');
+        }
+        json.Append("}}");
+        psi.Environment["GROK_CONFIG"] = json.ToString();
+    }
+
     static int RunChosenCli(string exe, string workDir, List<string> cliArgs, string? sessionDir = null)
     {
         int code = RunChosenCliOnce(exe, workDir, cliArgs, sessionDir, out long elapsedMs);
@@ -934,6 +969,7 @@ static class Program
         if (ChosenCli == CliKind.Grok)
         {
             LauncherSupport.SanitizeGrokChildEnvironment(psi);
+            ApplyGrokContext(psi, PriorityStartSettings.Model, PriorityStartSettings.Context, PriorityStartSettings.Effort);
             LastUserFile.NoteGrokStart();
         }
         using var p = Process.Start(psi)!;
