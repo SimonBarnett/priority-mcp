@@ -31,6 +31,9 @@ Gate 'merge-wrap-exists' (Test-Path -LiteralPath $mergeWrap) $mergeWrap
 $mw = if (Test-Path -LiteralPath $mergeWrap) { [IO.File]::ReadAllText($mergeWrap) } else { '' }
 Gate 'merge-wrap-waits' ($mw -match 'Wait-PrLauncherValidate' -and $mw -match 'gh pr merge') 'Merge-PriorityPr wraps wait'
 Gate 'wait-tool-exists' (Test-Path -LiteralPath $wait) $wait
+$waitPs = if (Test-Path -LiteralPath $wait) { [IO.File]::ReadAllText($wait) } else { '' }
+Gate 'doc-1152-md-skip' ($md -match '1152' -and $md -match 'paths-ignore') 'FR #1152 markdown skip documented'
+Gate 'wait-1152-pathgate' ($waitPs -match 'PathGate' -and $waitPs -match '1152') 'wait tool FR #1152 path gate'
 Gate 'tool-put' ($ps -match 'branches/.+protection' -and $ps -match 'required_approving_review_count') 'tool PUTs classic protection'
 if ($failed -gt 0) { Write-Host "Test-Fr247-MainAutoMergeProtection FAIL ($failed)"; exit 1 }
 Write-Host 'Test-Fr247-MainAutoMergeProtection PASS'

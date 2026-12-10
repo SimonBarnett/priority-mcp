@@ -407,5 +407,5 @@ books use `harvest-agent-skills` pointing at their home.)
 <!-- harvest-tip:intake-in_ens_056e3a7737a5 -->
 - Launcher FR that changes WithWait label strings must update FR-618 hostile pins in same PR or validate fails; never merge before Wait-PrLauncherValidate SUCCESS
 <!-- harvest-tip:intake-in_ens_8fe89acc7686 -->
-- validate may not schedule on PR when only launcher/*.md changes; Wait-PrLauncherValidate TIMEOUT without workflow_dispatch evidence; fold keep-both harvest tips when main adds FR-618 lesson
+- Launcher `*.md`-only PRs may never get a `validate` status row; `Wait-PrLauncherValidate.PathGate.ps1` SKIP plus `launcher-release.yml` paths-ignore for `launcher/**/*.md` (FR #1152; do not TIMEOUT waiting)
 <!-- harvest-lessons-eof -->

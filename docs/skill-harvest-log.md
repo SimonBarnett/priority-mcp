@@ -1,5 +1,6 @@
 # Skill harvest log
 
+- 2026-12-10: **harvest-agent-skills** — FR #1152 validate not scheduled on launcher `*.md`-only PRs. `Wait-PrLauncherValidate.PathGate.ps1`, workflow `paths-ignore`, tests/doc AGENTS merge SKIP (PR #1151 timeout).
 - 2026-12-10: **harvest-agent-skills** — FR #1148 bypass merge paths (#1147 merged before `validate` FAILURE). `tools/Merge-PriorityPr.ps1` plus AGENTS/merge-on-green docs: Wait-PrLauncherValidate before every merge when launcher paths touch, not only MRB `--auto`.
 - 2026-12-10: **harvest-agent-skills** — FR #1143 MRB race (#1140 merged while `validate` IN_PROGRESS). `tools/Wait-PrLauncherValidate.ps1` plus `docs/merge-on-green.md` validate-head gate before `gh pr merge` on launcher paths.
 

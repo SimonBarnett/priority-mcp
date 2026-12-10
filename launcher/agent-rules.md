@@ -34,7 +34,7 @@ AIRC is the bobiverse console (`SimonBarnett/bobiverse`, tree `airc`). The shell
 
 ## Docs
 
-Documentation-only changes (these rules, skills, READMEs, notes) are merged in the same turn: `gh pr merge --merge` or `tools\Merge-PriorityPr.ps1 -PrNumber <n>`. Do not send docs through CI. Do not add a CI check for a docs change. Do not leave a docs PR waiting on a status check. When the PR touches launcher paths, run `Wait-PrLauncherValidate.ps1` before merge (FR #1148; incident #1147).
+Documentation-only changes (these rules, skills, READMEs, notes) are merged in the same turn: `gh pr merge --merge` or `tools\Merge-PriorityPr.ps1 -PrNumber <n>`. Do not send docs through CI. Do not add a CI check for a docs change. Do not leave a docs PR waiting on a status check. When the PR changes launcher build files (not markdown-only under this folder), run `Wait-PrLauncherValidate.ps1` before merge (FR #1148/#1152).
 
 ## Harvest rule (where knowledge goes)
 

@@ -1,10 +1,11 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
   FR #1143: block MRB merge until the Launcher release validate check on the PR head is terminal.
 .DESCRIPTION
   Polls gh pr view statusCheckRollup for a check named validate (Launcher release workflow).
-  Exits 0 on SUCCESS or when no validate check is expected (PR does not touch launcher paths).
+  Exits 0 on SUCCESS or when validate is not expected (no launcher build paths, or
+  markdown-only under launcher/ / launcher.Tests/ — FR #1152).
   Exits 1 when validate completed with FAILURE or another non-success conclusion.
   Exits 2 on timeout while validate is still queued or in progress.
 #>
@@ -19,24 +20,19 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repoSlug = "$Owner/$Repo"
-$launcherPathPrefixes = @(
-    'launcher/',
-    'launcher.Tests/',
-    'tests/fixtures/shell-writer/',
-    '.github/workflows/launcher-release.yml'
-)
+$pathGate = Join-Path $PSScriptRoot 'Wait-PrLauncherValidate.PathGate.ps1'
+. $pathGate
 
-function Test-PrTouchesLauncherPaths {
+function Get-PrChangedPaths {
     $names = gh pr diff $PrNumber --repo $repoSlug --name-only 2>$null
-    if (-not $names) { return $false }
-    foreach ($line in ($names -split "`n")) {
-        $n = $line.Trim()
-        if (-not $n) { continue }
-        foreach ($pfx in $launcherPathPrefixes) {
-            if ($n.StartsWith($pfx, [StringComparison]::OrdinalIgnoreCase)) { return $true }
-        }
-    }
-    return $false
+    if (-not $names) { return @() }
+    return @(($names -split "`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+
+function Test-PrRequiresLauncherValidate {
+    $paths = Get-PrChangedPaths
+    if ($paths.Count -eq 0) { return $false }
+    return Test-LauncherValidateRequiredForChangedFiles -ChangedPaths $paths
 }
 
 function Get-ValidateRollupEntry {
@@ -50,9 +46,9 @@ function Get-ValidateRollupEntry {
 }
 
 $deadline = [DateTime]::UtcNow.AddMinutes($TimeoutMinutes)
-$touchesLauncher = Test-PrTouchesLauncherPaths
-if (-not $touchesLauncher) {
-    Write-Host "SKIP $repoSlug PR $PrNumber (no launcher path changes; validate not required)"
+$requiresValidate = Test-PrRequiresLauncherValidate
+if (-not $requiresValidate) {
+    Write-Host "SKIP $repoSlug PR $PrNumber (validate not scheduled for these launcher paths; FR #1152 md-only or no launcher build paths)"
     exit 0
 }
 
