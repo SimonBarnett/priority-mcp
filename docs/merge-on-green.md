@@ -73,5 +73,10 @@ Owner merge, same-turn docs merge (`gh pr merge --merge` without `--auto`), and
 any other path that skips MRB must still run `Wait-PrLauncherValidate.ps1` (or
 `tools\Merge-PriorityPr.ps1 -PrNumber <n>`) when the PR touches launcher paths.
 
-Docs-only policy (AGENTS.md rule 7) does **not** exempt launcher-touching PRs
-from the validate-head wait.
+Docs-only policy (AGENTS.md rule 7) does **not** exempt launcher **build**
+changes from the validate-head wait. Exception (FR #1152): edits that are
+**only** `*.md` under `launcher/` or `launcher.Tests/` do not run the Launcher
+release workflow (negated `paths` in `launcher-release.yml`; not `paths-ignore` on the same event). `Wait-PrLauncherValidate.ps1`
+exits **SKIP** for those PRs so MRB and bypass merges do not TIMEOUT waiting
+for a `validate` row that GitHub never schedules (incident: PR #1151,
+`launcher/agent-rules.md` only).

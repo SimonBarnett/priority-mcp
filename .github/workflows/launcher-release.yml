@@ -11,12 +11,18 @@ on:
       - "launcher.Tests/**"
       - "tests/fixtures/shell-writer/**"
       - ".github/workflows/launcher-release.yml"
+      # FR #1152: negated path patterns for markdown-only launcher docs.
+      - "!launcher/**/*.md"
+      - "!launcher.Tests/**/*.md"
   pull_request:
     paths:
       - "launcher/**"
       - "launcher.Tests/**"
       - "tests/fixtures/shell-writer/**"
       - ".github/workflows/launcher-release.yml"
+      # FR #1152: agent rules / README edits do not build the launcher.
+      - "!launcher/**/*.md"
+      - "!launcher.Tests/**/*.md"
   workflow_dispatch:
     inputs:
       tag:
