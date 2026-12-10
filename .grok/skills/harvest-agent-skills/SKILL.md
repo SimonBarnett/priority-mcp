@@ -397,4 +397,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When main lands shell-writer fixture helper (#1115) while #1116 adds Writer+Cli, fold TestShellFixturesSha256 onto FindRepoFilePath and drop interim ShellWriterGrammar.
 <!-- harvest-tip:intake-in_ens_4fcbb31b938a -->
 - Harvest PRs that edit catalog priority-create-table must run Sync-PriorityGrokSkills before PASS; CAT-T59 does not require grok/catalog byte equality but agents load .grok.
+<!-- harvest-tip:intake-in_ens_c81500924789 -->
+- PR tip had dead BaseAgent only: MRB must fold main, wire PriorityStartSettings+EnsureGrokMcp, add hostile pins; shell-writer-cli needs Compile Remove in PriorityAgent.csproj for validate.
 <!-- harvest-lessons-eof -->
