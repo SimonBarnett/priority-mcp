@@ -374,43 +374,45 @@ static class Program
             }
             Info("OData " + ODataAllowlist.WebUrl);
             Info("Priority company " + ODataAllowlist.Company);
-            int odataAttempt = 0;
-            odataPrecheck:
-            odataAttempt++;
+            // FR #953: one status line, 5s each try, Retry/Cancel only after a minute of timeouts.
+            const int loginTimeoutSeconds = 5;
+            const int loginAttemptsBeforeChoose = 12;
+            int odataFails = 0;
             string odataCheckUrl = ODataCustomerFetcher.CompanyServiceUrl(odataBase, ODataAllowlist.Company);
+            odataPrecheck:
+            Console.Write("\r  OData attempt " + odataFails + "/" + loginAttemptsBeforeChoose + "   ");
             var odataSw = Stopwatch.StartNew();
-            Info("OData check attempt " + odataAttempt
-                + " timeout_s " + ODataCustomerFetcher.DefaultTimeoutSeconds
-                + " user " + medatechBind.UserLogin
-                + " url " + odataCheckUrl);
             try
             {
-                var loginFetcher = new ODataCustomerFetcher();
-                ConsoleWait.WithWait("odata " + ODataAllowlist.WebUrl + " " + ODataAllowlist.Company, () =>
-                    loginFetcher.CheckAsync(odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult());
+                var loginFetcher = new ODataCustomerFetcher(timeout: TimeSpan.FromSeconds(loginTimeoutSeconds));
+                loginFetcher.CheckAsync(odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult();
                 odataSw.Stop();
-                Info("OData check ok attempt " + odataAttempt + " elapsed_ms " + odataSw.ElapsedMilliseconds);
+                Console.WriteLine();
+                Info("OData check ok fails " + odataFails + " elapsed_ms " + odataSw.ElapsedMilliseconds);
             }
             catch (Exception ex)
             {
                 odataSw.Stop();
-                Err("OData connection failed: attempt " + odataAttempt
-                    + " elapsed_ms " + odataSw.ElapsedMilliseconds
-                    + " timeout_s " + ODataCustomerFetcher.DefaultTimeoutSeconds
-                    + " url " + odataCheckUrl
-                    + " " + ex.Message);
                 if (!ODataCustomerFetcher.IsTimeoutFailure(ex))
                 {
+                    Console.WriteLine();
+                    Err("OData connection failed: elapsed_ms " + odataSw.ElapsedMilliseconds
+                        + " url " + odataCheckUrl
+                        + " " + ex.Message);
                     Pause();
                     return 2;
                 }
-                // FR #953: slow OData — offer retry instead of quitting on the first timeout.
+                odataFails++;
+                if (odataFails < loginAttemptsBeforeChoose)
+                    goto odataPrecheck;
+                Console.WriteLine();
                 var retryPick = ConsolePick.PickListWithDismiss(new[] { "Retry", "Cancel" }, "OData timed out:");
                 if (retryPick.Dismiss == PickDismiss.Back || retryPick.Index is null or 1)
                 {
                     Pause();
                     return 0;
                 }
+                odataFails = 0;
                 goto odataPrecheck;
             }
         }
