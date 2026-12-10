@@ -80,6 +80,20 @@ ZPVL_PREFORIGINUK(CHAR,1,'Pref Origin UK?');
 Same type syntax as `CREATE TABLE` column lines. Title <= 20 chars. Then paint
 the column on the form (Form Generator) and Form Prep.
 
+### System tables cannot be revised
+
+`FOR TABLE USERS INSERT` (and the same against other special system tables)
+fails in WINDBI:
+
+```text
+CE_H??s is a special system table. It cannot be revised.
+```
+
+Do not add a custom column to `USERS`. Put the column on the customer's
+extension table (the table the user form already inserts), and set the value
+there. Leave the standard user-form trigger unchanged when it only copies
+columns that already exist on `USERS`.
+
 ## Heal existing bad table
 
 ```sql
