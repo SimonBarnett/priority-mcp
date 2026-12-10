@@ -404,4 +404,6 @@ books use `harvest-agent-skills` pointing at their home.)
 <!-- harvest-tip:intake-in_41b130d5eb5e4020 -->
 - MRB launcher PR: run tools\Wait-PrLauncherValidate.ps1 on the PR number before gh pr merge; do not merge while validate is IN_PROGRESS on the head (#1140/#1141).
 - Launcher-touching PR #1147 merged before validate FAILURE on main; bypass paths (owner merge, docs-only gh pr merge --merge) need the same wait — use tools\Merge-PriorityPr.ps1 or Wait-PrLauncherValidate before any merge (FR #1148).
+<!-- harvest-tip:intake-in_ens_056e3a7737a5 -->
+- Launcher FR that changes WithWait label strings must update FR-618 hostile pins in same PR or validate fails; never merge before Wait-PrLauncherValidate SUCCESS
 <!-- harvest-lessons-eof -->
