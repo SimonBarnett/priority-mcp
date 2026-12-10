@@ -387,4 +387,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Nested launcher tools (shell-writer) must use Compile Remove in PriorityAgent.csproj or SDK glob merges a second entry point and validate help fails.
 <!-- harvest-tip:intake-in_ens_82d784ad571a -->
 - Adding shell-writer under launcher/ without csproj excludes can make PriorityAgent publish the wrong entry point; validate --help catches it (fixed PR 1122).
+<!-- harvest-tip:intake-in_ens_a94e1d828532 -->
+- SDK default Compile glob under launcher/ includes nested tools; PriorityAgent.csproj needs Compile Remove for shell-writer and ShellWriterGrammar so --help is launcher not priority-shell refuse.
 <!-- harvest-lessons-eof -->
