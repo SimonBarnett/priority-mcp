@@ -17,7 +17,7 @@ The CE DEV1 pack at repo-root `src\Prepare-NamedForm.ps1` is a separate in-fligh
 
 ## Hard rules
 
-1. Never report prepared unless `ok=true` **and** `UPD='N'` **and** bigint `LASTPREPDATE` increased on **that instance**.
+1. Never report **web prepared** unless `ok=true` **and** `preparedClaim=true` on thin WCF. **`gate.dictPreparedClaim`** (`UPD='N'` + `LASTPREPDATE` advanced after **FORMPREPDRCT2**) is dictionary compile only — not form action (FR #1159).
 2. Never `UPDATE … SET UPD='N'` to fake success.
 3. Never invent `webBaseUrl`, SQL instance, or company. Only ids from the user’s allowlist.
 4. Never log the web password. CredMan only.
@@ -58,6 +58,7 @@ Or local MCP tool `prepare_form` `{ instance_id, name }`.
 | false | no_cred | CredMan missing |
 | false | instance_unknown | id not in allowlist |
 | false | live_refused | Looks live/PRI and allowLive is false |
+| false | form_direct_reprep_not_web_prepared | `walkOk` + dict gate passed on FORMPREPDRCT2; web client may still refuse form open |
 
 On **fail**, `errors[]` always includes `source=FORMPREPERRS` (rows `TYPE: MESSAGE/CMESSAGE`, or “returned no rows after failed prep”). On **success**, FORMPREPERRS is omitted (clean compile leaves that form empty).
 
@@ -107,9 +108,15 @@ SDK step `messagetype=error` with text:
 
 is a **trigger :VAR type clash** (see **priority-procedure-style**). Fix the trigger, then re-prep. Prep may still print “successfully completed” after the error — **do not trust that toast**; require UPD=N + LASTPREPDATE↑ and a clean errors list.
 
-### `formStart` still “unprepared” after SQL gate
+### `formStart` still “unprepared” after SQL gate (FR #1159)
 
-`EXECPREPLOCK.UPD=N` + advanced `LASTPREPDATE` does **not** always make `priority.formStart('ZCLA_…')` succeed. On CE DEV, stock forms (`PART`, `LOGPART`) open; many `ZCLA_*` still return *unprepared* on **direct** `formStart`.
+`FORMPREPDRCT2` runs `RMFORMPREP -T` (direct `.p` rewrite). `EXECPREPLOCK.UPD=N` +
+advanced `LASTPREPDATE` does **not** clear the web “form is unprepared” message.
+Full **Form Preparation** (`RMFORMPREP` without `-T`) is required for web open.
+Playbook: `docs/skill-sources/programming/FORM_PREP_WEB_DIRECT_REPREP.md`.
+
+On CE DEV, stock forms (`PART`, `LOGPART`) may open after direct reprep; many
+`ZCLA_*` still return *unprepared* on **direct** `formStart`.
 
 **Workaround for UAT/smoke:** open the **parent** that works (`PART`) then `startSubForm('ZCLA_PARTLONGDESC')` / `ZCLA_PARTLONGDREV` / child `ZCLA_PARTLONGDHIST`. See **priority-uat-wcf**.
 
