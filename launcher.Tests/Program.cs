@@ -1,4 +1,6 @@
 using PriorityAgent;
+using PriorityShell.Grammar;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -170,6 +172,9 @@ var checks = new List<(string Name, Action Run)>
     ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
     ("FR-1016: systemprofile USERPROFILE falls back to HOMEDRIVE+HOMEPATH", TestFr1016SystemProfileFallback),
     ("FR-1016: systemprofile LOCALAPPDATA uses profile AppData\\Local", TestFr1016LocalAppDataNotSystemProfile),
+    ("ShellGrammar: DBI spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarDbi),
+    ("ShellGrammar: BRING spec emits UTF-16 LE BOM and shell envelope", TestShellGrammarBring),
+    ("ShellWriterRefuse: bad specs exit non-zero and leave no --out file", TestShellWriterRefuse),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3168,6 +3173,156 @@ static void TestFr1016LocalAppDataNotSystemProfile()
         Environment.SetEnvironmentVariable("HOMEPATH", prevPath);
         Environment.SetEnvironmentVariable(UserProfilePaths.LocalAppDataOverrideEnv, string.IsNullOrEmpty(prevLocalOverride) ? null : prevLocalOverride);
     }
+}
+
+static void TestShellGrammarDbi()
+{
+    var spec = new ShellSpec
+    {
+        UpgradeId = "8363",
+        Title = "DBI-only sample",
+        Note = "fixture note",
+        Steps =
+        [
+            new ShellStep
+            {
+                Kind = "dbi",
+                Body = "CREATE TABLE Z_SAMPLE 'Title' 0\nCOL1(INT,13,'Label');\nEOF",
+            },
+        ],
+    };
+    ShellGrammar.WriteResult r = ShellGrammar.Encode(spec);
+    AssertShellEnvelopeUtf16(r, "DBI <<\\EOF");
+    Assert(r.Text.Contains("echo Title DBI-only sample", StringComparison.Ordinal), "Title line");
+    Assert(r.Text.Contains("echo NOTE fixture note", StringComparison.Ordinal), "NOTE line");
+}
+
+static void TestShellGrammarBring()
+{
+    var spec = new ShellSpec
+    {
+        UpgradeId = "8037",
+        Title = "BRING-only sample",
+        Steps =
+        [
+            new ShellStep
+            {
+                Kind = "bring",
+                Body = "LINE1\nLINE2\nEOF",
+            },
+        ],
+    };
+    ShellGrammar.WriteResult r = ShellGrammar.Encode(spec);
+    AssertShellEnvelopeUtf16(r, "BRING << \\EOF");
+    Assert(!r.Text.Contains("echo NOTE", StringComparison.Ordinal), "no NOTE when omitted");
+}
+
+static void AssertShellEnvelopeUtf16(ShellGrammar.WriteResult r, string heredocMarker)
+{
+    Assert(r.Bytes.Length >= 2 && r.Bytes[0] == 0xFF && r.Bytes[1] == 0xFE, "UTF-16 LE BOM");
+    byte[] asUtf8 = Encoding.UTF8.GetBytes(r.Text);
+    Assert(!r.Bytes.AsSpan().SequenceEqual(asUtf8), "envelope must be UTF-16 LE not UTF-8");
+    string decoded = Encoding.Unicode.GetString(r.Bytes, 2, r.Bytes.Length - 2);
+    Assert(decoded == r.Text, "decoded envelope equals spec text");
+    Assert(r.Text.Contains("echo Begin of Upgrade", StringComparison.Ordinal), "Begin marker");
+    Assert(r.Text.Contains(heredocMarker, StringComparison.Ordinal), "heredoc marker");
+    Assert(r.Text.Contains("echo End of Upgrade", StringComparison.Ordinal), "End marker");
+}
+
+static void TestShellWriterRefuse()
+{
+    string work = NewTemp();
+    try
+    {
+        string proj = PriorityShellWriterProjectPath();
+        string goodOut = Path.Combine(work, "good.sh");
+        string goodSpec = Path.Combine(work, "good.json");
+        File.WriteAllText(goodSpec, JsonSerializer.Serialize(new ShellSpec
+        {
+            UpgradeId = "9001",
+            Title = "ok",
+            Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }],
+        }));
+        var okRun = RunPriorityShellCli(proj, goodSpec, goodOut);
+        Assert(okRun.ExitCode == 0, "happy path exits 0");
+        Assert(File.Exists(goodOut), "happy path creates out file");
+
+        (string name, ShellSpec specModel, bool preseed)[] cases =
+        [
+            ("title_missing", new ShellSpec { UpgradeId = "9002", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+            ("steps_empty", new ShellSpec { UpgradeId = "9003", Title = "t", Steps = [] }, false),
+            ("step_kind_invalid", new ShellSpec { UpgradeId = "9004", Title = "t", Steps = [new ShellStep { Kind = "take", Body = "X\nEOF" }] }, false),
+            ("step_body_no_eof", new ShellSpec { UpgradeId = "9005", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "no terminator" }] }, false),
+            ("upgrade_id_unsafe", new ShellSpec { UpgradeId = "../evil", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+            ("out_path_dotdot", new ShellSpec { UpgradeId = "9006", Title = "t", Steps = [new ShellStep { Kind = "dbi", Body = "X;\nEOF" }] }, false),
+        ];
+
+        foreach ((string name, ShellSpec specModel, bool preseed) in cases)
+        {
+            string specFile = Path.Combine(work, name + ".json");
+            File.WriteAllText(specFile, JsonSerializer.Serialize(specModel));
+            string outFile = name == "out_path_dotdot"
+                ? Path.Combine(work, "sub", "..", "escape.sh")
+                : Path.Combine(work, name + ".sh");
+            if (preseed)
+                File.WriteAllText(outFile, "partial");
+            var run = RunPriorityShellCli(proj, specFile, outFile);
+            Assert(run.ExitCode != 0, name + " must exit non-zero");
+            Assert(!File.Exists(outFile), name + " must not leave --out file");
+        }
+
+        string bringSpec = Path.Combine(work, "bring_no_eof.json");
+        File.WriteAllText(bringSpec, JsonSerializer.Serialize(new ShellSpec
+        {
+            UpgradeId = "9007",
+            Title = "t",
+            Steps = [new ShellStep { Kind = "bring", Body = "only" }],
+        }));
+        string bringOut = Path.Combine(work, "bring_no_eof.sh");
+        File.WriteAllText(bringOut, "partial");
+        var bringRun = RunPriorityShellCli(proj, bringSpec, bringOut);
+        Assert(bringRun.ExitCode != 0, "bring without EOF must fail");
+        Assert(!File.Exists(bringOut), "bring without EOF must delete partial out");
+    }
+    finally { DeleteTempDirectory(work); }
+}
+
+static string PriorityShellWriterProjectPath()
+{
+    string? fromEnv = Environment.GetEnvironmentVariable("PRIORITY_SHELL_TEST_PROJECT");
+    if (!string.IsNullOrWhiteSpace(fromEnv) && File.Exists(fromEnv))
+        return Path.GetFullPath(fromEnv);
+    string local = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "launcher", "shell-writer", "PriorityShell.csproj"));
+    if (File.Exists(local))
+        return local;
+    throw new InvalidOperationException("priority-shell project not found at " + local);
+}
+
+static (int ExitCode, string StdOut, string StdErr) RunPriorityShellCli(string csproj, string specPath, string outPath)
+{
+    string repo = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(csproj)!, "..", ".."));
+    var psi = new ProcessStartInfo("dotnet")
+    {
+        WorkingDirectory = repo,
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+    };
+    psi.ArgumentList.Add("run");
+    psi.ArgumentList.Add("--project");
+    psi.ArgumentList.Add(csproj);
+    psi.ArgumentList.Add("-c");
+    psi.ArgumentList.Add("Release");
+    psi.ArgumentList.Add("--");
+    psi.ArgumentList.Add("--spec");
+    psi.ArgumentList.Add(Path.GetFullPath(specPath));
+    psi.ArgumentList.Add("--out");
+    psi.ArgumentList.Add(outPath);
+    using var proc = Process.Start(psi) ?? throw new InvalidOperationException("failed to start dotnet");
+    string stdout = proc.StandardOutput.ReadToEnd();
+    string stderr = proc.StandardError.ReadToEnd();
+    proc.WaitForExit(TimeSpan.FromMinutes(2));
+    return (proc.ExitCode, stdout, stderr);
 }
 
 sealed class FakeShortcutWriter : DesktopShortcut.IWriter
