@@ -21,7 +21,7 @@ Grab from catalog MCP `https://mcp-priority.ntsa.uk/mcp` (`get_skill` with `name
 5. Seed `EXECPREPLOCK` before Named Form Prep or reason=`name_missing`.
 6. Link `EXECMODULE` (CE custom forms often MODULE=1).
 7. Avoid `Tee-Object` inside PowerShell functions that return ids.
-8. Physical unique indexes / PKs must use **`WITH (IGNORE_DUP_KEY = ON)`** or Tabula login fails (*Ignore Duplicate Values*; first company often reported as `system`). Same for `pritempdb` `T$$` shadows. Dedupe before CREATE if data already has duplicates.
+8. **CAST IRON.** Physical unique indexes and primary keys, including an index added later, use **`WITH (IGNORE_DUP_KEY = ON)`**. `ignore_dup_key = 0` makes Tabula refuse to open and name the table (or the company, when the bad index is company-wide). Same for `pritempdb` `T$$` shadows. Dedupe before CREATE. See `IGNORE_DUP_KEY.md`.
 9. Child join columns need **FORMCLMNSA** expressions (`= :$$.COL`), a **FORMLINKS** row (`FATFORM` parent, `SONFORM` child, `POS`), and **FORMJOINS** with `TCOL=0` and `WEIGHT=100`. A column id in `TCOL`, or joins without `FORMLINKS`, is deleted by Form Prep. See `FORM_SUBFORM_LINKS.md`.
 10. **`COLUMNS.SIZE` must never be 0.** CHAR/DATE -> `SIZE=WIDTH`; REAL/INT -> `SIZE=8`. `SIZE=0` on CHAR -> Form Generator *Table T is missing column C*. Full create playbook: **`priority-create-table`**.
 

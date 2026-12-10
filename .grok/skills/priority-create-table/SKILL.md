@@ -17,9 +17,7 @@ Grab from catalog MCP `https://mcp-priority.ntsa.uk/mcp` (`get_skill` with `name
 
 ## Hard rules
 
-1. **Do not** use bare `CONSTRAINT ... PRIMARY KEY` / unique indexes with
-   `IGNORE_DUP_KEY` off. Use:
-   `CREATE UNIQUE CLUSTERED INDEX [T#1#COL...] ON dbo.T (...) WITH (IGNORE_DUP_KEY = ON)`.
+1. **CAST IRON.** Every unique index, including one added later on an existing table, uses `WITH (IGNORE_DUP_KEY = ON)`. Bare `PRIMARY KEY` or `CREATE UNIQUE INDEX` leaves `ignore_dup_key = 0` and Tabula will not open. The dialog names the table. Dedupe, drop, recreate with the option, confirm `ignore_dup_key = 1`. See `IGNORE_DUP_KEY.md`.
 2. **`COLUMNS.SIZE` must never be 0.**
    - CHAR / DATE / TIME / DAY -> `SIZE = WIDTH`
    - REAL -> `SIZE = 8`

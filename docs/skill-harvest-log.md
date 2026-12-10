@@ -244,3 +244,6 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 - `priority-winhtml-download` + `WINHTML_DOWNLOAD_PATHS.md`: standard report HTML is a PROGRAMS step (`EXECRUN` = report, ASCII param `EXPR` `OUTPUT`), not WINHTMLH or WINACTIVF. Null report variables make mode H fail. SQL 8106 stops the web walk before a later report step.
 - `priority-procedure-prep`: `prepare form` does not rewrite a procedure `.prp`. `prepare procedure --no-gate` leaves `ok` false (`prepare_gate_skipped`); the compile is `formprepErrs` 0 plus `d{T$EXEC}.prp` mtime. Never SQL-set `UPD=N`.
 
+## 2026-12-10
+- CAST IRON `IGNORE_DUP_KEY.md` + `priority-create-table` + `priority-dictionary-sql`: a unique index added later without `WITH (IGNORE_DUP_KEY = ON)` blocks Tabula. The dialog names the table. Dedupe, drop, recreate, confirm `ignore_dup_key = 1`.
+
