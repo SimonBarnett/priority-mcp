@@ -418,4 +418,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - CONFLICTING harvest-agent-skills after intake #1163: keep FR #1164 GitcustCatalog repos[0] bullet plus main light-triage tip; push fold before Wait-PrLauncherValidate.
 <!-- harvest-tip:intake-in_aadb519f137c4bfc -->
 - When a newer PriorityAgent publish from main overwrites a local login build, add only the OData one-line retry onto that current main HEAD and push it. Do not replay the console picker if that HEAD already has it. The login stays one line OData attempt N/12, 5 seconds per try, Retry or Cancel after 12 timeouts. Landed as https://github.com/SimonBarnett/priority-mcp/commit/56840120 on top of the spinner tip.
+<!-- harvest-tip:intake-in_ens_714ab5ba00a3 -->
+- Light-triage intake lessons: complement existing OData login retry bullet; Wait SKIP when no launcher build paths
 <!-- harvest-lessons-eof -->
