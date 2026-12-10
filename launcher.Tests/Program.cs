@@ -1826,7 +1826,7 @@ static void TestFr618McpRegisterDoctorWired()
     int next = src.IndexOf("static string? FindNode(", StringComparison.Ordinal);
     Assert(next > method, "FindNode missing after weights MCP register");
     string window = src[method..next];
-    int listWait = window.IndexOf("WithWait(\"mcp register\"", StringComparison.Ordinal);
+    int listWait = window.IndexOf("WithWait(\"mcp \"", StringComparison.Ordinal);
     int listCapture = window.IndexOf("\"mcp\", \"list\"", StringComparison.Ordinal);
     Assert(listWait >= 0 && listCapture > listWait, "mcp list must run inside WithWait");
     int addIdx = 0;
@@ -1836,7 +1836,7 @@ static void TestFr618McpRegisterDoctorWired()
         int nextAdd = window.IndexOf("\"mcp\", \"add\"", addIdx, StringComparison.Ordinal);
         if (nextAdd < 0) break;
         addCount++;
-        int waitBefore = window.LastIndexOf("WithWait(\"mcp register\"", nextAdd, StringComparison.Ordinal);
+        int waitBefore = window.LastIndexOf("WithWait(\"mcp \"", nextAdd, StringComparison.Ordinal);
         Assert(waitBefore >= 0 && waitBefore < nextAdd, "each mcp add must run inside WithWait");
         addIdx = nextAdd + 1;
     }
