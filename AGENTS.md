@@ -115,8 +115,10 @@ required status checks, no force-push/delete). That is enough for `--auto`.
 Required check is **not** `validate` (Launcher release only runs on launcher
 paths; requiring it would stall every other PR).
 
-MRB: after PASS, `gh pr merge <n> --auto --merge`. If GraphQL still refuses,
-comment `merge-on-green pending` and stop (owner merge). Do not poll CI.
+MRB: after PASS, run `tools\Wait-PrLauncherValidate.ps1 -PrNumber <n>` when the
+PR touches launcher paths (FR #1143); then `gh pr merge <n> --auto --merge`. If
+GraphQL still refuses, comment `merge-on-green pending` and stop (owner merge).
+Do not poll CI on main for auto-merge completion.
 
 Replay / assert: `tools/Assert-FomprepMainAutoMerge.ps1`. Details:
 `docs/merge-on-green.md`.

@@ -34,4 +34,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Assert-FomprepMainAuto
 ## MRB wire
 
 `gh pr merge <n> --auto --merge` after PASS. On the GraphQL protection error,
-comment `merge-on-green pending` and leave merge to the owner. Do not poll CI.
+comment `merge-on-green pending` and leave merge to the owner. Do not poll CI
+**on main** waiting for auto-merge to finish.
+
+### Validate on PR head (FR #1143)
+
+`main` does **not** require the `validate` status check (path-filtered launcher
+workflow). That does **not** mean MRB can merge a launcher-touching PR while
+`validate` is still **QUEUED** or **IN_PROGRESS** on the PR head.
+
+Incident: PR #1140 merged before `validate` finished; `main` shipped a missing
+brace until #1141/#1142.
+
+Before `gh pr merge` on a PR that changes `launcher/**`, `launcher.Tests/**`,
+`tests/fixtures/shell-writer/**`, or `.github/workflows/launcher-release.yml`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Wait-PrLauncherValidate.ps1 -PrNumber <n>
+```
+
+- Exit **0** — `validate` **SUCCESS**, or the PR does not touch launcher paths.
+- Exit **1** — `validate` **FAILURE** (FIX; do not merge).
+- Exit **2** — timed out while `validate` was still running (keep waiting or FIX).
+
+Local `launcher.Tests` PASS does not replace waiting for CI when the workflow
+ran on the PR head.
