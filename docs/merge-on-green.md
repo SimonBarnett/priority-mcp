@@ -59,3 +59,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Wait-PrLauncherValidat
 
 Local `launcher.Tests` PASS does not replace waiting for CI when the workflow
 ran on the PR head.
+
+### Bypass paths (FR #1148)
+
+The wait gate applies to **every** merge into `main`, not only MRB
+`gh pr merge --auto`. Incidents:
+
+- PR #1140 — merged while `validate` was **IN_PROGRESS** (FR #1143).
+- PR #1147 — merged before `validate` **FAILURE** on FR-618 pins; `main` broke
+  until #1149.
+
+Owner merge, same-turn docs merge (`gh pr merge --merge` without `--auto`), and
+any other path that skips MRB must still run `Wait-PrLauncherValidate.ps1` (or
+`tools\Merge-PriorityPr.ps1 -PrNumber <n>`) when the PR touches launcher paths.
+
+Docs-only policy (AGENTS.md rule 7) does **not** exempt launcher-touching PRs
+from the validate-head wait.
