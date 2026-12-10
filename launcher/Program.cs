@@ -1451,7 +1451,7 @@ static class Program
         _ = localClone;
         PriorityStartSettings.LoadWeightsRowIfNeeded();
         EnsureWeightsHostedMcps(grok, PriorityStartSettings.WeightsEnabledMcps ?? System.Array.Empty<string>());
-        return;
+    }
 
     static void EnsureWeightsHostedMcps(string grok, IReadOnlyList<string> enabledIds)
     {
