@@ -40,8 +40,9 @@ public static class ConsoleWait
     {
         ArgumentNullException.ThrowIfNull(action);
         io ??= new SystemConsoleWaitIO();
-        if (Quiet || io.IsOutputRedirected)
+        if (Quiet || io.IsOutputRedirected || Depth > 0)
             return action();
+        Depth++;
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         TimeSpan delay = frameDelay ?? TimeSpan.FromMilliseconds(80);
@@ -58,6 +59,7 @@ public static class ConsoleWait
         }
         finally
         {
+            Depth--;
             cts.Cancel();
             try { spinner.Wait(TimeSpan.FromSeconds(2)); }
             catch (AggregateException) { /* cancelled / timed out */ }
@@ -71,6 +73,8 @@ public static class ConsoleWait
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(fault).Throw();
         return result;
     }
+
+    [ThreadStatic] static int Depth;
 
     public static void WithWait(string label, Action action, IConsoleWaitIO? io = null, TimeSpan? frameDelay = null, CancellationToken cancellationToken = default)
     {

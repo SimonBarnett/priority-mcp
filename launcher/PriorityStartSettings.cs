@@ -40,7 +40,7 @@ namespace PriorityAgent
         {
             if (_weightsLoaded) return;
             _weightsLoaded = true;
-            BaseAgent? row = BaseAgent.Load("Priority");
+            BaseAgent? row = ConsoleWait.WithWait("models", () => BaseAgent.Load("Priority"));
             if (row == null) return;
             if (Model.Length == 0) Model = row.Model;
             if (Context.Length == 0) Context = row.Context;
