@@ -403,4 +403,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - PR merged before validate finished left CS1513 on main; hostile launcher.Tests pins must move to EnsureWeightsHostedMcps when default catalog path is removed.
 <!-- harvest-tip:intake-in_41b130d5eb5e4020 -->
 - MRB launcher PR: run tools\Wait-PrLauncherValidate.ps1 on the PR number before gh pr merge; do not merge while validate is IN_PROGRESS on the head (#1140/#1141).
+<!-- harvest-tip:intake-in_ens_1836f91f9d22 -->
+- Run Wait-PrLauncherValidate before gh pr merge on launcher-touching PRs; do not merge while validate IN_PROGRESS
 <!-- harvest-lessons-eof -->
