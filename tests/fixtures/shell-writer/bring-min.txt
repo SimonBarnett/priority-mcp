@@ -1,0 +1,10 @@
+echo Begin of Upgrade
+echo Title
+CE Medatech fixture bring-min
+BRING << \EOF
+TAKESINGLEENT ZEMG_FIX8037
+TYPE FORM
+ENAME ZEMG_FIX8037
+TITLE Fixture BRING shell 8037
+EOF
+echo End of Upgrade

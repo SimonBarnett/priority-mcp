@@ -9,11 +9,13 @@ on:
     paths:
       - "launcher/**"
       - "launcher.Tests/**"
+      - "tests/fixtures/shell-writer/**"
       - ".github/workflows/launcher-release.yml"
   pull_request:
     paths:
       - "launcher/**"
       - "launcher.Tests/**"
+      - "tests/fixtures/shell-writer/**"
       - ".github/workflows/launcher-release.yml"
   workflow_dispatch:
     inputs:

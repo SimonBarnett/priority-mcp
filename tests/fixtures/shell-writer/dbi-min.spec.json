@@ -1,0 +1,15 @@
+{
+  "upgradeId": "8363",
+  "title": "CE Medatech fixture dbi-min",
+  "note": "Shape of desktop shell 8363 (two DBI blocks); bodies are representative only.",
+  "steps": [
+    {
+      "kind": "dbi",
+      "body": "FOR TABLE ZEMG_FIX8363A INSERT\nFLAG(CHAR,1,'Active');"
+    },
+    {
+      "kind": "dbi",
+      "body": "FOR TABLE ZEMG_FIX8363B INSERT\nSEQ(INT,8,'Sequence');"
+    }
+  ]
+}

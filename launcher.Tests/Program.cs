@@ -1,4 +1,5 @@
 using PriorityAgent;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -170,6 +171,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-953: Program offers Retry/Cancel after OData timeout", TestFr953ProgramODataRetryPick),
     ("FR-1016: systemprofile USERPROFILE falls back to HOMEDRIVE+HOMEPATH", TestFr1016SystemProfileFallback),
     ("FR-1016: systemprofile LOCALAPPDATA uses profile AppData\\Local", TestFr1016LocalAppDataNotSystemProfile),
+    ("ShellFixtures: golden shell-writer texts match SHA256SUMS", TestShellFixturesSha256),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3018,6 +3020,40 @@ static string? FindRepoFilePath(params string[] parts)
             return path;
     }
     return null;
+}
+
+static void TestShellFixturesSha256()
+{
+    string? sumsPath = FindRepoFilePath("tests", "fixtures", "shell-writer", "SHA256SUMS");
+    Assert(sumsPath is not null, "tests/fixtures/shell-writer/SHA256SUMS missing");
+    string? dir = Path.GetDirectoryName(sumsPath);
+    Assert(dir is not null, "shell-writer fixture directory missing");
+
+    var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (string line in File.ReadAllLines(sumsPath))
+    {
+        string trim = line.Trim();
+        if (trim.Length == 0 || trim.StartsWith('#'))
+            continue;
+        int split = trim.IndexOf("  ", StringComparison.Ordinal);
+        Assert(split > 0, $"bad SHA256SUMS line: {trim}");
+        string hash = trim[..split].Trim().ToLowerInvariant();
+        string name = trim[(split + 2)..].Trim();
+        Assert(hash.Length == 64 && hash.All(Uri.IsHexDigit), $"bad hash for {name}");
+        expected[name] = hash;
+    }
+
+    Assert(expected.ContainsKey("dbi-min.txt"), "SHA256SUMS must list dbi-min.txt");
+    Assert(expected.ContainsKey("bring-min.txt"), "SHA256SUMS must list bring-min.txt");
+
+    foreach (var (name, want) in expected)
+    {
+        string path = Path.Combine(dir, name);
+        Assert(File.Exists(path), $"fixture missing: {name}");
+        byte[] bytes = File.ReadAllBytes(path);
+        string got = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        Assert(got == want, $"{name} SHA-256 mismatch (got {got}, want {want})");
+    }
 }
 
 static void TestFr814SessionStoresCredman()
