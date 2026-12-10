@@ -10,6 +10,7 @@ function Gate([string]$Id, [bool]$Pass, [string]$Detail) {
 $agents = Join-Path $repo 'AGENTS.md'
 $doc = Join-Path $repo 'docs\merge-on-green.md'
 $tool = Join-Path $repo 'tools\Assert-FomprepMainAutoMerge.ps1'
+$wait = Join-Path $repo 'tools\Wait-PrLauncherValidate.ps1'
 $ag = if (Test-Path -LiteralPath $agents) { [IO.File]::ReadAllText($agents) } else { '' }
 $md = if (Test-Path -LiteralPath $doc) { [IO.File]::ReadAllText($doc) } else { '' }
 $ps = if (Test-Path -LiteralPath $tool) { [IO.File]::ReadAllText($tool) } else { '' }
@@ -21,6 +22,9 @@ Gate 'agents-auto-merge' ($ag -match 'gh pr merge' -and $ag -match '--auto') 'AG
 Gate 'agents-no-validate-required' ($ag -match 'validate' -and $ag -match 'launcher') 'do not require launcher validate'
 Gate 'doc-243' ($md -match '243' -and $md -match 'Protected branch rules not configured') 'docs the #243 failure'
 Gate 'doc-apply' ($md -match 'Assert-FomprepMainAutoMerge' -and $md -match '-Apply') 'docs apply path'
+Gate 'doc-1143-validate-head' ($md -match '1143' -and $md -match 'Wait-PrLauncherValidate' -and $md -match 'IN_PROGRESS') 'FR #1143 validate head gate'
+Gate 'agents-1143-wait' ($ag -match 'Wait-PrLauncherValidate' -and $ag -match '1143') 'AGENTS cites validate wait'
+Gate 'wait-tool-exists' (Test-Path -LiteralPath $wait) $wait
 Gate 'tool-put' ($ps -match 'branches/.+protection' -and $ps -match 'required_approving_review_count') 'tool PUTs classic protection'
 if ($failed -gt 0) { Write-Host "Test-Fr247-MainAutoMergeProtection FAIL ($failed)"; exit 1 }
 Write-Host 'Test-Fr247-MainAutoMergeProtection PASS'
