@@ -77,3 +77,18 @@ Stdout is the JSON only on success. Failures go to the error stream and do not i
 - Search with `contains`.
 - Read `$metadata` on this path.
 - Copy the password into `C:\passwords` from this tool. Connection files stay a separate step (`priority-customer-setup`).
+
+## Job text is a second read
+
+`Get-MedatechWork.ps1` returns identity: customer, booking project, WBS, status, dates. It does not return the specification. Do not widen `$select` in a session.
+
+For a sales order, read these separately (still GET, still CredMan, still this OData base):
+
+| What you need | Where it is |
+| --- | --- |
+| The design | Line remarks on `ORDERITEMS_SUBFORM` (`ORDERITEMSTEXT`) and the matching quotation line (`CPROFITEMSTEXT`) |
+| Header remarks | `ORDERSTEXT_SUBFORM` and quotation `CPROFTEXT` are often standard terms, not the design |
+| Customer PO | A reference on the order plus an `EXTFILES` attachment. It is often not a `PORDERS` row. `PORDERS?$filter=ORDNAME eq '<that reference>'` can return HTTP 400 |
+| Quoted price | Use the order or quote line price. A custom price column holding `9999999.99` is a sentinel, not a price |
+
+Do not `ConvertFrom-Json` the live `$metadata` document. It is large JSON CSDL and can contain duplicate entity names.

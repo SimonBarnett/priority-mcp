@@ -28,3 +28,11 @@ This FR does not change traderscoffee `SC263625` notes; it only documents the ag
 3. Use the `project` object for `PROJDES`, `CUSTNAME`, and related fixed fields. Do not read WBS from this row.
 
 Example id from live check above: `PR21000035`.
+
+## Job text (2026-12-10)
+
+The script's `$select` is identity only. The specification on a sales order is the line remarks (`ORDERITEMSTEXT`) and the quotation line remarks (`CPROFITEMSTEXT`). Header text subforms are often standard terms.
+
+A customer PO reference on the order is often the PDF in `EXTFILES`, not `PORDERS.ORDNAME`. Filtering purchase orders by that reference can return HTTP 400.
+
+Ignore a custom price column that holds `9999999.99`. That value is a sentinel.
