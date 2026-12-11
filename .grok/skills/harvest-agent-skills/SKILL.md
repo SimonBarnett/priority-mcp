@@ -420,4 +420,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - When a newer PriorityAgent publish from main overwrites a local login build, add only the OData one-line retry onto that current main HEAD and push it. Do not replay the console picker if that HEAD already has it. The login stays one line OData attempt N/12, 5 seconds per try, Retry or Cancel after 12 timeouts. Landed as https://github.com/SimonBarnett/priority-mcp/commit/56840120 on top of the spinner tip.
 <!-- harvest-tip:intake-in_ens_714ab5ba00a3 -->
 - Light-triage intake lessons: complement existing OData login retry bullet; Wait SKIP when no launcher build paths
+<!-- harvest-tip:intake-in_ens_b6122048a235 -->
+- Cursor agent takes context in --model bracket overrides (256k/512k); share ContextTokens on CliLaunch with grok GROK_CONFIG; log context-passed via=cursor-model.
 <!-- harvest-lessons-eof -->
