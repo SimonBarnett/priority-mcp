@@ -426,4 +426,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Wait-PrLauncherValidate until SUCCESS before Merge-PriorityPr on launcher.Tests touches; local cwd conflict markers do not block remote CI PASS
 <!-- harvest-tip:intake-in_8103f0c47ef3449e -->
 - FR-928 hostile pins: login OData uses `var loginFetcher = new ODataCustomerFetcher(timeout: ...)`; IndexOf exact `new ODataCustomerFetcher()` false-fails validate when ctor args change --- prefix-pin the assignment instead.
+<!-- harvest-tip:intake-in_ens_aa83a3ab521e -->
+- After moving ContextTokens to CliLaunch.cs, hostile PR-1168 pins must use ReadLauncherCliLaunch() not Program.cs; #1174 merged broken pins until #1179.
 <!-- harvest-lessons-eof -->
