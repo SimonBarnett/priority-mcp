@@ -57,6 +57,7 @@ export default async function Home() {
           </p>
           <div className="actions">
             <a className="btn btn-gold" href="https://bob.ntsa.uk/downloads">Downloads</a>
+            <a className="btn btn-ghost" href="/docs/windbi-entity-dump">WindBI entity dump</a>
             {agentDownload ? (
               <a className="btn btn-primary" href={agentDownload.exeUrl}>
                 Priority Agent{agentDownload.versionLabel ? ` v${agentDownload.versionLabel}` : ''}
