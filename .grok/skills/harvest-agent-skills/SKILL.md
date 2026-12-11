@@ -428,4 +428,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - FR-928 hostile pins: login OData uses `var loginFetcher = new ODataCustomerFetcher(timeout: ...)`; IndexOf exact `new ODataCustomerFetcher()` false-fails validate when ctor args change --- prefix-pin the assignment instead.
 <!-- harvest-tip:intake-in_ens_aa83a3ab521e -->
 - After moving ContextTokens to CliLaunch.cs, hostile PR-1168 pins must use ReadLauncherCliLaunch() not Program.cs; #1174 merged broken pins until #1179.
+<!-- harvest-tip:intake-in_ens_cb392e9df68f -->
+- Md-only launcher PRs: validate may not schedule; Wait-PrLauncherValidate.PathGate SKIP instead of TIMEOUT; workflow uses negated !**/*.md not paths+paths-ignore together.
 <!-- harvest-lessons-eof -->
