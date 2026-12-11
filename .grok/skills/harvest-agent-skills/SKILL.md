@@ -430,4 +430,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - After moving ContextTokens to CliLaunch.cs, hostile PR-1168 pins must use ReadLauncherCliLaunch() not Program.cs; #1174 merged broken pins until #1179.
 <!-- harvest-tip:intake-in_ens_3879d47e333c -->
 - FuelCheck continue prompt: track fuelWhy separately when fetched.Ok but JSON parse fails so Ask header matches last Warn (CodeRabbit nit on 1186).
+<!-- harvest-tip:intake-in_ens_0ef4f18e8602 -->
+- Late-merged mcp-catalog docs PR: skip merge gate; run scoped node:test plus Wait SKIP; Test-PriorityCatalog full run may FAIL on unrelated pre-existing CAT gates; cite head+main SHA on board.
 <!-- harvest-lessons-eof -->
