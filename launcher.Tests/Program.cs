@@ -2861,7 +2861,11 @@ static void TestFr953ProgramODataRetryPick()
     Assert(src.Contains("ODataCustomerFetcher.IsTimeoutFailure", StringComparison.Ordinal), "timeout gate");
     Assert(src.Contains("FR #953", StringComparison.Ordinal), "cites FR #953");
     Assert(src.Contains("loginAttemptsBeforeChoose = 12", StringComparison.Ordinal), "minute of 5s tries");
-    Assert(src.Contains("OData attempt ", StringComparison.Ordinal), "one status line");
+    Assert(!src.Contains("OData attempt ", StringComparison.Ordinal), "no wait line while OData retries");
+    int precheck = src.IndexOf("odataPrecheck:", StringComparison.Ordinal);
+    int afterPrecheck = src.IndexOf("[2] Customers", precheck, StringComparison.Ordinal);
+    string precheckBody = src.Substring(precheck, afterPrecheck - precheck);
+    Assert(!precheckBody.Contains("ConsoleWait", StringComparison.Ordinal), "no spinner on OData login wait");
     Assert(src.Contains("elapsed_ms ", StringComparison.Ordinal), "elapsed log");
     Assert(src.Contains("CompanyServiceUrl", StringComparison.Ordinal), "check url");
 }

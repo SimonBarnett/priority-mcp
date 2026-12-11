@@ -374,20 +374,18 @@ static class Program
             }
             Info("OData " + ODataAllowlist.WebUrl);
             Info("Priority company " + ODataAllowlist.Company);
-            // FR #953: one status line, 5s each try, Retry/Cancel only after a minute of timeouts.
+            // FR #953: 5s each try, no wait spinner, Retry/Cancel only after a minute of timeouts.
             const int loginTimeoutSeconds = 5;
             const int loginAttemptsBeforeChoose = 12;
             int odataFails = 0;
             string odataCheckUrl = ODataCustomerFetcher.CompanyServiceUrl(odataBase, ODataAllowlist.Company);
             odataPrecheck:
-            Console.Write("\r  OData attempt " + odataFails + "/" + loginAttemptsBeforeChoose + "   ");
             var odataSw = Stopwatch.StartNew();
             try
             {
                 var loginFetcher = new ODataCustomerFetcher(timeout: TimeSpan.FromSeconds(loginTimeoutSeconds));
                 loginFetcher.CheckAsync(odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult();
                 odataSw.Stop();
-                Console.WriteLine();
                 Info("OData check ok fails " + odataFails + " elapsed_ms " + odataSw.ElapsedMilliseconds);
             }
             catch (Exception ex)
@@ -395,7 +393,6 @@ static class Program
                 odataSw.Stop();
                 if (!ODataCustomerFetcher.IsTimeoutFailure(ex))
                 {
-                    Console.WriteLine();
                     Err("OData connection failed: elapsed_ms " + odataSw.ElapsedMilliseconds
                         + " url " + odataCheckUrl
                         + " " + ex.Message);
@@ -405,7 +402,6 @@ static class Program
                 odataFails++;
                 if (odataFails < loginAttemptsBeforeChoose)
                     goto odataPrecheck;
-                Console.WriteLine();
                 var retryPick = ConsolePick.PickListWithDismiss(new[] { "Retry", "Cancel" }, "OData timed out:");
                 if (retryPick.Dismiss == PickDismiss.Back || retryPick.Index is null or 1)
                 {
