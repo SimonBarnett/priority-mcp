@@ -184,6 +184,9 @@ var checks = new List<(string Name, Action Run)>
     ("PR-1136: BaseAgent parse fills settings and mcps", TestPr1136BaseAgentParse),
     ("PR-1136: weights MCP ids map to grok registration names", TestPr1136GrokRegistrationMap),
     ("PR-1136: launcher loads weights before MCP register", TestPr1136LauncherWeightsMcpWired),
+    ("PR-1168: ContextTokens scales Weights 256/512 to token window", TestPr1168ContextTokensScale),
+    ("PR-1168: RunChosenCliOnce Grok path sets GROK_CONFIG via ApplyGrokContext", TestPr1168ApplyGrokContextGrokPath),
+    ("PR-1168: launch logs context-passed when Grok and context set", TestPr1168ContextPassedLog),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3358,6 +3361,50 @@ static void TestPr1136GrokRegistrationMap()
     Assert(BaseAgent.TryGrokRegistration("plan-mcp", out n, out u)
            && n == "plan" && u == "https://plan-mcp.ntsa.uk/mcp", "plan");
     Assert(!BaseAgent.TryGrokRegistration("unknown-mcp", out _, out _), "unknown");
+}
+
+static void TestPr1168ContextTokensScale()
+{
+    string src = ReadLauncherProgram();
+    int method = src.IndexOf("static int ContextTokens(string label)", StringComparison.Ordinal);
+    Assert(method >= 0, "ContextTokens missing");
+    int end = src.IndexOf("static void ApplyGrokContext(", method, StringComparison.Ordinal);
+    Assert(end > method, "ApplyGrokContext after ContextTokens");
+    string window = src[method..end];
+    Assert(window.Contains("int.TryParse", StringComparison.Ordinal), "parses Weights context label");
+    Assert(window.Contains("n < 1000 ? n * 1000 : n", StringComparison.Ordinal),
+        "256/512 labels scale to 256000/512000; >=1000 left as token count");
+}
+
+static void TestPr1168ApplyGrokContextGrokPath()
+{
+    string src = ReadLauncherProgram();
+    int once = src.IndexOf("static int RunChosenCliOnce(", StringComparison.Ordinal);
+    Assert(once >= 0, "RunChosenCliOnce missing");
+    int grokIf = src.IndexOf("if (ChosenCli == CliKind.Grok)", once, StringComparison.Ordinal);
+    Assert(grokIf > once && grokIf < once + 2500, "Grok child env block inside RunChosenCliOnce");
+    string runWindow = src[grokIf..(grokIf + 450)];
+    int sanitize = runWindow.IndexOf("SanitizeGrokChildEnvironment", StringComparison.Ordinal);
+    int apply = runWindow.IndexOf("ApplyGrokContext", StringComparison.Ordinal);
+    Assert(sanitize >= 0 && apply > sanitize, "ApplyGrokContext after SanitizeGrokChildEnvironment");
+    int method = src.IndexOf("static void ApplyGrokContext(", StringComparison.Ordinal);
+    int runCli = src.IndexOf("static int RunChosenCli(", method, StringComparison.Ordinal);
+    string applyWindow = src[method..runCli];
+    Assert(applyWindow.Contains("psi.Environment[\"GROK_CONFIG\"]", StringComparison.Ordinal), "sets GROK_CONFIG");
+    Assert(applyWindow.Contains("context_window", StringComparison.Ordinal), "JSON carries context_window");
+    Assert(applyWindow.Contains("ContextTokens(context)", StringComparison.Ordinal), "reuses ContextTokens");
+}
+
+static void TestPr1168ContextPassedLog()
+{
+    string src = ReadLauncherProgram();
+    int tok = src.IndexOf("int contextTokens = ContextTokens(PriorityStartSettings.Context)", StringComparison.Ordinal);
+    Assert(tok >= 0, "pre-launch ContextTokens call missing");
+    int passed = src.IndexOf("context-passed: context_window=", tok, StringComparison.Ordinal);
+    Assert(passed > tok && passed < tok + 500, "context-passed log follows ContextTokens");
+    Assert(src.Contains("via=GROK_CONFIG", StringComparison.Ordinal), "log names GROK_CONFIG");
+    Assert(src.Contains("context-not-passed: cli=", StringComparison.Ordinal), "non-Grok CLI gets context-not-passed");
+    Assert(src.Contains("ChosenCli == CliKind.Grok)", StringComparison.Ordinal), "passed log gated on Grok CLI");
 }
 
 static void TestPr1136LauncherWeightsMcpWired()
