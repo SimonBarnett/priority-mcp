@@ -2867,6 +2867,8 @@ static void TestFr953ProgramODataRetryPick()
     int afterPrecheck = src.IndexOf("[2] Customers", precheck, StringComparison.Ordinal);
     string precheckBody = src.Substring(precheck, afterPrecheck - precheck);
     Assert(!precheckBody.Contains("ConsoleWait", StringComparison.Ordinal), "no spinner on OData login wait");
+    Assert(precheckBody.Contains("OData GET ", StringComparison.Ordinal), "prints the connection URL before the GET");
+    Assert(precheckBody.Contains("OData connected HTTP 200", StringComparison.Ordinal), "prints a successful connection");
     Assert(src.Contains("elapsed_ms ", StringComparison.Ordinal), "elapsed log");
     Assert(src.Contains("CompanyServiceUrl", StringComparison.Ordinal), "check url");
 }

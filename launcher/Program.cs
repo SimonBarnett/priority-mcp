@@ -380,13 +380,24 @@ static class Program
             int odataFails = 0;
             string odataCheckUrl = ODataCustomerFetcher.CompanyServiceUrl(odataBase, ODataAllowlist.Company);
             odataPrecheck:
+            int odataAttempt = odataFails + 1;
+            Info("OData GET " + odataCheckUrl
+                + " user " + medatechBind.UserLogin
+                + " attempt " + odataAttempt + "/" + loginAttemptsBeforeChoose
+                + " timeout_s " + loginTimeoutSeconds);
             var odataSw = Stopwatch.StartNew();
             try
             {
                 var loginFetcher = new ODataCustomerFetcher(timeout: TimeSpan.FromSeconds(loginTimeoutSeconds));
-                loginFetcher.CheckAsync(odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult();
+                using var odataCts = new CancellationTokenSource(TimeSpan.FromSeconds(loginTimeoutSeconds));
+                var odataTask = loginFetcher.CheckAsync(
+                    odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword, odataCts.Token);
+                if (!odataTask.Wait(TimeSpan.FromSeconds(loginTimeoutSeconds + 2)))
+                    throw new TimeoutException("OData GET timed out");
+                odataTask.GetAwaiter().GetResult();
                 odataSw.Stop();
-                Info("OData check ok fails " + odataFails + " elapsed_ms " + odataSw.ElapsedMilliseconds);
+                Info("OData connected HTTP 200 elapsed_ms " + odataSw.ElapsedMilliseconds
+                    + " fails " + odataFails);
             }
             catch (Exception ex)
             {
@@ -399,6 +410,9 @@ static class Program
                     Pause();
                     return 2;
                 }
+                Err("OData timed out: elapsed_ms " + odataSw.ElapsedMilliseconds
+                    + " url " + odataCheckUrl
+                    + " " + ex.Message);
                 odataFails++;
                 if (odataFails < loginAttemptsBeforeChoose)
                     goto odataPrecheck;
