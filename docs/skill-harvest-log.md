@@ -259,3 +259,6 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 - CAST IRON `IGNORE_DUP_KEY.md` + `priority-create-table` + `priority-dictionary-sql`: a unique index added later without `WITH (IGNORE_DUP_KEY = ON)` blocks Tabula. The dialog names the table. Dedupe, drop, recreate, confirm `ignore_dup_key = 1`.
 - `FORM_PREP_WEB_DIRECT_REPREP.md` + `form-prep-web-claim.mjs` (FR #1159): FORMPREPDRCT2 / `RMFORMPREP -T` advances EXECPREPLOCK but thin WCF withholds `preparedClaim` (`form_direct_reprep_not_web_prepared`); `gate.dictPreparedClaim` documents dictionary-only success.
 
+## 2026-12-11
+- harvest-agent-skills: FR-928 `TestFr928ProgramWiresCredentialHandoff` prefix-pins `var loginFetcher = new ODataCustomerFetcher(` after login timeout ctor (FR #1176; code fix PR #1174).
+
