@@ -422,4 +422,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Light-triage intake lessons: complement existing OData login retry bullet; Wait SKIP when no launcher build paths
 <!-- harvest-tip:intake-in_ens_b6122048a235 -->
 - Cursor agent takes context in --model bracket overrides (256k/512k); share ContextTokens on CliLaunch with grok GROK_CONFIG; log context-passed via=cursor-model.
+<!-- harvest-tip:intake-in_8103f0c47ef3449e -->
+- FR-928 hostile pins: login OData uses `var loginFetcher = new ODataCustomerFetcher(timeout: ...)`; IndexOf exact `new ODataCustomerFetcher()` false-fails validate when ctor args change --- prefix-pin the assignment instead.
 <!-- harvest-lessons-eof -->
