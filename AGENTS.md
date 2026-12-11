@@ -35,7 +35,7 @@ The launcher resolves an **AI root**: existing `X:\AI` on ready drives **C: -> D
 | Form Prep | `priority-formprep`, `priority-formprep-shadow-tables`, `priority-form-prep-after-sql-change`, `prepare-all-unprepared-priority-forms` |
 | Dictionary / tables | `priority-dictionary-sql`, `priority-create-table` |
 | Forms / triggers | `priority-form-engineering`, `priority-procedure-style`, `priority-sql-udate-user`, `priority-recalc-concurrency` |
-| Shells | `priority-version-revision-discipline`, `priority-shell-compile`, `priority-shell-install` |
+| Shells | `priority-version-revision-discipline`, `priority-shell-write`, `priority-shell-compile`, `priority-shell-install` |
 | Procedures | `priority-procedure-prep` |
 | OData / MCP | `priority-odata-dev`, `priority-mcp-*` |
 | SaaS WCF | `priority-saas-wcf` (Bearer Web SDK), `priority-saas-oidc-login` (token first) |

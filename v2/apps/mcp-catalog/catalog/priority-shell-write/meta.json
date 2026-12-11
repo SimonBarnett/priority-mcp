@@ -1,0 +1,6 @@
+{
+  "name": "priority-shell-write",
+  "title": "Priority shell write",
+  "description": "Write one install-ready Priority upgrade .sh offline with priority-shell.exe. UTF-16 LE BOM. No Priority connection.",
+  "version": "1.0.0"
+}
