@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace PriorityAgent;
 
 /// <summary>
@@ -81,6 +83,45 @@ public static class CliLaunch
         return false;
     }
 
+    /// <summary>Weights stores 256 and 512 for 256k and 512k token windows.</summary>
+    public static int ContextTokens(string? label)
+    {
+        if (!int.TryParse((label ?? "").Trim(), out int n) || n <= 0) return 0;
+        return n < 1000 ? n * 1000 : n;
+    }
+
+    /// <summary>Cursor --model bracket override, e.g. 256000 -> 256k.</summary>
+    public static string ContextCursorOverride(int tokens)
+    {
+        if (tokens <= 0) return "";
+        if (tokens % 1_000_000 == 0 && tokens >= 1_000_000)
+            return (tokens / 1_000_000).ToString(CultureInfo.InvariantCulture) + "m";
+        if (tokens % 1000 == 0)
+            return (tokens / 1000).ToString(CultureInfo.InvariantCulture) + "k";
+        return tokens.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Cursor agent accepts parameterized models like model[context=256k,effort=high].
+    /// </summary>
+    public static string FormatCursorParameterizedModel(string model, string? context, string? effort)
+    {
+        model = (model ?? "").Trim();
+        if (model.Length == 0) return "";
+        int tokens = ContextTokens(context);
+        string eff = (effort ?? "").Trim().ToLowerInvariant();
+        var parts = new List<string>();
+        if (tokens > 0)
+            parts.Add("context=" + ContextCursorOverride(tokens));
+        if (eff is "low" or "medium" or "high")
+            parts.Add("effort=" + eff);
+        if (parts.Count == 0)
+            return model;
+        if (model.Contains("context=", StringComparison.OrdinalIgnoreCase))
+            return model;
+        return model + "[" + string.Join(',', parts) + "]";
+    }
+
     /// <summary>
     /// Build argv for the chosen CLI. WorkingDirectory on the process must still be set to workDir.
     /// </summary>
@@ -95,12 +136,13 @@ public static class CliLaunch
         bool hoursRelaunch = false,
         string? hoursPrompt = null,
         string model = "",
-        string effort = "")
+        string effort = "",
+        string context = "")
     {
         return kind switch
         {
             CliKind.Grok => BuildGrok(workDir, sessionId, rules, brief, smoke, hoursRelaunch, hoursPrompt, model, effort),
-            CliKind.Cursor => BuildCursor(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt),
+            CliKind.Cursor => BuildCursor(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt, model, context, effort),
             CliKind.OpenCode => BuildOpenCode(workDir, brief, smoke, helpText, hoursRelaunch, hoursPrompt),
             _ => new List<string>(),
         };
@@ -121,7 +163,7 @@ public static class CliLaunch
 
     static List<string> BuildCursor(
         string workDir, string brief, bool smoke, string? helpText,
-        bool hoursRelaunch, string? hoursPrompt)
+        bool hoursRelaunch, string? hoursPrompt, string model, string context, string effort)
     {
         var args = new List<string>();
         string help = helpText ?? "";
@@ -130,6 +172,15 @@ public static class CliLaunch
         {
             args.Add("--workspace");
             args.Add(workDir);
+        }
+        if (!string.IsNullOrEmpty(help) && HelpMentions(help, "--model"))
+        {
+            string parameterized = FormatCursorParameterizedModel(model, context, effort);
+            if (parameterized.Length > 0)
+            {
+                args.Add("--model");
+                args.Add(parameterized);
+            }
         }
         if (!string.IsNullOrEmpty(help) && HelpMentions(help, "--trust"))
             args.Add("--trust");

@@ -841,15 +841,18 @@ static class Program
             Err("Weights has no Priority model (GET /bob/v1/models). Save Weights, then try again.");
             return 3;
         }
-        int contextTokens = ContextTokens(PriorityStartSettings.Context);
+        int contextTokens = CliLaunch.ContextTokens(PriorityStartSettings.Context);
         if (contextTokens > 0 && ChosenCli == CliKind.Grok)
             Info("context-passed: context_window=" + contextTokens + " via=GROK_CONFIG");
+        else if (contextTokens > 0 && ChosenCli == CliKind.Cursor)
+            Info("context-passed: context=" + CliLaunch.ContextCursorOverride(contextTokens) + " via=cursor-model");
         else if (contextTokens > 0)
             Info("context-not-passed: cli=" + CliLaunch.KindName(ChosenCli) + " context=" + PriorityStartSettings.Context);
         // FR #1022: pass session rules.md path, not inline rules content (file written above).
         var gargs = CliLaunch.BuildArguments(
             ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), Smoke, ChosenHelpText,
-            model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort);
+            model: PriorityStartSettings.Model, effort: PriorityStartSettings.Effort,
+            context: PriorityStartSettings.Context);
         var resumeArgs = CliLaunch.BuildArguments(
             ChosenCli, workDir, sessionId, rulesFile, brief.ToString(), false, ChosenHelpText,
             hoursRelaunch: true, hoursPrompt: hoursPrompt);
@@ -906,17 +909,10 @@ static class Program
         return code;
     }
 
-    // Weights stores 256 and 512 for 256k and 512k. grok has no context argv;
-    // model.<id>.context_window in GROK_CONFIG is the per-process window.
-    static int ContextTokens(string label)
-    {
-        if (!int.TryParse((label ?? "").Trim(), out int n) || n <= 0) return 0;
-        return n < 1000 ? n * 1000 : n;
-    }
-
+    // grok has no context argv; model.<id>.context_window in GROK_CONFIG is the per-process window.
     static void ApplyGrokContext(ProcessStartInfo psi, string model, string context, string effort)
     {
-        int tokens = ContextTokens(context);
+        int tokens = CliLaunch.ContextTokens(context);
         string mid = (model ?? "").Trim().Replace("\\", "").Replace("\"", "");
         if (mid.Length == 0 || tokens <= 0) return;
         string eff = (effort ?? "").Trim().ToLowerInvariant();
