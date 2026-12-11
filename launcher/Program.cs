@@ -374,48 +374,71 @@ static class Program
             }
             Info("OData " + ODataAllowlist.WebUrl);
             Info("Priority company " + ODataAllowlist.Company);
-            // FR #953: 5s each try, no wait spinner, Retry/Cancel only after a minute of timeouts.
+            // FR #953: one overwriting status line (spinner on that line). Retry/Cancel after 12 x 5s.
+            // HttpClient timeout only — an extra CancellationTokenSource canceled healthy ~1s logins.
             const int loginTimeoutSeconds = 5;
             const int loginAttemptsBeforeChoose = 12;
             int odataFails = 0;
             string odataCheckUrl = ODataCustomerFetcher.CompanyServiceUrl(odataBase, ODataAllowlist.Company);
+            string odataShown = "";
             odataPrecheck:
             int odataAttempt = odataFails + 1;
-            Info("OData GET " + odataCheckUrl
+            string odataLine = "OData " + ODataAllowlist.Company
                 + " user " + medatechBind.UserLogin
-                + " attempt " + odataAttempt + "/" + loginAttemptsBeforeChoose
-                + " timeout_s " + loginTimeoutSeconds);
+                + " " + odataCheckUrl
+                + " attempt " + odataAttempt + "/" + loginAttemptsBeforeChoose;
+            Log(odataLine + " timeout_s " + loginTimeoutSeconds);
             var odataSw = Stopwatch.StartNew();
+            using var odataSpinStop = new CancellationTokenSource();
+            Task? odataSpin = null;
+            if (!ConsoleWait.Quiet && !Console.IsOutputRedirected)
+            {
+                odataSpin = Task.Run(() =>
+                {
+                    int frame = 0;
+                    while (!odataSpinStop.IsCancellationRequested)
+                    {
+                        WriteODataStatus(odataLine + " " + ConsoleWait.Glyphs[frame % ConsoleWait.Glyphs.Length], ref odataShown);
+                        frame++;
+                        Thread.Sleep(120);
+                    }
+                });
+            }
+            else
+                WriteODataStatus(odataLine, ref odataShown);
             try
             {
                 var loginFetcher = new ODataCustomerFetcher(timeout: TimeSpan.FromSeconds(loginTimeoutSeconds));
-                using var odataCts = new CancellationTokenSource(TimeSpan.FromSeconds(loginTimeoutSeconds));
-                var odataTask = loginFetcher.CheckAsync(
-                    odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword, odataCts.Token);
-                if (!odataTask.Wait(TimeSpan.FromSeconds(loginTimeoutSeconds + 2)))
-                    throw new TimeoutException("OData GET timed out");
-                odataTask.GetAwaiter().GetResult();
+                loginFetcher.CheckAsync(
+                    odataBase, ODataAllowlist.Company, medatechBind.UserLogin, odataPassword).GetAwaiter().GetResult();
                 odataSw.Stop();
-                Info("OData connected HTTP 200 elapsed_ms " + odataSw.ElapsedMilliseconds
-                    + " fails " + odataFails);
+                StopODataSpin(odataSpinStop, odataSpin);
+                string connected = "OData connected HTTP 200 elapsed_ms " + odataSw.ElapsedMilliseconds
+                    + " fails " + odataFails;
+                WriteODataStatus(connected, ref odataShown);
+                Console.WriteLine();
+                Log(connected);
             }
             catch (Exception ex)
             {
                 odataSw.Stop();
+                StopODataSpin(odataSpinStop, odataSpin);
                 if (!ODataCustomerFetcher.IsTimeoutFailure(ex))
                 {
+                    Console.WriteLine();
                     Err("OData connection failed: elapsed_ms " + odataSw.ElapsedMilliseconds
                         + " url " + odataCheckUrl
                         + " " + ex.Message);
                     Pause();
                     return 2;
                 }
-                Err("OData timed out: elapsed_ms " + odataSw.ElapsedMilliseconds
+                Log("OData timed out: elapsed_ms " + odataSw.ElapsedMilliseconds
                     + " url " + odataCheckUrl
                     + " " + ex.Message);
                 odataFails++;
                 if (odataFails < loginAttemptsBeforeChoose)
                     goto odataPrecheck;
+                Console.WriteLine();
                 var retryPick = ConsolePick.PickListWithDismiss(new[] { "Retry", "Cancel" }, "OData timed out:");
                 if (retryPick.Dismiss == PickDismiss.Back || retryPick.Index is null or 1)
                 {
@@ -2046,6 +2069,25 @@ static class Program
 
     static void Summary() => Color(Fails == 0 ? ConsoleColor.Green : ConsoleColor.Red, $"\nRESULT: {(Fails == 0 ? "PASS" : $"{Fails} FAIL(S)")}  (log: {LogFile})");
     static void Header(string s) => Color(ConsoleColor.Cyan, "\n" + s);
+    static readonly object ODataStatusGate = new();
+
+    static void WriteODataStatus(string line, ref string shown)
+    {
+        lock (ODataStatusGate)
+        {
+            string text = "  " + line;
+            int pad = Math.Max(0, shown.Length - text.Length);
+            Console.Write("\r" + text + new string(' ', pad));
+            shown = text;
+        }
+    }
+
+    static void StopODataSpin(CancellationTokenSource stop, Task? spin)
+    {
+        try { stop.Cancel(); } catch { }
+        try { spin?.Wait(500); } catch { }
+    }
+
     static void Info(string s) { Console.WriteLine("  " + s.Replace("\n", "\n  ")); Log(s); }
     /// <summary>FR #794: additive phase timing line (console + launcher log).</summary>
     static void Phase(string name, long durationMs, string? path = null, string? root = null, string? extra = null)
@@ -2077,6 +2119,7 @@ static class Program
         }
         catch { /* keep ProcessPath */ }
         var (desktop, startMenu, bobiverse) = DesktopShortcut.EnsureAll(exe);
+        DesktopShortcut.TryRewriteCommonBobiverse(exe);
         Console.WriteLine("Desktop shortcut: " + desktop.LinkPath);
         Console.WriteLine("Start Menu shortcut: " + startMenu.LinkPath);
         Console.WriteLine("Bobiverse Start Menu: " + bobiverse.LinkPath);

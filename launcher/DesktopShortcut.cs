@@ -71,6 +71,27 @@ static class DesktopShortcut
     public static Result EnsureStartMenu(string targetExe, string? programsDir = null, IWriter? writer = null)
         => WriteOne(StartMenuLinkPath(programsDir), targetExe, writer);
 
+    /// <summary>
+    /// All-users Start Menu Bobiverse\Priority.lnk when it exists. Same embedded exe icon.
+    /// Skips quietly when the folder is missing or not writable.
+    /// </summary>
+    public static bool TryRewriteCommonBobiverse(string targetExe)
+    {
+        string common = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
+        if (string.IsNullOrWhiteSpace(common)) return false;
+        string link = Path.Combine(common, BobiverseFolderName, BobiverseShortcutFileName);
+        if (!File.Exists(link)) return false;
+        try
+        {
+            WriteOne(link, targetExe, null);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>Per-user Bobiverse\Priority.lnk with embedded exe icon (not bob-systray.ico).</summary>
     public static Result EnsureBobiverseStartMenu(string targetExe, string? programsDir = null, IWriter? writer = null)
         => WriteOne(BobiverseStartMenuLinkPath(programsDir), targetExe, writer);
@@ -94,10 +115,8 @@ static class DesktopShortcut
             throw new ArgumentException("target exe is required", nameof(targetExe));
         string full = Path.GetFullPath(targetExe);
         string work = Path.GetDirectoryName(full) ?? full;
-        string sidecar = Path.Combine(work, "priority.ico");
-        // exe,0 is cached by Start/taskbar as whatever icon that path had before (often Bob).
-        // The shipped priority.ico beside the exe is the icon the shortcut must show.
-        string icon = File.Exists(sidecar) ? Path.GetFullPath(sidecar) + ",0" : EmbeddedIconLocation(full);
+        // Taskbar and Start Menu read the icon embedded in the exe (resource 0).
+        string icon = EmbeddedIconLocation(full);
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
         (writer ?? ComWriter.Instance).Write(link, full, work, icon, Description);
         return new Result(link, full, work, icon);
@@ -139,7 +158,26 @@ static class DesktopShortcut
 
     sealed class ComWriter : IWriter
     {
+        const int ShcneAssocChanged = 0x08000000;
+        const int ShcneUpdateItem = 0x00002000;
+        const uint ShcnfPathW = 0x0005;
+        const uint ShcnfFlush = 0x1000;
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        static extern void SHChangeNotify(int wEventId, uint uFlags, string? dwItem1, IntPtr dwItem2);
+
         public static readonly ComWriter Instance = new();
+
+        static void NotifyShell(string linkPath, string targetExe)
+        {
+            try
+            {
+                SHChangeNotify(ShcneUpdateItem, ShcnfPathW | ShcnfFlush, linkPath, IntPtr.Zero);
+                SHChangeNotify(ShcneUpdateItem, ShcnfPathW | ShcnfFlush, targetExe, IntPtr.Zero);
+                SHChangeNotify(ShcneAssocChanged, ShcnfFlush, null, IntPtr.Zero);
+            }
+            catch { }
+        }
 
         public void Write(string linkPath, string targetExe, string workingDirectory, string iconLocation, string description)
         {
@@ -171,6 +209,7 @@ static class DesktopShortcut
                     null,
                     shortcut,
                     null);
+                NotifyShell(linkPath, targetExe);
             }
             finally
             {
