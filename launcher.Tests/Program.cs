@@ -1578,8 +1578,12 @@ static void TestStartMenuIconAndHoursBrief()
         string ico = Path.Combine(install, "priority.ico");
         File.WriteAllText(ico, "fake-ico");
         var withIco = DesktopShortcut.EnsureAll(exe, desktop, programs, writer);
-        Assert(withIco.StartMenu.IconLocation == Path.GetFullPath(ico) + ",0",
-            "Start Menu uses priority.ico beside the exe when that file is shipped");
+        Assert(withIco.StartMenu.IconLocation == Path.GetFullPath(exe) + ",0",
+            "sidecar priority.ico must not replace the embedded exe icon");
+        Assert(withIco.Desktop.IconLocation == Path.GetFullPath(exe) + ",0",
+            "Desktop shortcut uses the embedded exe icon");
+        Assert(withIco.Bobiverse.IconLocation == Path.GetFullPath(exe) + ",0",
+            "Bobiverse shortcut uses the embedded exe icon");
         Assert(!bobiverse.IconLocation.Contains("bob-systray", StringComparison.OrdinalIgnoreCase),
             "Bobiverse link must not use bob-systray.ico");
 
@@ -2866,12 +2870,16 @@ static void TestFr953ProgramODataRetryPick()
     Assert(src.Contains("ODataCustomerFetcher.IsTimeoutFailure", StringComparison.Ordinal), "timeout gate");
     Assert(src.Contains("FR #953", StringComparison.Ordinal), "cites FR #953");
     Assert(src.Contains("loginAttemptsBeforeChoose = 12", StringComparison.Ordinal), "minute of 5s tries");
-    Assert(!src.Contains("OData attempt ", StringComparison.Ordinal), "no wait line while OData retries");
     int precheck = src.IndexOf("odataPrecheck:", StringComparison.Ordinal);
     int afterPrecheck = src.IndexOf("[2] Customers", precheck, StringComparison.Ordinal);
     string precheckBody = src.Substring(precheck, afterPrecheck - precheck);
-    Assert(!precheckBody.Contains("ConsoleWait", StringComparison.Ordinal), "no spinner on OData login wait");
-    Assert(precheckBody.Contains("OData GET ", StringComparison.Ordinal), "prints the connection URL before the GET");
+    Assert(precheckBody.Contains("WriteODataStatus", StringComparison.Ordinal), "one overwriting connection line");
+    Assert(precheckBody.Contains("\\r", StringComparison.Ordinal) || src.Contains("Console.Write(\"\\r\"", StringComparison.Ordinal),
+        "connection status overwrites with carriage return");
+    Assert(precheckBody.Contains("ConsoleWait.Glyphs", StringComparison.Ordinal), "spinner on the connection line");
+    Assert(!precheckBody.Contains("Info(\"OData GET ", StringComparison.Ordinal), "no new console line per GET");
+    Assert(!precheckBody.Contains("Err(\"OData timed out", StringComparison.Ordinal), "timeouts stay on the one line");
+    Assert(!precheckBody.Contains("CancellationTokenSource(TimeSpan", StringComparison.Ordinal), "no extra cancel on the login GET");
     Assert(precheckBody.Contains("OData connected HTTP 200", StringComparison.Ordinal), "prints a successful connection");
     Assert(src.Contains("elapsed_ms ", StringComparison.Ordinal), "elapsed log");
     Assert(src.Contains("CompanyServiceUrl", StringComparison.Ordinal), "check url");
