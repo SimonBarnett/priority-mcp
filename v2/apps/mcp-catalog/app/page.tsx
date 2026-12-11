@@ -99,6 +99,11 @@ export default async function Home() {
         <li>Success = UPD=N and LASTPREPDATE advanced.</li>
         <li>Never invent a WCF URL; only user-listed instance ids.</li>
       </ul>
+      <div className="section-title"><h2>Docs</h2></div>
+      <p>
+        <a href="/docs/windbi-entity-dump">WindBI entity dump</a> — one file of every connected
+        trigger, from WindBI on SaaS or a traditional install, committed to private git.
+      </p>
       <div className="section-title"><h2>Downloads</h2></div>
       <p>
         The Priority Agent installer is on <a href="https://bob.ntsa.uk/downloads">bob.ntsa.uk/downloads</a>.
