@@ -1535,6 +1535,13 @@ static class Program
             if (!Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(weightsId, out string grokName, out string url))
                 continue;
             Info("MCP " + grokName + " " + url);
+            string? configured = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
+                LauncherSupport.TryReadGrokConfigToml(null), grokName);
+            if (!string.IsNullOrEmpty(configured) && configured.Contains(url, StringComparison.OrdinalIgnoreCase))
+            {
+                Check(true, $"MCP '{grokName}' kept (config.toml): {configured}");
+                continue;
+            }
             var (rc, outp, _) = ConsoleWait.WithWait("mcp " + grokName, () => Capture(grok, null, "mcp", "list"));
             string current = LauncherSupport.ParseGrokMcpListValue(outp, grokName) ?? "";
             if (current.Contains(url, StringComparison.OrdinalIgnoreCase))
@@ -1705,7 +1712,11 @@ static class Program
         else Warn("fuel: Bob report unavailable (" + fetched.Detail + ")");
         if (!DryRun && !Smoke && !Console.IsInputRedirected)
         {
-            string fuelAns = Ask("Continue anyway? [y/N]: ");
+            // Ask clears the screen. The reason must be reprinted after that clear.
+            string fuelWhy = fetched.Ok
+                ? "fuel: no grok-build/weekly figure for this machine in the Bob report (unknown)."
+                : "fuel: Bob report unavailable (" + fetched.Detail + ")";
+            string fuelAns = Ask("Continue anyway? [y/N]: ", new[] { fuelWhy });
             if (ConsoleQuestions.IsBack(fuelAns))
                 throw new Exception("esc-back");
             if (!fuelAns.StartsWith("y", StringComparison.OrdinalIgnoreCase))

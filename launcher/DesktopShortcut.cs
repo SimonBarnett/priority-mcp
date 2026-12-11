@@ -94,7 +94,10 @@ static class DesktopShortcut
             throw new ArgumentException("target exe is required", nameof(targetExe));
         string full = Path.GetFullPath(targetExe);
         string work = Path.GetDirectoryName(full) ?? full;
-        string icon = EmbeddedIconLocation(full);
+        string sidecar = Path.Combine(work, "priority.ico");
+        // exe,0 is cached by Start/taskbar as whatever icon that path had before (often Bob).
+        // The shipped priority.ico beside the exe is the icon the shortcut must show.
+        string icon = File.Exists(sidecar) ? Path.GetFullPath(sidecar) + ",0" : EmbeddedIconLocation(full);
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
         (writer ?? ComWriter.Instance).Write(link, full, work, icon, Description);
         return new Result(link, full, work, icon);

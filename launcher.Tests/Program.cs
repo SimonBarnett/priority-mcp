@@ -1573,9 +1573,13 @@ static void TestStartMenuIconAndHoursBrief()
         Assert(desk.IconLocation == menu.IconLocation, "Desktop and Start Menu share embedded icon");
         Assert(bobiverse.LinkPath == Path.Combine(programs, "Bobiverse", "Priority.lnk"), "Bobiverse Priority.lnk path");
         Assert(bobiverse.IconLocation == Path.GetFullPath(exe) + ",0", "Bobiverse Start Menu uses embedded exe icon");
-        Assert(!menu.IconLocation.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)
-               && !menu.IconLocation.Contains(".ico,", StringComparison.OrdinalIgnoreCase),
-            "must not point IconLocation at priority.ico");
+        Assert(!menu.IconLocation.Contains("bob-systray", StringComparison.OrdinalIgnoreCase),
+            "Start Menu must not use bob-systray.ico");
+        string ico = Path.Combine(install, "priority.ico");
+        File.WriteAllText(ico, "fake-ico");
+        var withIco = DesktopShortcut.EnsureAll(exe, desktop, programs, writer);
+        Assert(withIco.StartMenu.IconLocation == Path.GetFullPath(ico) + ",0",
+            "Start Menu uses priority.ico beside the exe when that file is shipped");
         Assert(!bobiverse.IconLocation.Contains("bob-systray", StringComparison.OrdinalIgnoreCase),
             "Bobiverse link must not use bob-systray.ico");
 
