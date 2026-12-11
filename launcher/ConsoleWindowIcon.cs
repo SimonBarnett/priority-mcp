@@ -18,6 +18,9 @@ static class ConsoleWindowIcon
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr ExtractIcon(IntPtr hInst, string lpszExe, int nIconIndex);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint load);
+
     /// <summary>
     /// Apply embedded icon index 0 from <paramref name="exePath"/> to the console window.
     /// No-op when redirected, non-Windows, or the console HWND is missing.
@@ -34,7 +37,12 @@ static class ConsoleWindowIcon
         {
             IntPtr hwnd = GetConsoleWindow();
             if (hwnd == IntPtr.Zero) return false;
-            IntPtr hIcon = ExtractIcon(IntPtr.Zero, path, 0);
+            string ico = Path.Combine(Path.GetDirectoryName(path) ?? "", "priority.ico");
+            IntPtr hIcon = File.Exists(ico)
+                ? LoadImage(IntPtr.Zero, ico, 1, 0, 0, 0x00000010)
+                : IntPtr.Zero;
+            if (hIcon == IntPtr.Zero)
+                hIcon = ExtractIcon(IntPtr.Zero, path, 0);
             if (hIcon == IntPtr.Zero) return false;
             // Keep hIcon for process lifetime (DestroyIcon would blank the window icon).
             SendMessage(hwnd, WmSetIcon, (IntPtr)IconSmall, hIcon);
