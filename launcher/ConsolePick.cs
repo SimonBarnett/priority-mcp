@@ -116,12 +116,13 @@ public sealed class SystemConsolePickIO : IConsolePickIO
     public bool TryBeginMenu(int lineCount, out int top, out int width)
     {
         top = width = 0;
-        // A real console uses the arrow selector. Output-redirected and "list taller than the
-        // window" used to drop customer, task, and Retry/Cancel back to "Pick [1-n]".
-        if (Console.IsInputRedirected ||
-            (!OperatingSystem.IsWindows() &&
-             string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TERM"))) ||
-            Environment.GetEnvironmentVariable("TERM") == "dumb")
+        // Tray start caches Console.IsInputRedirected as true. A live CONIN$ still gets
+        // the highlight chooser (Up/Down/Enter), not Pick [1-n].
+        if (!ConsoleHost.HasInteractiveConsole())
+            return false;
+        if (!OperatingSystem.IsWindows() &&
+            (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TERM")) ||
+             Environment.GetEnvironmentVariable("TERM") == "dumb"))
             return false;
         try
         {
@@ -190,7 +191,7 @@ public sealed class SystemConsolePickIO : IConsolePickIO
     public void ClearScreen()
     {
         // FR #687: never clear when stdin/stdout is redirected (pipes, tests, MCP).
-        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        if (!ConsoleHost.HasInteractiveConsole())
             return;
         try { Console.Clear(); }
         catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or ArgumentOutOfRangeException)
@@ -214,7 +215,7 @@ public sealed class SystemConsolePickIO : IConsolePickIO
 
     public void DrawScreenFooter(string text)
     {
-        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        if (!ConsoleHost.HasInteractiveConsole())
             return;
         try
         {
