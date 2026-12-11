@@ -57,6 +57,7 @@ var checks = new List<(string Name, Action Run)>
     ("FR-570: Cursor/OpenCode argv omit Grok MCP flags", TestFr570CursorOpenCodeOmitGrokFlags),
     ("FR-570: unknown help starts with empty argv (work dir only)", TestFr570UnknownHelpWorkDirOnly),
     ("FR-570: hours relaunch uses chosen CLI argv shape not hardcoded grok", TestFr570HoursRelaunchChosenCli),
+    ("FR #1169: Cursor gets Weights context via --model bracket overrides", TestFr1169CursorWeightsContext),
     ("FR-569: zero CLIs interactive offers Grok Cursor OpenCode refuse", TestFr569ZeroInteractiveOffersMenu),
     ("FR-569: refuse prints not-found and does not download", TestFr569RefuseNoDownload),
     ("FR-569: exactly one installed launches it", TestFr569ExactlyOneLaunches),
@@ -1045,6 +1046,28 @@ static void TestFr570CursorOpenCodeOmitGrokFlags()
         "opencode must omit Grok MCP launch flags");
     CliLaunch.AssertNoGrokOnlyFlags(cursorArgs);
     CliLaunch.AssertNoGrokOnlyFlags(openArgs);
+}
+
+static void TestFr1169CursorWeightsContext()
+{
+    string work = @"C:\work\ctx";
+    string help = "Usage: agent --workspace <dir> --trust --model <id> --print";
+    var args256 = CliLaunch.BuildArguments(CliKind.Cursor, work, "s", "r", "brief", false, help,
+        model: "claude-opus-4.8", effort: "high", context: "256");
+    int mi = args256.IndexOf("--model");
+    Assert(mi >= 0, "cursor launch must pass --model when help lists it");
+    Assert(args256[mi + 1] == "claude-opus-4.8[context=256k,effort=high]",
+        "256 weights => context=256k on model, got " + args256[mi + 1]);
+    var args512 = CliLaunch.BuildArguments(CliKind.Cursor, work, "s", "r", "brief", false, help,
+        model: "gpt-5.2", effort: "medium", context: "512");
+    mi = args512.IndexOf("--model");
+    Assert(args512[mi + 1] == "gpt-5.2[context=512k,effort=medium]", "512 weights => context=512k");
+    Assert(CliLaunch.ContextTokens("256") == 256_000 && CliLaunch.ContextCursorOverride(256_000) == "256k",
+        "token scale matches Weights");
+    string prog = ReadLauncherProgram();
+    Assert(prog.Contains("via=cursor-model", StringComparison.Ordinal), "Program logs context-passed for Cursor");
+    Assert(prog.Contains("context: PriorityStartSettings.Context", StringComparison.Ordinal),
+        "BuildArguments receives weights context");
 }
 
 static void TestFr570UnknownHelpWorkDirOnly()
@@ -2860,7 +2883,7 @@ static void TestFr928ProgramWiresCredentialHandoff()
         "documents handoff mode");
     string? odataPath = FindRepoFilePath("launcher", "ODataCustomerFetcher.cs");
     Assert(odataPath is not null, "ODataCustomerFetcher");
-    int odataStart = src.IndexOf("var loginFetcher = new ODataCustomerFetcher", StringComparison.Ordinal);
+    int odataStart = src.IndexOf("var loginFetcher = new ODataCustomerFetcher(", StringComparison.Ordinal);
     Assert(odataStart >= 0, "login OData fetcher");
     int odataGate = src.IndexOf("CredentialHandoffGuards.SkipODataLoginPrecheck", StringComparison.Ordinal);
     Assert(odataGate >= 0 && odataGate < odataStart, "OData fetcher is behind handoff gate");
