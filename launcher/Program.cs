@@ -530,7 +530,7 @@ static class Program
                 }
                 // FR #813: Plan + CredMan + OData connections + dual POST /gitcust (replaces clipboard Haitch handoff).
                 Header("New customer (Bob /gitcust)");
-                int gitcustRc = NewCustomerGitcustFlow.Run(new NewCustomerGitcustFlow.RunContext
+                var newCust = new NewCustomerGitcustFlow.RunContext
                 {
                     PasswordsDir = PasswordsDir,
                     Owner = Owner,
@@ -541,11 +541,24 @@ static class Program
                     LastMedatechUsername = medatechBind.UserLogin,
                     HasStoredMedatechPassword = true,
                     PlanMode = true,
-                });
+                };
+                int gitcustRc = NewCustomerGitcustFlow.Run(newCust);
                 if (gitcustRc == 4)
                     goto pickCustomer;
-                Pause();
-                return gitcustRc == 0 ? 0 : gitcustRc;
+                if (gitcustRc != 0)
+                {
+                    Pause();
+                    return gitcustRc;
+                }
+                cust = new Customer(
+                    newCust.CreatedCustomerKey ?? "",
+                    newCust.CreatedRepoFull ?? (Owner + "/" + newCust.CreatedCustomerKey),
+                    "main",
+                    "");
+                project = newCust.CreatedFolder;
+                planMode = true;
+                CustomerArg = null;
+                ProjectArg = null;
             }
             escTarget = "customer";
             if (customerIndex >= 0)
@@ -595,7 +608,7 @@ static class Program
                     planMode = true;
                 }
             }
-            else if (!ListOnly && CustomerArg == null)
+            else if (project == null && !ListOnly && CustomerArg == null)
             {
                 // FR #611: shared PickList (TTY arrows + highlight + Enter; redirected 1-based rows).
                 // FR #821: Esc returns to customer pick with prior row still highlighted.

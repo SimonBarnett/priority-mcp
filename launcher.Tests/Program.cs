@@ -2761,9 +2761,13 @@ static void TestFr813ProgramWiresGitcust()
     Assert(src.Contains("NewCustomerGitcustFlow.Run", StringComparison.Ordinal), "Program calls gitcust flow");
     int haitch = src.IndexOf("if (haitchNew)", StringComparison.Ordinal);
     Assert(haitch >= 0, "new-customer pick");
-    string haitchWindow = src.Substring(haitch, Math.Min(1200, src.Length - haitch));
+    string haitchWindow = src.Substring(haitch, Math.Min(2200, src.Length - haitch));
     Assert(haitchWindow.Contains("PlanMode = true", StringComparison.Ordinal),
         "picking New customer is Plan mode");
+    Assert(haitchWindow.Contains("CreatedFolder", StringComparison.Ordinal),
+        "new customer opens the created job");
+    Assert(!haitchWindow.Contains("return gitcustRc == 0 ? 0", StringComparison.Ordinal),
+        "new customer does not exit before the agent");
     Assert(ODataAllowlist.WebUrl == "https://priority.medatecherp.co.uk", ODataAllowlist.WebUrl);
     Assert(ODataAllowlist.Company == "live", ODataAllowlist.Company);
     string? flowPath = FindRepoFilePath("launcher", "NewCustomerGitcustFlow.cs");

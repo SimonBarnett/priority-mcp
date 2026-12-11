@@ -25,6 +25,10 @@ public static class NewCustomerGitcustFlow
         public string? PlanMcpUrl { get; init; }
         public bool PlanMode { get; init; }
         public IList<GitcustPostRecord>? PostAudit { get; init; }
+        /// <summary>Set when the repo and first job folder were created. The launcher opens that job.</summary>
+        public string? CreatedCustomerKey { get; set; }
+        public string? CreatedRepoFull { get; set; }
+        public string? CreatedFolder { get; set; }
     }
 
     public static int Run(RunContext ctx)
@@ -183,6 +187,10 @@ public static class NewCustomerGitcustFlow
         {
             return seedRc;
         }
+        ctx.CreatedCustomerKey = customerKey;
+        ctx.CreatedRepoFull = repoFull;
+        ctx.CreatedFolder = firstFolder;
+        ctx.Info("opening " + repoFull + " / " + firstFolder + " in the agent");
         return 0;
     }
 }
