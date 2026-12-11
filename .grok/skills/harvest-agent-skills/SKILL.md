@@ -422,4 +422,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Light-triage intake lessons: complement existing OData login retry bullet; Wait SKIP when no launcher build paths
 <!-- harvest-tip:intake-in_ens_b6122048a235 -->
 - Cursor agent takes context in --model bracket overrides (256k/512k); share ContextTokens on CliLaunch with grok GROK_CONFIG; log context-passed via=cursor-model.
+<!-- harvest-tip:intake-in_ens_80ade714729f -->
+- Wait-PrLauncherValidate until SUCCESS before Merge-PriorityPr on launcher.Tests touches; local cwd conflict markers do not block remote CI PASS
 <!-- harvest-lessons-eof -->
