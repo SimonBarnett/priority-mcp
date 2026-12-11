@@ -29,7 +29,7 @@ Authority: `docs/skill-sources/programming/VERSION_REVISION.md` and Eshbel
 
 ## Related
 
-- **priority-shell-compile**, **priority-shell-install**
+- **priority-shell-write** (offline `priority-shell.exe` from a JSON spec), **priority-shell-compile**, **priority-shell-install**
 - **priority-form-engineering**
 
 ## Shell DBI new tables
