@@ -960,19 +960,48 @@ static class Program
             psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = workDir };
         }
         foreach (var a in cliArgs) psi.ArgumentList.Add(a);
+        bool captureErr = ChosenCli == CliKind.Grok;
         if (ChosenCli == CliKind.Grok)
         {
             LauncherSupport.SanitizeGrokChildEnvironment(psi);
             ApplyGrokContext(psi, PriorityStartSettings.Model, PriorityStartSettings.Context, PriorityStartSettings.Effort);
             LastUserFile.NoteGrokStart();
+            // Keep the TUI on the console. Tee stderr so a fast exit still has a reason.
+            psi.RedirectStandardError = true;
         }
+        string kind = CliLaunch.KindName(ChosenCli);
+        Log($"{kind} start exe={exe} cwd={workDir}");
         using var p = Process.Start(psi)!;
+        Log($"{kind} started pid={p.Id}");
+        var err = new StringBuilder();
+        if (captureErr)
+        {
+            p.ErrorDataReceived += (_, ev) =>
+            {
+                if (string.IsNullOrEmpty(ev.Data)) return;
+                lock (err) err.AppendLine(ev.Data);
+            };
+            p.BeginErrorReadLine();
+        }
         p.WaitForExit();
         sw.Stop();
         elapsedMs = sw.ElapsedMilliseconds;
-        Log($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode} ({elapsedMs}ms)");
+        string errText = "";
+        if (captureErr)
+        {
+            lock (err) errText = err.ToString().Trim();
+            if (errText.Length > 0 && !string.IsNullOrEmpty(sessionDir))
+            {
+                string errPath = Path.Combine(sessionDir, "cli-stderr.log");
+                File.AppendAllText(errPath, errText + Environment.NewLine);
+                Log("cli stderr (" + errPath + "):\n" + Trunc(errText, 4000));
+            }
+        }
+        Log($"{kind} exit {p.ExitCode} ({elapsedMs}ms)");
         if (p.ExitCode != 0)
         {
+            if (errText.Length > 0)
+                Warn(Trunc(Regex.Replace(errText, @"\s+", " "), 500));
             if (ChosenCli == CliKind.Grok && !string.IsNullOrEmpty(sessionDir))
             {
                 string debugLog = Path.Combine(sessionDir, "grok-debug.log");
@@ -980,13 +1009,14 @@ static class Program
                 if (tail.Length > 0)
                 {
                     Log("grok debug log (" + debugLog + "):\n" + tail);
-                    Warn(Trunc(Regex.Replace(tail, @"\s+", " "), 500));
+                    if (errText.Length == 0)
+                        Warn(Trunc(Regex.Replace(tail, @"\s+", " "), 500));
                 }
-                else
+                else if (errText.Length == 0)
                     Warn($"grok exit {p.ExitCode}; no diagnostics in {debugLog}");
             }
-            else
-                Warn($"{CliLaunch.KindName(ChosenCli)} exit {p.ExitCode} (no captured stderr; interactive CLI).");
+            else if (errText.Length == 0)
+                Warn($"{kind} exit {p.ExitCode} (no captured stderr; interactive CLI).");
         }
         Info($"{CliLaunch.KindName(ChosenCli)} exited ({p.ExitCode}).");
         return p.ExitCode;

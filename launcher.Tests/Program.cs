@@ -187,6 +187,7 @@ var checks = new List<(string Name, Action Run)>
     ("PR-1168: ContextTokens scales Weights 256/512 to token window", TestPr1168ContextTokensScale),
     ("PR-1168: RunChosenCliOnce Grok path sets GROK_CONFIG via ApplyGrokContext", TestPr1168ApplyGrokContextGrokPath),
     ("PR-1168: launch logs context-passed when Grok and context set", TestPr1168ContextPassedLog),
+    ("Grok start logs pid and tees stderr into the session", TestGrokStartCapturesStderr),
 };
 int failures = 0;
 foreach (var (name, run) in checks)
@@ -3410,6 +3411,19 @@ static void TestPr1168ApplyGrokContextGrokPath()
     Assert(applyWindow.Contains("psi.Environment[\"GROK_CONFIG\"]", StringComparison.Ordinal), "sets GROK_CONFIG");
     Assert(applyWindow.Contains("context_window", StringComparison.Ordinal), "JSON carries context_window");
     Assert(applyWindow.Contains("CliLaunch.ContextTokens(context)", StringComparison.Ordinal), "reuses CliLaunch.ContextTokens");
+}
+
+static void TestGrokStartCapturesStderr()
+{
+    string src = ReadLauncherProgram();
+    int once = src.IndexOf("static int RunChosenCliOnce(", StringComparison.Ordinal);
+    Assert(once >= 0, "RunChosenCliOnce missing");
+    int next = src.IndexOf("static int RunGrok(", once, StringComparison.Ordinal);
+    string window = src[once..next];
+    Assert(window.Contains("RedirectStandardError = true", StringComparison.Ordinal), "grok stderr is redirected");
+    Assert(window.Contains("start exe=", StringComparison.Ordinal), "logs the start");
+    Assert(window.Contains("started pid=", StringComparison.Ordinal), "logs the pid");
+    Assert(window.Contains("cli-stderr.log", StringComparison.Ordinal), "writes session stderr");
 }
 
 static void TestPr1168ContextPassedLog()
