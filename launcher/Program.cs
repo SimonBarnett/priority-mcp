@@ -389,7 +389,7 @@ static class Program
                 + " attempt " + odataAttempt + "/" + loginAttemptsBeforeChoose;
             Log(odataLine + " timeout_s " + loginTimeoutSeconds);
             var odataSw = Stopwatch.StartNew();
-            using var odataSpinStop = new CancellationTokenSource();
+            var odataSpinStop = new CancellationTokenSource();
             Task? odataSpin = null;
             if (!ConsoleWait.Quiet && !Console.IsOutputRedirected)
             {
@@ -2086,6 +2086,7 @@ static class Program
     {
         try { stop.Cancel(); } catch { }
         try { spin?.Wait(500); } catch { }
+        try { stop.Dispose(); } catch { }
     }
 
     static void Info(string s) { Console.WriteLine("  " + s.Replace("\n", "\n  ")); Log(s); }
