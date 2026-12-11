@@ -3426,10 +3426,10 @@ static void TestGrokStartCapturesStderr()
     Assert(once >= 0, "RunChosenCliOnce missing");
     int next = src.IndexOf("static int RunGrok(", once, StringComparison.Ordinal);
     string window = src[once..next];
-    Assert(window.Contains("RedirectStandardError = true", StringComparison.Ordinal), "grok stderr is redirected");
+    Assert(!window.Contains("RedirectStandardError = true", StringComparison.Ordinal), "interactive grok keeps the console");
+    Assert(window.Contains("starting in this console", StringComparison.Ordinal), "says which window");
     Assert(window.Contains("start exe=", StringComparison.Ordinal), "logs the start");
     Assert(window.Contains("started pid=", StringComparison.Ordinal), "logs the pid");
-    Assert(window.Contains("cli-stderr.log", StringComparison.Ordinal), "writes session stderr");
 }
 
 static void TestPr1168ContextPassedLog()
