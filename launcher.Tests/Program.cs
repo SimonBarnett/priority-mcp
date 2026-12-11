@@ -2880,7 +2880,7 @@ static void TestFr928ProgramWiresCredentialHandoff()
         "documents handoff mode");
     string? odataPath = FindRepoFilePath("launcher", "ODataCustomerFetcher.cs");
     Assert(odataPath is not null, "ODataCustomerFetcher");
-    int odataStart = src.IndexOf("var loginFetcher = new ODataCustomerFetcher()", StringComparison.Ordinal);
+    int odataStart = src.IndexOf("var loginFetcher = new ODataCustomerFetcher(", StringComparison.Ordinal);
     Assert(odataStart >= 0, "login OData fetcher");
     int odataGate = src.IndexOf("CredentialHandoffGuards.SkipODataLoginPrecheck", StringComparison.Ordinal);
     Assert(odataGate >= 0 && odataGate < odataStart, "OData fetcher is behind handoff gate");
