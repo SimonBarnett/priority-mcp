@@ -24,14 +24,16 @@ public sealed class BaseAgent
     public string Effort { get; }
     /// <summary>Published MCP ids whose weights value is true. Null when the row has no mcps object.</summary>
     public IReadOnlyList<string>? EnabledMcps { get; }
+    public IReadOnlyDictionary<string, string> McpInfoUrls { get; }
 
-    BaseAgent(string agentName, string model, string context, string effort, IReadOnlyList<string>? enabledMcps)
+    BaseAgent(string agentName, string model, string context, string effort, IReadOnlyList<string>? enabledMcps, IReadOnlyDictionary<string, string> mcpInfoUrls)
     {
         AgentName = agentName;
         Model = model;
         Context = context;
         Effort = effort;
         EnabledMcps = enabledMcps;
+        McpInfoUrls = mcpInfoUrls;
     }
 
     public static BaseAgent? Load(string agentName, HttpClient? http = null, string? modelsUrl = null)
@@ -61,7 +63,8 @@ public sealed class BaseAgent
             string name = Str(row, "agent");
             if (name.Length == 0) name = Str(row, "id");
             if (!name.Equals(agentName ?? "", StringComparison.OrdinalIgnoreCase)) continue;
-            return new BaseAgent(name, Str(row, "model"), Str(row, "context"), Str(row, "effort"), Mcps(row));
+            var enabled = Mcps(row);
+            return new BaseAgent(name, Str(row, "model"), Str(row, "context"), Str(row, "effort"), enabled, InfoUrls(row, enabled));
         }
         return null;
     }
@@ -92,22 +95,38 @@ public sealed class BaseAgent
     }
 
     /// <summary>Map weights mcps id to the grok mcp name registered on the seat.</summary>
-    public static bool TryGrokRegistration(string weightsId, out string grokName, out string url)
+    public static bool TryGrokRegistration(string weightsId, out string grokName, out string url) =>
+        TryGrokRegistration(weightsId, null, out grokName, out url);
+
+    public static bool TryGrokRegistration(string weightsId, IReadOnlyDictionary<string, string>? info, out string grokName, out string url)
     {
         grokName = "";
         url = "";
-        if (!McpHosts.TryGetValue(weightsId, out string? host)) return false;
-        string? name = weightsId.ToLowerInvariant() switch
+        string? fromInfo = null;
+        if (info != null && info.TryGetValue(weightsId, out string? listed))
+            fromInfo = listed;
+        if (McpHosts.TryGetValue(weightsId, out string? host))
         {
-            "plan-mcp" => "plan",
-            "priority-mcp" => "priority-catalog",
-            "bob-mcp" => "skill-dag",
-            "jeeves-mcp" => "jeeves",
-            _ => null,
-        };
-        if (name == null) return false;
-        grokName = name;
-        url = host;
+            string? name = weightsId.ToLowerInvariant() switch
+            {
+                "plan-mcp" => "plan",
+                "priority-mcp" => "priority-catalog",
+                "bob-mcp" => "skill-dag",
+                "jeeves-mcp" => "jeeves",
+                _ => null,
+            };
+            if (name == null) return false;
+            grokName = name;
+            url = string.IsNullOrWhiteSpace(fromInfo) ? host : fromInfo;
+            return url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        }
+        if (string.IsNullOrWhiteSpace(fromInfo)) return false;
+        if (!fromInfo.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            && !fromInfo.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return false;
+        grokName = weightsId;
+        url = fromInfo;
         return true;
     }
 
@@ -140,6 +159,24 @@ public sealed class BaseAgent
             if (enabled) on.Add(prop.Name);
         }
         return on;
+    }
+
+    static IReadOnlyDictionary<string, string> InfoUrls(JsonElement row, IReadOnlyList<string>? enabled)
+    {
+        var urls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (enabled == null) return urls;
+        if (!row.TryGetProperty("mcpInfo", out JsonElement info) || info.ValueKind != JsonValueKind.Object)
+            return urls;
+        foreach (string id in enabled)
+        {
+            if (!info.TryGetProperty(id, out JsonElement meta) || meta.ValueKind != JsonValueKind.Object)
+                continue;
+            if (!meta.TryGetProperty("url", out JsonElement urlEl) || urlEl.ValueKind != JsonValueKind.String)
+                continue;
+            string url = (urlEl.GetString() ?? "").Trim();
+            if (url.Length > 0) urls[id] = url;
+        }
+        return urls;
     }
 
     static bool IsTrue(string? value)

@@ -10,6 +10,7 @@ namespace PriorityAgent
         internal static string Effort = "";
         /// <summary>Null when the weights row has no mcps object; otherwise enabled MCP ids.</summary>
         internal static IReadOnlyList<string>? WeightsEnabledMcps;
+        internal static IReadOnlyDictionary<string, string>? WeightsMcpInfoUrls;
         static bool _weightsLoaded;
 
         internal static bool TrySet(string which, string value, out string error)
@@ -46,6 +47,7 @@ namespace PriorityAgent
             if (Context.Length == 0) Context = row.Context;
             if (Effort.Length == 0) Effort = row.Effort;
             WeightsEnabledMcps = row.EnabledMcps;
+            WeightsMcpInfoUrls = row.McpInfoUrls;
         }
 
         internal static void FillFromWebhookIfMissing() => LoadWeightsRowIfNeeded();
