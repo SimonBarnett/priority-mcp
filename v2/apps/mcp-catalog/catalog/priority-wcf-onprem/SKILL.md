@@ -50,7 +50,7 @@ Search `EFORM` first. If that returns no row and the message is not "already con
 
 "Already connected" is `session_busy`, not `name_missing`. `logout()` in the client finally block does not drop the server session. Recycle the IIS pool that hosts WCF only to clear that session, then run the one call that matters. Do not recycle as a routine prepare step.
 
-`--no-gate` sets `reason` to `prepare_gate_skipped` and leaves `preparedClaim` false. That flag does not mean the form prepared. Never SQL-update `UPD`.
+`--no-gate` (FR #1198): on compile success stdout has `ok: true`, `compileOk: true`, `gateSkipped: true`, and `preparedClaim` false — not a failure `reason`. That still does not mean web-prepared or CAST IRON gated. Never SQL-update `UPD`.
 
 **FR #1159 — web vs dictionary:** default `prepare form` walks **FORMPREPDRCT2**
 (`RMFORMPREP -T`). When the OData gate passes, JSON may show `gate.dictPreparedClaim:
@@ -70,7 +70,7 @@ Four new forms on company `demo` reached `EXECPREPLOCK.UPD = N`. `LASTPREPDATE` 
 | ZMED_RPTLOG | 118652 | N | 20479261 |
 | ZMED_RPTLOGPAR | 118653 | N | 20479263 |
 
-Each `prepare form --no-gate` ended with `walkOk: true`, `formprepErrs: 0`, `reason: prepare_gate_skipped`. That JSON does not prove prep. The SQL above does. Never `UPDATE EXECPREPLOCK SET UPD = 'N'`.
+Each `prepare form --no-gate` ended with `walkOk: true`, `formprepErrs: 0`, `compileOk: true`, `gateSkipped: true`. That JSON does not prove CAST IRON prep. The SQL above does. Never `UPDATE EXECPREPLOCK SET UPD = 'N'`.
 
 Do this in order. Stop when `UPD` is `N` and `LASTPREPDATE` has moved for that `T$EXEC`.
 

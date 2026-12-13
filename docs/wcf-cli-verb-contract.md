@@ -42,9 +42,11 @@ Verbs: `prepare form`, `prepare procedure`, `prepare report`, `prepare interface
 | Field | Meaning |
 |--------|---------|
 | `walkOk` | WCF prep walk ended with no `Blocker` rows in the walk scrape (`walkProcSteps` + optional `FORMPREPERRS` for **form** only). |
+| `compileOk` | Walk reached `end` with `formprepErrs` 0 (FORMPREPERRS rows scraped for **form** only). **FR #1198:** can be true when `walkOk` is false (e.g. procedure `:$.` unresolved-identifier messages) — match prep file mtime + `formprepErrs`, not gate `reason`. |
 | `preparedClaim` | **Web-actionable** prepared: for default `prepare form` (`FORMPREPDRCT2`), stays **false** even when the OData gate passes — direct reprep runs `RMFORMPREP -T` only (FR #1159). Procedures/reports still use the EXECPREPLOCK gate. `--no-gate` skips the gate (never claim prepared). |
+| `gateSkipped` | Present on **success** when `--no-gate`: gate was not evaluated; use `compileOk` and file mtime for compile proof. |
 | `gate.dictPreparedClaim` | When present: OData/SQL saw `UPD=N` and `LASTPREPDATE` advanced, but `preparedClaim` was withheld for web form open (FORMPREPDRCT2). |
-| `ok` | `walkOk && preparedClaim` only. **`walkOk` alone is not prepared.** Dictionary lock + rewritten `.p` is not enough for form action (FR #1159). |
+| `ok` | Default (gated): `walkOk && preparedClaim`. **`walkOk` alone is not prepared.** Dictionary lock + rewritten `.p` is not enough for form action (FR #1159). **`--no-gate`:** `ok` follows **`compileOk`** (exit 0); `preparedClaim` stays false and stdout omits failure `reason` — gate outcome is only in `gate.status=skipped` / `gateSkipped`. |
 | `errors[]` | Walk rows, `FORMPREPERRS` scrape (forms), and gate/policy rows. On **`ok: false`**, `errors[]` length is always ≥ 1 (never an empty array). On success, `errors[]` may be `[]` or carry non-blocker `Info`/`Warning` only. |
 | `gate` | Gate snapshot (`status`, `preparedClaim`, optional `message` / `hint`). `gate.status=unavailable` with `walkOk: true` → exit `4` (`prepare_gate_failed`). |
 
