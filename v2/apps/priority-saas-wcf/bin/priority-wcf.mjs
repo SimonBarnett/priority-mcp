@@ -28,7 +28,12 @@ import {
   formDeletePositionedRow,
   parseFormRowsLimit,
 } from '../lib/form.mjs';
-import { runPrepare, prepareFailExtra, resolveScopedPrepareName } from '../lib/prepare.mjs';
+import {
+  runPrepare,
+  prepareCompileOk,
+  prepareFailExtra,
+  resolveScopedPrepareName,
+} from '../lib/prepare.mjs';
 import { editNamedEntity } from '../lib/entity-edit.mjs';
 import { runProcStart, runProcContinue } from '../lib/proc.mjs';
 import { procSmokeReply, runProcStartSmoke } from '../lib/proc-smoke.mjs';
@@ -1076,13 +1081,28 @@ async function cmdPrepare(kind) {
           2,
         );
       }
-      if (!result.walkOk) {
+      const noGate = hasFlag('--no-gate');
+      const compileOk = prepareCompileOk(result);
+      if (!result.walkOk && !(noGate && compileOk)) {
         return fail(
           'prepare_walk_failed',
           prepareFailExtra('prepare_walk_failed', {
             action: 'prepare.' + k,
             instanceId: instance.id,
             tokenSource,
+            compileOk,
+            ...result,
+          }),
+        );
+      }
+      if (noGate && !compileOk) {
+        return fail(
+          'prepare_compile_failed',
+          prepareFailExtra('prepare_compile_failed', {
+            action: 'prepare.' + k,
+            instanceId: instance.id,
+            tokenSource,
+            compileOk: false,
             ...result,
           }),
         );
@@ -1098,22 +1118,26 @@ async function cmdPrepare(kind) {
           }),
         );
       }
-      if (!result.preparedClaim && !hasFlag('--no-gate')) {
+      if (!result.preparedClaim && !noGate) {
         return fail(
           'prepare_gate_failed',
           prepareFailExtra('prepare_gate_failed', {
             action: 'prepare.' + k,
             instanceId: instance.id,
             tokenSource,
+            compileOk,
             ...result,
           }),
         );
       }
+      const { ok: _prepOk, reason: _prepReason, ...prepFields } = result;
       return ok({
+        ...prepFields,
         action: 'prepare.' + k,
         instanceId: instance.id,
         tokenSource,
-        ...result,
+        compileOk,
+        ...(noGate ? { gateSkipped: true, preparedClaim: false } : {}),
       });
     },
     { write: true },

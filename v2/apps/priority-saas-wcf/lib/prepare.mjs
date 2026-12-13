@@ -182,9 +182,25 @@ function finalizePrepareFailureErrors(errors, messages, ctx) {
   };
 }
 
+/**
+ * FR #1198: compile finished without FORMPREPERRS rows (walk reached end).
+ * Distinct from walkOk (no Blocker rows in the walk scrape) and preparedClaim (gate).
+ * @param {object} result
+ */
+export function prepareCompileOk(result) {
+  if (!result || typeof result !== 'object') return false;
+  if (result.compileOk === true) return true;
+  if (result.compileOk === false) return false;
+  const formprepErrs = Number(result.formprepErrs ?? 0);
+  return result.ended === true && formprepErrs === 0;
+}
+
 /** @param {object} result */
 export function sealPrepareResult(result) {
   if (!result || typeof result !== 'object') return result;
+  if (result.compileOk === undefined) {
+    result.compileOk = prepareCompileOk(result);
+  }
   if (result.ok === true) {
     if (!Array.isArray(result.errors)) result.errors = [];
     return result;
@@ -667,7 +683,13 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
 
   let gate = gateUnavailable('no_sql_no_odata');
   if (opts.gate === false) {
-    gate = { ok: false, status: 'skipped', preparedClaim: false };
+    gate = {
+      ok: false,
+      status: 'skipped',
+      preparedClaim: false,
+      message:
+        'Prep gate skipped (--no-gate); use compileOk and prep file mtime for compile proof, not preparedClaim.',
+    };
   } else if (instance.odataBase) {
     const after = await fetchODataPrepSnapshot(instance, name, {
       accessToken: opts.accessToken,
@@ -705,12 +727,15 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     message = gate.message;
     hint = gate.hint;
   }
+  const formprepErrs = errors.filter((e) => e.source === 'FORMPREPERRS').length;
+  const compileOk = walk.ended && formprepErrs === 0;
   return sealPrepareResult({
     ok: walkOk && preparedClaim,
     walkOk,
+    compileOk,
     preparedClaim,
     ...(reason ? { reason, message, hint } : {}),
-    stage: walkOk ? 'walked' : 'incomplete',
+    stage: walk.ended ? 'walked' : 'incomplete',
     kind: defaults.kind,
     name,
     catalog: started.catalog,
@@ -718,7 +743,7 @@ export async function runPrepare(session, instance, kind, name, opts = {}) {
     steps: walk.stepCount,
     lastType: walk.lastType,
     ended: walk.ended,
-    formprepErrs: errors.filter((e) => e.source === 'FORMPREPERRS').length,
+    formprepErrs,
     ...(formprepErrsOmitted > 0 ? { formprepErrsOmitted } : {}),
     errors,
     gate,

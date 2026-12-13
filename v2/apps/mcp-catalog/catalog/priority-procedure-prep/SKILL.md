@@ -31,7 +31,7 @@ Portable path (customer / airc box): same `run-repprep-via-exec.mjs` with `--nam
 7. Do **not** use Named Form Prep (`EFORM` / `FORMPREPDRCT2`) for `TYPE=P` — it returns form-not-found.
 8. `formStart(EXEC)` needs **API Licence** (`USERSB.REST='Y'`) — see **priority-api-licence-wcf**.
 9. `prepare form` (`FORMPREPDRCT2`) on a `TYPE=P` name can return `formprepErrs` 0 and still leave `d{T$EXEC}.prp` untouched. Use `prepare procedure` (`REPPREPDIRECT2`).
-10. Vendor CLI `--no-gate` sets `prepare_gate_skipped` and does not claim prepared. The compile still happened when `formprepErrs` is 0 and `d{T$EXEC}.prp` mtime advanced. Do not treat that JSON `ok: false` as "not compiled". Set `EXECPREPLOCK.UPD='Y'` only to force the next prepare. Never SQL-set `UPD='N'`.
+10. Vendor CLI `--no-gate` (FR #1198): stdout `ok: true` when `compileOk` is true (`formprepErrs` 0 and walk reached end); `gateSkipped: true` and `preparedClaim` false. Gate proof is separate — SQL `UPD` / `.prp` mtime when you need CAST IRON prepared. Procedure walks may show walk `Blocker` rows for `:$.` unresolved identifiers while `compileOk` is still true. Set `EXECPREPLOCK.UPD='Y'` only to force the next prepare. Never SQL-set `UPD='N'`.
 
 ## Allowlist
 
