@@ -13,6 +13,53 @@ CE DEV (`system` DB) harvest 2026-09-28 from Day Works WP3 bootstrap.
 
 Insert without those columns; read `SCOPE_IDENTITY()`.
 
+Exception: **`PROGRAMS.PROG`** is also identity. Cloning procedure steps via T-SQL
+often needs an explicit `PROG` so `PROGRAMSTEXT` links stay aligned. That path
+is not `SCOPE_IDENTITY()` — see [Procedure steps (`PROGRAMS.PROG`)](#procedure-steps-programsprog).
+
+## sqlcmd session (`QUOTED_IDENTIFIER`)
+
+Scripts that **generate** dictionary `INSERT` text (common pattern: build a
+`T$EXEC` row with `FOR XML PATH('')` and `.value('(./text())[1]', 'nvarchar(max)')`)
+fail with **Msg 1934** (*QUOTED_IDENTIFIER option is incorrectly set*) when
+`QUOTED_IDENTIFIER` is OFF. The batch rolls back; agents retry the same script.
+
+**Fix:** run with **`sqlcmd -I`** (sets `QUOTED_IDENTIFIER ON`), or put
+`SET QUOTED_IDENTIFIER ON;` at the top of the batch **before** any `FOR XML`
+`.value()` call. SSMS defaults are usually fine; raw `sqlcmd` without `-I` is not.
+
+Example:
+
+```text
+sqlcmd -S <instance> -d system -E -I -i bootstrap.sql
+```
+
+## Procedure steps (`PROGRAMS.PROG`)
+
+`dbo.PROGRAMS` rows are procedure/report steps. **`PROG`** is the step id (not
+`T$EXEC`). `PROGRAMSTEXT` joins on `PROG`. When bootstrapping or cloning a
+procedure from SQL, scripts often insert explicit `PROG` values to preserve
+step text.
+
+With **IDENTITY_INSERT OFF**, that raises **Msg 544** (*Cannot insert explicit
+value for identity column 'PROG'*).
+
+**Fix:** in the same session, before explicit `PROG` values and before resuming
+normal identity inserts elsewhere:
+
+```sql
+SET IDENTITY_INSERT dbo.PROGRAMS ON;
+
+INSERT INTO dbo.PROGRAMS (PROG, [T$EXEC], POS, /* … */)
+VALUES (<explicitProg>, @ExecId, 1, /* … */);
+
+SET IDENTITY_INSERT dbo.PROGRAMS OFF;
+```
+
+Only **one** table per session may have `IDENTITY_INSERT ON` at a time. Turn it
+**OFF** before inserting into other identity tables (`CATALOG`, `COLUMNS`,
+`T$EXEC`, `INDEXES`) via `SCOPE_IDENTITY()`.
+
 ## Column name traps
 
 - COLUMNS: **`CNAME`** (not NAME)

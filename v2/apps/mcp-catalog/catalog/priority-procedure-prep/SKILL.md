@@ -73,6 +73,7 @@ Bare `procStart(REPPREPDIRECT2)` without the EXEC row often cannot fill the FILE
 
 ## Related
 
+- T-SQL procedure bootstrap (`sqlcmd -I`, `IDENTITY_INSERT PROGRAMS`): **priority-dictionary-sql** / `DICTIONARY_SQL.md`
 - Forms: **priority-formprep** (`FORMPREPDRCT2`)
 - API Licence: **priority-api-licence-wcf** / `API_LICENCE_WCF.md`
 - Report form links: **priority-report-form-zooms** / `REPORT_FORM_ZOOMS.md`

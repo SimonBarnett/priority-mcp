@@ -58,6 +58,19 @@ If walk fails at `formStart(EXEC)` with *flag the user as having an API Licence*
 set `USERSB.REST='Y'` for that web user on the target estate (Dev/test unless
 approved). See `API_LICENCE_WCF.md`.
 
+## Bootstrap via T-SQL (before first prepare)
+
+Creating a new procedure in `system` from SQL (not Procedure Generator) usually
+touches `T$EXEC`, `PROGRAMS`, and `PROGRAMSTEXT`. Common agent failures:
+
+| Symptom | Fix |
+|---------|-----|
+| Msg **1934** on a script that builds `INSERT` with `FOR XML` `.value()` | Run **`sqlcmd -I`** or `SET QUOTED_IDENTIFIER ON` before that batch |
+| Msg **544** inserting explicit **`PROGRAMS.PROG`** | `SET IDENTITY_INSERT dbo.PROGRAMS ON` … `OFF` in the same session |
+
+Details: `DICTIONARY_SQL.md` (sqlcmd + `PROGRAMS.PROG`). Then seed
+`EXECPREPLOCK` and run this prep walk.
+
 ## Portable / remote box
 
 When the agent host cannot reach the Priority web URL (no VPN/DNS) but an **airc

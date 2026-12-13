@@ -15,7 +15,7 @@ FR: `docs/feature-request-eshbel-priority-programming-harvest-2026-09-24.md`
 | VERSION_REVISION.md | priority-version-revision-discipline |
 | SDK_FEATURE_MAP.md | (docs only; optional catalog later) |
 
-| DICTIONARY_SQL.md | priority-dictionary-sql | IDENTITY-safe dictionary inserts; EXECPREPLOCK / name_missing |
+| DICTIONARY_SQL.md | priority-dictionary-sql | IDENTITY-safe inserts; sqlcmd -I / QUOTED_IDENTIFIER; PROGRAMS.PROG IDENTITY_INSERT; EXECPREPLOCK / name_missing |
 | CREATE_TABLE.md | priority-create-table | Physical CREATE + IGNORE_DUP_KEY; COLUMNS.SIZE never 0 |
 | ODATA_REST_CLOUD.md | priority-odata-dev | Cloud REST PAT, DNAME, RESTFLAG→400, EFORM FTRIG text, typed DOCSTATS |
 | SAAS_OIDC_LOGIN.md | priority-saas-oidc-login | SaaS WebUI OIDC PKCE + Accounts email MFA → Bearer token |
