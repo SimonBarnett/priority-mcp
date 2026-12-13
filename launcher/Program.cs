@@ -960,23 +960,48 @@ static class Program
     {
         int tokens = CliLaunch.ContextTokens(context);
         string mid = (model ?? "").Trim().Replace("\\", "").Replace("\"", "");
-        if (mid.Length == 0 || tokens <= 0) return;
         string eff = (effort ?? "").Trim().ToLowerInvariant();
-        var json = new StringBuilder();
-        json.Append("{\"model\":{\"");
-        json.Append(mid);
-        json.Append("\":{\"context_window\":");
-        json.Append(tokens);
-        json.Append("}},\"models\":{\"default\":\"");
-        json.Append(mid);
-        json.Append('"');
-        if (eff is "low" or "medium" or "high")
+        var servers = new StringBuilder();
+        var enabled = PriorityStartSettings.WeightsEnabledMcps;
+        if (enabled != null)
         {
-            json.Append(",\"default_reasoning_effort\":\"");
-            json.Append(eff);
-            json.Append('"');
+            foreach (string id in enabled)
+            {
+                if (!Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(id, PriorityStartSettings.WeightsMcpInfoUrls, out string name, out string url))
+                    continue;
+                if (servers.Length > 0) servers.Append(',');
+                servers.Append('"').Append(name.Replace("\"", "")).Append("\":{\"url\":\"")
+                    .Append(url.Replace("\"", "")).Append("\"}");
+            }
         }
-        json.Append("}}");
+        if ((mid.Length == 0 || tokens <= 0) && servers.Length == 0) return;
+        var json = new StringBuilder();
+        json.Append('{');
+        bool wrote = false;
+        if (mid.Length > 0 && tokens > 0)
+        {
+            json.Append("\"model\":{\"");
+            json.Append(mid);
+            json.Append("\":{\"context_window\":");
+            json.Append(tokens);
+            json.Append("}},\"models\":{\"default\":\"");
+            json.Append(mid);
+            json.Append('"');
+            if (eff is "low" or "medium" or "high")
+            {
+                json.Append(",\"default_reasoning_effort\":\"");
+                json.Append(eff);
+                json.Append('"');
+            }
+            json.Append('}');
+            wrote = true;
+        }
+        if (servers.Length > 0)
+        {
+            if (wrote) json.Append(',');
+            json.Append("\"mcp_servers\":{").Append(servers).Append('}');
+        }
+        json.Append('}');
         psi.Environment["GROK_CONFIG"] = json.ToString();
     }
 
@@ -1524,8 +1549,8 @@ static class Program
         var parts = new System.Collections.Generic.List<string>();
         foreach (string id in enabled)
         {
-            if (Bobiverse.AgentBase.BaseAgent.McpHosts.TryGetValue(id, out string? url))
-                parts.Add(id + " at " + url);
+            if (Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(id, PriorityStartSettings.WeightsMcpInfoUrls, out string name, out string url))
+                parts.Add(name + " at " + url);
         }
         return parts.Count == 0 ? "none" : string.Join(", ", parts);
     }
@@ -1544,7 +1569,7 @@ static class Program
     {
         foreach (string weightsId in enabledIds)
         {
-            if (!Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(weightsId, out string grokName, out string url))
+            if (!Bobiverse.AgentBase.BaseAgent.TryGrokRegistration(weightsId, PriorityStartSettings.WeightsMcpInfoUrls, out string grokName, out string url))
                 continue;
             Info("MCP " + grokName + " " + url);
             string? configured = LauncherSupport.ReadMcpUrlFromGrokConfigToml(
