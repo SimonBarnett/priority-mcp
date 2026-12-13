@@ -432,4 +432,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - FuelCheck continue prompt: track fuelWhy separately when fetched.Ok but JSON parse fails so Ask header matches last Warn (CodeRabbit nit on 1186).
 <!-- harvest-tip:intake-in_ens_0ef4f18e8602 -->
 - Late-merged mcp-catalog docs PR: skip merge gate; run scoped node:test plus Wait SKIP; Test-PriorityCatalog full run may FAIL on unrelated pre-existing CAT gates; cite head+main SHA on board.
+<!-- harvest-tip:intake-in_ens_2084c9ea9bf1 -->
+- sqlcmd against Priority needs -I so QUOTED_IDENTIFIER is on before FOR XML .value(); otherwise Msg 1934. PROGRAMS.PROG is an identity column: SET IDENTITY_INSERT PROGRAMS ON before inserting an explicit PROG, then OFF. One session, one table.
 <!-- harvest-lessons-eof -->
