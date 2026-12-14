@@ -129,4 +129,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - Duplicate intake lessons: check harvest-priority-skills harvest-tip comments before merging a second PR on the same FR session.
 <!-- harvest-tip:intake-in_b4c7571f4e28440c -->
 - Markdown-only launcher/*.md PRs: Wait-PrLauncherValidate SKIP via PathGate; do not TIMEOUT waiting for validate.
+<!-- harvest-tip:intake-in_011ce6bd21ce4160 -->
+- After merge, compare working tree to origin/main before re-editing FR docs; empty DICTIONARY_SQL.md was uncommitted damage not missing work.
 <!-- harvest-lessons-eof -->
