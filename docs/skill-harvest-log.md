@@ -264,3 +264,6 @@ Expanded `priority-uat-wcf` (skill-source + catalog meta **1.2.0**) from CE Day 
 ## 2026-12-11
 - harvest-agent-skills: FR-928 `TestFr928ProgramWiresCredentialHandoff` prefix-pins `var loginFetcher = new ODataCustomerFetcher(` after login timeout ctor (FR #1176; code fix PR #1174).
 
+## 2026-12-14
+- `tools/Get-MedatechOrderContact.ps1` (FR #1217): SO contact email from PHONEBOOK then CUSTPERSONNEL_SUBFORM; `priority-medatech-work` 1.1.1 documents the second read.
+

@@ -438,4 +438,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - ORDERS stores the contact in NAME and has no EMAIL. tools/Get-MedatechOrderContact.ps1 reads PHONEBOOK by NAME and CUSTNAME, then CUSTPERSONNEL_SUBFORM. Filed with the tool PR.
 <!-- harvest-tip:intake-in_ens_b8960ece3b64 -->
 - A user column on a custom form stores USERS.USER as INT. Do not store the login in a CHAR column. Show USERLOGIN by joining the USERS form: FORMJOINS ONAME=USER, TFORM=the USERS form, TCOL=the position of USER on that form (6 on the standard Users form). The visible column is FORMCLMNS NAME=USERLOGIN with T$COLUMN of USERS.USERLOGIN. Hide the INT.
+<!-- harvest-tip:intake-in_ens_b8960ece3b64_s2 -->
+- CHOOSE-FIELD is FORMCLTRIG TRIG=-1. The query returns the id then the login: SELECT USER, USERLOGIN FROM USERS WHERE USERLOGIN <> ''. CHECK-FIELD is TRIG=10. POST-FIELD is TRIG=11. Text lives in FORMCLTRIGTEXT. POST-FIELD sets the id with SELECT USER INTO :$.USER FROM USERS WHERE USERLOGIN = :$.USERLOGIN, then SELECT SQL.DATE INTO :$.datecol FROM DUMMY and SELECT SQL.GUID INTO :$.guidcol FROM DUMMY.
 <!-- harvest-lessons-eof -->
