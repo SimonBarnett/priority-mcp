@@ -442,4 +442,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - CHOOSE-FIELD is FORMCLTRIG TRIG=-1. The query returns the id then the login: SELECT USER, USERLOGIN FROM USERS WHERE USERLOGIN <> ''. CHECK-FIELD is TRIG=10. POST-FIELD is TRIG=11. Text lives in FORMCLTRIGTEXT. POST-FIELD sets the id with SELECT USER INTO :$.USER FROM USERS WHERE USERLOGIN = :$.USERLOGIN, then SELECT SQL.DATE INTO :$.datecol FROM DUMMY and SELECT SQL.GUID INTO :$.guidcol FROM DUMMY.
 <!-- harvest-tip:intake-in_ens_b8960ece3b64_s3 -->
 - A direct-activation PAR link is PROGPARAM NAME=PAR TYPE=FILE POS=0 on the procedure T$EXEC. It is not a column of MENU.
+<!-- harvest-tip:intake-in_ens_b8960ece3b64_s4 -->
+- Upper-form record has been deleted when a subform join copies only the header key. Also set FORMCLMNSA.EXPR to = :$$.linekey and FORMJOINS from that parent column to the son column.
 <!-- harvest-lessons-eof -->
