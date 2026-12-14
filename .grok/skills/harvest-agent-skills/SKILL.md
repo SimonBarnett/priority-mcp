@@ -444,4 +444,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - A direct-activation PAR link is PROGPARAM NAME=PAR TYPE=FILE POS=0 on the procedure T$EXEC. It is not a column of MENU.
 <!-- harvest-tip:intake-in_ens_b8960ece3b64_s4 -->
 - Upper-form record has been deleted when a subform join copies only the header key. Also set FORMCLMNSA.EXPR to = :$$.linekey and FORMJOINS from that parent column to the son column.
+<!-- harvest-tip:intake-in_ens_b8960ece3b64_s5 -->
+- Form prepare is done when d{T$EXEC}.prp exists and EXECPREPLOCK.UPD returns to N by the preparer. Do not set UPD=N in SQL. formprep launched from a token that did not load the user profile does not see tabula.ini and waits on the FORMPREP INPUT step.
 <!-- harvest-lessons-eof -->
