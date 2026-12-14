@@ -160,7 +160,7 @@ try {
 
   const evil = JSON.parse((await rpc('tools/call', { name: 'list_catalog', arguments: {} }, { host: 'evil.example' })).text);
   const evilCatalog = JSON.parse(evil.result.content[0].text);
-  assert(evilCatalog.host === 'https://mcp-priority.ntsa.uk', 'disallowed host uses the env fallback', evilCatalog.host);
+  assert(evilCatalog.host === 'https://priority-mcp.ntsa.uk', 'legacy env fallback publishes the canonical host', evilCatalog.host);
 
   const custom = JSON.parse((await rpc('tools/call', { name: 'list_catalog', arguments: {} }, {
     host: 'priority-mcp.ntsa.uk',

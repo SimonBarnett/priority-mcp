@@ -1,5 +1,21 @@
-const DEFAULT_ORIGIN = 'https://priority-mcp.ntsa.uk';
-const EXACT_HOSTS = new Set(['priority-mcp.ntsa.uk', 'mcp.ntsa.uk', 'mcp-priority.ntsa.uk']);
+const CANONICAL_HOST = 'priority-mcp.ntsa.uk';
+const DEFAULT_ORIGIN = `https://${CANONICAL_HOST}`;
+/** Legacy hosts stay allowlisted. The published MCP link is always priority-mcp.ntsa.uk. */
+const LEGACY_HOSTS = new Set(['mcp.ntsa.uk', 'mcp-priority.ntsa.uk']);
+const EXACT_HOSTS = new Set([CANONICAL_HOST, ...LEGACY_HOSTS]);
+
+function canonicalizeOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    if (LEGACY_HOSTS.has(url.hostname)) {
+      url.hostname = CANONICAL_HOST;
+      return url.origin;
+    }
+  } catch {
+    /* keep the caller's origin */
+  }
+  return origin;
+}
 
 function firstToken(value) {
   return (value || '').split(',')[0].trim();
@@ -63,16 +79,17 @@ function originFromEnv(raw) {
 
 /**
  * Public origin advertised by the landing page and list_catalog.
- * Request Host wins when it is an allowlisted catalog host. CATALOG_PUBLIC_ORIGIN
- * is only a fallback. Anything else becomes https://priority-mcp.ntsa.uk.
+ * An allowlisted request host wins over CATALOG_PUBLIC_ORIGIN. Legacy hosts
+ * mcp.ntsa.uk and mcp-priority.ntsa.uk stay allowlisted and are published as
+ * https://priority-mcp.ntsa.uk. Anything else uses that same canonical origin.
  */
 export function catalogPublicOrigin(input = {}) {
   const fromHost = originFromHost(input.host, input.proto);
-  if (fromHost) return fromHost;
+  if (fromHost) return canonicalizeOrigin(fromHost);
   const fromForwarded = originFromHost(input.forwardedHost, input.proto);
-  if (fromForwarded) return fromForwarded;
+  if (fromForwarded) return canonicalizeOrigin(fromForwarded);
   const env = input.env !== undefined ? input.env : process.env.CATALOG_PUBLIC_ORIGIN;
   const fromEnv = originFromEnv(env);
-  if (fromEnv) return fromEnv;
+  if (fromEnv) return canonicalizeOrigin(fromEnv);
   return DEFAULT_ORIGIN;
 }
