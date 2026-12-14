@@ -133,4 +133,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - After merge, compare working tree to origin/main before re-editing FR docs; empty DICTIONARY_SQL.md was uncommitted damage not missing work.
 <!-- harvest-tip:intake-in_13d95dc31e0e473b -->
 - When spreading runPrepare into CLI ok(), strip result.ok and result.reason first; compileOk=ended && formprepErrs===0 even if walkOk false for :$. procedure warnings.
+<!-- harvest-tip:intake-in_3fc6cf6440374a1b -->
+- When finishing a closed FR on a mixed branch, restore .grok/skills if local diff regresses an earlier FR doc line before DONE.
 <!-- harvest-lessons-eof -->
