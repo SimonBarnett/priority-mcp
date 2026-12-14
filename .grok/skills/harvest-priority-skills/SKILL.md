@@ -135,4 +135,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - When spreading runPrepare into CLI ok(), strip result.ok and result.reason first; compileOk=ended && formprepErrs===0 even if walkOk false for :$. procedure warnings.
 <!-- harvest-tip:intake-in_3fc6cf6440374a1b -->
 - When finishing a closed FR on a mixed branch, restore .grok/skills if local diff regresses an earlier FR doc line before DONE.
+<!-- harvest-tip:intake-in_cc67ec1e1bf64a45 -->
+- When finishing closed FR on seat, confirm origin/main merge + run fr-1198 tests; skill-dag get_skill name may differ from repo slug.
 <!-- harvest-lessons-eof -->
