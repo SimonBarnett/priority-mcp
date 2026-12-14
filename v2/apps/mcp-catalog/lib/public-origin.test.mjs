@@ -15,7 +15,11 @@ test('uses an allowlisted request host and ignores a fallback env', () => {
   );
   assert.equal(
     catalogPublicOrigin({ host: 'MCP-PRIORITY.NTSA.UK', proto: 'https', env: null }),
-    'https://mcp-priority.ntsa.uk'
+    'https://priority-mcp.ntsa.uk'
+  );
+  assert.equal(
+    catalogPublicOrigin({ host: 'mcp.ntsa.uk', proto: 'https', env: null }),
+    'https://priority-mcp.ntsa.uk'
   );
   assert.equal(
     catalogPublicOrigin({
@@ -45,5 +49,6 @@ test('rejects public http, credentials, paths, and lookalike hosts', () => {
   assert.equal(catalogPublicOrigin({ host: 'notamplifyapp.com', proto: 'https', env: null }), 'https://priority-mcp.ntsa.uk');
   assert.equal(catalogPublicOrigin({ env: 'https://user:pass@priority-mcp.ntsa.uk' }), 'https://priority-mcp.ntsa.uk');
   assert.equal(catalogPublicOrigin({ env: 'https://priority-mcp.ntsa.uk/mcp' }), 'https://priority-mcp.ntsa.uk');
-  assert.equal(catalogPublicOrigin({ env: 'https://mcp-priority.ntsa.uk' }), 'https://mcp-priority.ntsa.uk');
+  assert.equal(catalogPublicOrigin({ env: 'https://mcp-priority.ntsa.uk' }), 'https://priority-mcp.ntsa.uk');
+  assert.equal(catalogPublicOrigin({ env: 'https://mcp.ntsa.uk' }), 'https://priority-mcp.ntsa.uk');
 });
