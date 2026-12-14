@@ -147,4 +147,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - Same-key POST on bob hours merges customer/project/description while status=open; closed rows immutable; no PATCH route.
 <!-- harvest-tip:intake-in_0ab39ec7131c46e5 -->
 - Closed FR on seat: confirm origin/main merge, pytest test_fr1217 green, live SO260184 PHONEBOOK when CredMan present; DONE cites PR 1216 not re-implement.
+<!-- harvest-tip:intake-in_0090b03febc74aab -->
+- Closed FR on seat: confirm both bobiverse API PR and priority-mcp agent docs merged before DONE; run test-fr1229-hours-replay-doc-pins.ps1
 <!-- harvest-lessons-eof -->
