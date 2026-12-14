@@ -14,9 +14,10 @@ Fix or withdraw without double counting.
 
 ## Steps
 
-1. Prefer updating the existing entry fields when the webhook allows a correct
-   path; otherwise post a superseding entry with `supersedes: <id>` or
-   `POST .../withdraw`.
+1. For an **open** entry, re-`POST` the same `idempotency_key` with corrected
+   `customer`, `project`, `description`, or related fields (FR #1229). Closed or
+   withdrawn rows ignore replay field changes; use `supersedes: <id>` or
+   `POST .../withdraw` instead.
 2. Never post a second independent copy of the same work window.
 3. Recompute day totals (Europe/London) before and after; they must reflect a
    single corrected value.

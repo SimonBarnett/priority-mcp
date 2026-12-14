@@ -74,7 +74,10 @@ when an alias was present (bobiverse FR #3673). Unparseable `start` returns
    (`start` set, no `end`).
 2. Store the returned entry `id` with the job context.
 3. On long tasks, heartbeat every 15-30 minutes: `POST /bob/v1/hours/{id}/heartbeat`.
-4. Reuse the same `idempotency_key` if the create must be retried.
+4. Reuse the same `idempotency_key` if the create must be retried. While the entry
+   is still **open**, a replay with that key may update `customer`, `project`,
+   `description`, and related classification fields (not `start` / `end`); closed
+   rows are immutable (FR #1229; bobiverse `jeeves/docs/webhooks.md`).
 5. Ensure `{customer}/{project}/log.md` (or `{project}/log.md`) exists; note the
    session start there if useful.
 

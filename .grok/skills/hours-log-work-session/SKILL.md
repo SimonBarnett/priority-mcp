@@ -78,7 +78,10 @@ The server returns `status: closed` and derives `duration_minutes`. `auto_closed
 1. On ACK (or explicit start), `POST /bob/v1/hours` with open entry fields.
 2. Store the returned entry id (`h_` plus 16 hex characters) with the job context. Do not invent an id.
 3. On long tasks, heartbeat every 15-30 minutes: `POST /bob/v1/hours/{id}/heartbeat`.
-4. Reuse the same `idempotency_key` if the create must be retried.
+4. Reuse the same `idempotency_key` if the create must be retried. While the entry
+   is still **open**, a replay with that key may update `customer`, `project`,
+   `description`, and related classification fields (not `start` / `end`); closed
+   rows are immutable (FR #1229).
 
 ## Steps (hours-stop)
 
