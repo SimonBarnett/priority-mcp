@@ -434,4 +434,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Late-merged mcp-catalog docs PR: skip merge gate; run scoped node:test plus Wait SKIP; Test-PriorityCatalog full run may FAIL on unrelated pre-existing CAT gates; cite head+main SHA on board.
 <!-- harvest-tip:intake-in_ens_2084c9ea9bf1 -->
 - sqlcmd against Priority needs -I so QUOTED_IDENTIFIER is on before FOR XML .value(); otherwise Msg 1934. PROGRAMS.PROG is an identity column: SET IDENTITY_INSERT PROGRAMS ON before inserting an explicit PROG, then OFF. One session, one table.
+<!-- harvest-tip:intake-in_ens_f6a05fbcedf1 -->
+- ORDERS stores the contact in NAME and has no EMAIL. tools/Get-MedatechOrderContact.ps1 reads PHONEBOOK by NAME and CUSTNAME, then CUSTPERSONNEL_SUBFORM. Filed with the tool PR.
 <!-- harvest-lessons-eof -->
