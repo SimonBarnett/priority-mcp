@@ -436,4 +436,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - sqlcmd against Priority needs -I so QUOTED_IDENTIFIER is on before FOR XML .value(); otherwise Msg 1934. PROGRAMS.PROG is an identity column: SET IDENTITY_INSERT PROGRAMS ON before inserting an explicit PROG, then OFF. One session, one table.
 <!-- harvest-tip:intake-in_ens_f6a05fbcedf1 -->
 - ORDERS stores the contact in NAME and has no EMAIL. tools/Get-MedatechOrderContact.ps1 reads PHONEBOOK by NAME and CUSTNAME, then CUSTPERSONNEL_SUBFORM. Filed with the tool PR.
+<!-- harvest-tip:intake-in_ens_b8960ece3b64_s4 -->
+- Upper-form record has been deleted when a subform join copies only the header key. Also set FORMCLMNSA.EXPR to = :$$.linekey and FORMJOINS from that parent column to the son column.
 <!-- harvest-lessons-eof -->
