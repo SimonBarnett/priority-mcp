@@ -121,4 +121,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - !build for priority-mcp needs .bobiverse/build.yml with machine flamingo, pack script scripts/Pack-PriorityAgentRelease.ps1, launcher suite only --- no bob/jeeves/airc MSI artifacts
 <!-- harvest-tip:intake-in_20becb5de92a4642 -->
 - With --no-gate, trust compileOk + prep file mtime; CLI ok:true when compileOk with gateSkipped:true, not prepare_gate_failed.
+<!-- harvest-tip:intake-in_0d68fade75914eee -->
+- Markdown-only launcher/*.md PRs skip Wait-PrLauncherValidate; validate workflow excludes !launcher/**/*.md
 <!-- harvest-lessons-eof -->
