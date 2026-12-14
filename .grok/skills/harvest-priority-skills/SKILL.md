@@ -141,4 +141,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - CONFLICTING intake harvest on harvest-agent-skills: keep-both s2 CHOOSE-FIELD and s3 PAR link bullets; merge main then gh pr merge --merge for docs-only skill PR.
 <!-- harvest-tip:intake-in_ed9836a7e7304ad5 -->
 - DIRTY intake siblings: fold origin/main keep all sN tips in order before merge; main may land s5 while s6 MRB runs.
+<!-- harvest-tip:intake-in_745503d5e0d74f99 -->
+- Closed FR on seat: confirm origin/main has tool + pytest green; live SO id when CredMan present; DONE outbox cites merged PR URL.
 <!-- harvest-lessons-eof -->
