@@ -145,4 +145,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - Closed FR on seat: confirm origin/main has tool + pytest green; live SO id when CredMan present; DONE outbox cites merged PR URL.
 <!-- harvest-tip:intake-in_96e2d4ef6204446b -->
 - Same-key POST on bob hours merges customer/project/description while status=open; closed rows immutable; no PATCH route.
+<!-- harvest-tip:intake-in_22df02b5d8d544d3 -->
+- Open hours same-key POST updates project/description per agent-rules and hours skills; test v2/tests/test-fr1229-hours-replay-doc-pins.ps1
 <!-- harvest-lessons-eof -->
