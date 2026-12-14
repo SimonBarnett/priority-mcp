@@ -123,4 +123,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - With --no-gate, trust compileOk + prep file mtime; CLI ok:true when compileOk with gateSkipped:true, not prepare_gate_failed.
 <!-- harvest-tip:intake-in_0d68fade75914eee -->
 - Markdown-only launcher/*.md PRs skip Wait-PrLauncherValidate; validate workflow excludes !launcher/**/*.md
+<!-- harvest-tip:intake-in_0d01738ee4ad45ff -->
+- Re-offered closed FR: verify closing PR on origin/main, run launcher.Tests FR-928 pins, DONE merged lesson PR URL not a second implement PR.
 <!-- harvest-lessons-eof -->
