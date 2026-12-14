@@ -139,4 +139,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - When finishing closed FR on seat, confirm origin/main merge + run fr-1198 tests; skill-dag get_skill name may differ from repo slug.
 <!-- harvest-tip:intake-in_cad06589e94b43a0 -->
 - CONFLICTING intake harvest on harvest-agent-skills: keep-both s2 CHOOSE-FIELD and s3 PAR link bullets; merge main then gh pr merge --merge for docs-only skill PR.
+<!-- harvest-tip:intake-in_ed9836a7e7304ad5 -->
+- DIRTY intake siblings: fold origin/main keep all sN tips in order before merge; main may land s5 while s6 MRB runs.
 <!-- harvest-lessons-eof -->
