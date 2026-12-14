@@ -436,4 +436,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - sqlcmd against Priority needs -I so QUOTED_IDENTIFIER is on before FOR XML .value(); otherwise Msg 1934. PROGRAMS.PROG is an identity column: SET IDENTITY_INSERT PROGRAMS ON before inserting an explicit PROG, then OFF. One session, one table.
 <!-- harvest-tip:intake-in_ens_f6a05fbcedf1 -->
 - ORDERS stores the contact in NAME and has no EMAIL. tools/Get-MedatechOrderContact.ps1 reads PHONEBOOK by NAME and CUSTNAME, then CUSTPERSONNEL_SUBFORM. Filed with the tool PR.
+<!-- harvest-tip:intake-in_ens_b8960ece3b64 -->
+- A user column on a custom form stores USERS.USER as INT. Do not store the login in a CHAR column. Show USERLOGIN by joining the USERS form: FORMJOINS ONAME=USER, TFORM=the USERS form, TCOL=the position of USER on that form (6 on the standard Users form). The visible column is FORMCLMNS NAME=USERLOGIN with T$COLUMN of USERS.USERLOGIN. Hide the INT.
 <!-- harvest-lessons-eof -->
