@@ -127,4 +127,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - Re-offered closed FR: verify closing PR on origin/main, run launcher.Tests FR-928 pins, DONE merged lesson PR URL not a second implement PR.
 <!-- harvest-tip:intake-in_c63fb94b26114d9a -->
 - Duplicate intake lessons: check harvest-priority-skills harvest-tip comments before merging a second PR on the same FR session.
+<!-- harvest-tip:intake-in_b4c7571f4e28440c -->
+- Markdown-only launcher/*.md PRs: Wait-PrLauncherValidate SKIP via PathGate; do not TIMEOUT waiting for validate.
 <!-- harvest-lessons-eof -->
