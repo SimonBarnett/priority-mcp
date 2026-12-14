@@ -89,8 +89,8 @@ $source = 'PHONEBOOK'
 $row = $book
 if (-not $row -and $cust) {
     $nameOnly = [uri]::EscapeDataString("NAME eq $(ConvertTo-ODataString $name)")
-    $custKey = [uri]::EscapeDataString($cust)
-    $row = Get-FirstRow (Invoke-MedatechGet "CUSTOMERS('$custKey')/CUSTPERSONNEL_SUBFORM?`$filter=$nameOnly&`$top=2&`$select=NAME,EMAIL,PHONENUM")
+    $custKey = ConvertTo-ODataString $cust
+    $row = Get-FirstRow (Invoke-MedatechGet "CUSTOMERS($custKey)/CUSTPERSONNEL_SUBFORM?`$filter=$nameOnly&`$top=2&`$select=NAME,EMAIL,PHONENUM")
     $source = 'CUSTPERSONNEL_SUBFORM'
 }
 
