@@ -436,4 +436,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - sqlcmd against Priority needs -I so QUOTED_IDENTIFIER is on before FOR XML .value(); otherwise Msg 1934. PROGRAMS.PROG is an identity column: SET IDENTITY_INSERT PROGRAMS ON before inserting an explicit PROG, then OFF. One session, one table.
 <!-- harvest-tip:intake-in_ens_f6a05fbcedf1 -->
 - ORDERS stores the contact in NAME and has no EMAIL. tools/Get-MedatechOrderContact.ps1 reads PHONEBOOK by NAME and CUSTNAME, then CUSTPERSONNEL_SUBFORM. Filed with the tool PR.
+<!-- harvest-tip:intake-in_ens_b8960ece3b64_s5 -->
+- Form prepare is done when d{T$EXEC}.prp exists and EXECPREPLOCK.UPD returns to N by the preparer. Do not set UPD=N in SQL. formprep launched from a token that did not load the user profile does not see tabula.ini and waits on the FORMPREP INPUT step.
 <!-- harvest-lessons-eof -->
