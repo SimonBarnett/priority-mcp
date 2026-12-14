@@ -448,4 +448,6 @@ books use `harvest-agent-skills` pointing at their home.)
 - Form prepare is done when d{T$EXEC}.prp exists and EXECPREPLOCK.UPD returns to N by the preparer. Do not set UPD=N in SQL. formprep launched from a token that did not load the user profile does not see tabula.ini and waits on the FORMPREP INPUT step.
 <!-- harvest-tip:intake-in_ens_b8960ece3b64_s6 -->
 - sqlcmd -W and -y/-Y cannot be used together. In remote PowerShell, [EXEC] is a type literal, and the procedures table is T$EXEC. Build the dollar with [char]36.
+<!-- harvest-tip:intake-in_88afef55fbb84995 -->
+- bobhours create_entry merges customer/project/description on same idempotency_key when status=open; closed rows immutable. Owner detail in launcher/agent-rules and hours-* skills (FR #1229).
 <!-- harvest-lessons-eof -->

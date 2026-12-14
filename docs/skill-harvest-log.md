@@ -1,5 +1,7 @@
 # Skill harvest log
 
+- 2026-12-14: **harvest-agent-skills** — intake `in_88afef55fbb84995`: bobhours open-entry replay merges customer/project/description on same `idempotency_key`; cross-ref FR #1229 owner docs in hours skills and launcher/agent-rules (MRB #1232).
+
 - 2026-12-13: **priority-dictionary-sql** / **priority-procedure-prep** — FR #1197 dictionary bootstrap: `sqlcmd -I` (`QUOTED_IDENTIFIER ON`) for `FOR XML` `.value()` INSERT generators (Msg 1934); `SET IDENTITY_INSERT dbo.PROGRAMS ON` for explicit `PROG` (Msg 544). Authority `DICTIONARY_SQL.md`, `PREPARE_PROCEDURE.md`.
 
 - 2026-12-10: **harvest-agent-skills** — FR #1152 validate not scheduled on launcher `*.md`-only PRs. `Wait-PrLauncherValidate.PathGate.ps1`, workflow `paths-ignore`, tests/doc AGENTS merge SKIP (PR #1151 timeout).
