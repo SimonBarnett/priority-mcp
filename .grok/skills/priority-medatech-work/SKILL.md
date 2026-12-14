@@ -20,9 +20,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id SO260184
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id CS000243
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechWork.ps1 -Id PR21000035
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-MedatechOrderContact.ps1 -Id SO260184
 ```
 
 `-IncludeDialogue` adds the service-call internal dialogue as plain text, capped at 2000 characters.
+
+`Get-MedatechOrderContact.ps1` is SO-only: contact `NAME` from `ORDERS`, then `EMAIL` from `PHONEBOOK` (name + customer) or `CUSTOMERS(...)/CUSTPERSONNEL_SUBFORM`. Success JSON includes `source` `PHONEBOOK` or `CUSTPERSONNEL_SUBFORM`.
 
 ## Fixed route
 
@@ -90,5 +93,6 @@ For a sales order, read these separately (still GET, still CredMan, still this O
 | Header remarks | `ORDERSTEXT_SUBFORM` and quotation `CPROFTEXT` are often standard terms, not the design |
 | Customer PO | A reference on the order plus an `EXTFILES` attachment. It is often not a `PORDERS` row. `PORDERS?$filter=ORDNAME eq '<that reference>'` can return HTTP 400 |
 | Quoted price | Use the order or quote line price. A custom price column holding `9999999.99` is a sentinel, not a price |
+| Contact email | `tools/Get-MedatechOrderContact.ps1 -Id SO…` (`ORDERS.NAME` has no `EMAIL`) |
 
 Do not `ConvertFrom-Json` the live `$metadata` document. It is large JSON CSDL and can contain duplicate entity names.
