@@ -143,4 +143,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - DIRTY intake siblings: fold origin/main keep all sN tips in order before merge; main may land s5 while s6 MRB runs.
 <!-- harvest-tip:intake-in_745503d5e0d74f99 -->
 - Closed FR on seat: confirm origin/main has tool + pytest green; live SO id when CredMan present; DONE outbox cites merged PR URL.
+<!-- harvest-tip:intake-in_96e2d4ef6204446b -->
+- Same-key POST on bob hours merges customer/project/description while status=open; closed rows immutable; no PATCH route.
 <!-- harvest-lessons-eof -->
