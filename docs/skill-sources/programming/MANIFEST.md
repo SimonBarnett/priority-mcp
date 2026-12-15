@@ -16,6 +16,7 @@ FR: `docs/feature-request-eshbel-priority-programming-harvest-2026-09-24.md`
 | SDK_FEATURE_MAP.md | (docs only; optional catalog later) |
 
 | DICTIONARY_SQL.md | priority-dictionary-sql | IDENTITY-safe inserts; sqlcmd -I / QUOTED_IDENTIFIER; PROGRAMS.PROG IDENTITY_INSERT; EXECPREPLOCK / name_missing |
+| system.sql | (schema reference) | Priority `system` catalog CREATE TABLE script, 490 tables, no rows. SSMS script 2026-12-15. Column names such as PASSWORD are definitions only. |
 | CREATE_TABLE.md | priority-create-table | Physical CREATE + IGNORE_DUP_KEY; COLUMNS.SIZE never 0 |
 | ODATA_REST_CLOUD.md | priority-odata-dev | Cloud REST PAT, DNAME, RESTFLAG→400, EFORM FTRIG text, typed DOCSTATS |
 | SAAS_OIDC_LOGIN.md | priority-saas-oidc-login | SaaS WebUI OIDC PKCE + Accounts email MFA → Bearer token |
