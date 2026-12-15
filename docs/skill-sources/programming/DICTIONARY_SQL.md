@@ -13,6 +13,8 @@ CE DEV (`system` DB) harvest 2026-09-28 from Day Works WP3 bootstrap.
 
 Insert without those columns; read `SCOPE_IDENTITY()`.
 
+`CATALOG.SIZE` is the table's compiled width. `COLUMNS.SIZE` is the column width. They are different numbers. In procedure SQL, select `COLUMNS.COLUMN` / `FORMCLMNS.COLUMN` / `FORMCLMNS.JOIN` / `FORMCLMNS.DEC`. A `T$` token in that source is a parse error (`PROCEDURE_STYLE.md`). `FORMCLMNS` has no `TYPE` column.
+
 Exception: **`PROGRAMS.PROG`** is also identity. Cloning procedure steps via T-SQL
 often needs an explicit `PROG` so `PROGRAMSTEXT` links stay aligned. That path
 is not `SCOPE_IDENTITY()` — see [Procedure steps (`PROGRAMS.PROG`)](#procedure-steps-programsprog).
