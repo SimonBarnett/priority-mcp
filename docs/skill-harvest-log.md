@@ -1,5 +1,7 @@
 # Skill harvest log
 
+- 2026-12-15: **priority-procedure-style** / **priority-dictionary-sql** — procedure `$` is a variable mark (`T$COLUMN` and `T$$COLUMN` fail prepare; use `FORMCLMNS.COLUMN` / `JOIN` / `DEC`); `:$.NAME` sets a procedure parameter (`PROGPARAM.NAME` nvarchar(3)); `ASCII :$.URL` needs `SQL.TMPFILE` first or Win32 error 3; procedure GOTO/END steps are not SQL labels. `CATALOG.SIZE` is table width, not `COLUMNS.SIZE`.
+
 - 2026-12-14: **harvest-agent-skills** — intake `in_88afef55fbb84995`: bobhours open-entry replay merges customer/project/description on same `idempotency_key`; cross-ref FR #1229 owner docs in hours skills and launcher/agent-rules (MRB #1232).
 
 - 2026-12-13: **priority-dictionary-sql** / **priority-procedure-prep** — FR #1197 dictionary bootstrap: `sqlcmd -I` (`QUOTED_IDENTIFIER ON`) for `FOR XML` `.value()` INSERT generators (Msg 1934); `SET IDENTITY_INSERT dbo.PROGRAMS ON` for explicit `PROG` (Msg 544). Authority `DICTIONARY_SQL.md`, `PREPARE_PROCEDURE.md`.

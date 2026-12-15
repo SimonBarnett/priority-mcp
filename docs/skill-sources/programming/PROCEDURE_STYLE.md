@@ -151,6 +151,25 @@ lookup, or only the first character of a work-order / part name is kept.
   **delete leftover `PROGRAMSTEXT`** on the INPUT PROG. Old `LINK …` /
   `ERRMSG` lines keep running and can fire before SQLI. Estate pattern for a
   param-only INPUT: PROGPARAM rows, **zero** PROGRAMSTEXT lines.
+- **`PROGPARAM.NAME` is nvarchar(3).** Keep interface names to 3 characters (`GO`, not `STEP`).
+- From SQLI, set the parameter with **`:$.GO = 30`**. **`:GO = 30` does not write the procedure parameter.**
+
+## Dollar sign in procedure source (CAST IRON)
+
+`$` starts a variable (`:$.COL`, `:$$.COL`, `:$$$.COL`). It is not legal inside a dictionary identifier in SQLI or trigger text.
+
+- `FORMCLMNS.T$COLUMN`, `T$JOIN`, `T$TABLE` in a SELECT list: *parse error at or near symbol $*.
+- `T$$COLUMN` does not escape the dollar. `:$$.COL` means the parent buffer.
+- Use the name without the `T$` prefix: `FORMCLMNS.COLUMN`, `FORMCLMNS.JOIN`, `FORMCLMNS.DEC`, `COLUMNS.COLUMN`. Those are the same values SSMS lists as `T$COLUMN` / `T$JOIN`.
+
+## ASCII into a procedure file parameter
+
+`ASCII :$.URL` writes the query into the path stored in that parameter.
+
+- An empty parameter raises *CAN'T CREATE THE FILE (SYSTEM COULD NOT FIND PATH SPECIFIED (3))* (Win32 error 3).
+- Give it a path first: `SELECT SQL.TMPFILE INTO :$.URL FROM DUMMY;`
+- Then write: `SELECT 'https://example/', :ID FROM DUMMY ASCII :$.URL;`
+- Multiple columns in one ASCII query are emitted with no spaces, so adjacent strings concatenate.
 
 ## GOTO vs LOOP (CAST IRON)
 
@@ -161,6 +180,9 @@ lookup, or only the first character of a work-order / part name is kept.
   no corresponding LABEL* (message may truncate the procedure name).
 - Prefer high numeric LABEL / GOTO / LOOP ids (1000+, 50000+) so prep errors
   are not confused with procedure step numbers (10 / 20 / 30).
+- A **procedure-generator GOTO step** is a different command. It takes one INT
+  parameter. The previous SQLI sets that parameter with `:$.GO`. END takes no
+  parameters. `ERRMSG` inside the SQLI step ends the run before the GOTO step.
 - **`GOTO n WHERE NOT EXISTS (SELECT …)` does not compile** on current on-prem
   triggers (FR #1072). Use **`ERRMSG n WHERE NOT EXISTS (SELECT …)`** for
   conditional failure when a lookup row is missing, plus the matching
