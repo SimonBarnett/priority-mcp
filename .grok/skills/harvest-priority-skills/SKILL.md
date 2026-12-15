@@ -149,4 +149,6 @@ When harvesting a new ops procedure from that corpus, add/extend the matching pr
 - Closed FR on seat: confirm origin/main merge, pytest test_fr1217 green, live SO260184 PHONEBOOK when CredMan present; DONE cites PR 1216 not re-implement.
 <!-- harvest-tip:intake-in_0090b03febc74aab -->
 - Closed FR on seat: confirm both bobiverse API PR and priority-mcp agent docs merged before DONE; run test-fr1229-hours-replay-doc-pins.ps1
+<!-- harvest-tip:intake-in_64ccd96ebe49403c -->
+- Offline system catalog: SSMS CREATE TABLE-only script (490 tables) under docs/skill-sources/programming/system.sql; hostile gate is no DML rows and schema column names only for auth-related fields.
 <!-- harvest-lessons-eof -->
